@@ -17,7 +17,9 @@ SQL = """select json_build_object(
  'agora', now(),
  'lotes', (select coalesce(json_agg(json_build_object('id',l.id,'onda',l.onda,'regiao',l.regiao,
      'aprovado_envio_em',l.aprovado_envio_em,'criado_em',l.criado_em,
-     'status',(select coalesce(json_object_agg(status,n),'{}') from (select status,count(*) n from leads where lote_id=l.id group by status) s))
+     'status',(select coalesce(json_object_agg(status,n),'{}') from (select status,count(*) n from leads where lote_id=l.id group by status) s),
+     'aguardando_humano',(select count(*) from leads where lote_id=l.id and status in ('bruto','validado')
+        and (proxima_acao ilike 'a verificar%' or proxima_acao ilike 'instagram nao encontrado%')))
    order by l.criado_em),'[]') from lotes l),
  'mensagens', (select coalesce(json_object_agg(status,n),'{}') from (select status,count(*) n from mensagens group by status) s),
  'respostas_sem_atendimento', (select coalesce(json_agg(json_build_object('lead_id',lead_id,'respondida_em',respondida_em)),'[]')
@@ -52,6 +54,11 @@ def decidir(e, cfg):
                     for l in e["lotes"] if l["id"] == lote), 0)
         if env and n / env > fr["opt_out_no_lote_acima_de"]:
             freios.append(f"lote {lote}: opt-out {n}/{env} acima do limite -> envios pausados")
+    expira = cfg["limites_por_etapa"]["meta_api"].get("token_expira_em")
+    if expira:
+        dias = (datetime.fromisoformat(expira).date() - datetime.now(timezone.utc).date()).days
+        if dias <= 15:
+            freios.append(f"token da Meta expira em {dias} dias ({expira}): gerar token permanente")
     meta = meta_api.situacao()
     if meta.get("bloqueado_ate"):
         freios.append(f"Instagram (Meta API) em espera ate {meta['bloqueado_ate']} ({meta.get('motivo_bloqueio')})")
@@ -59,7 +66,11 @@ def decidir(e, cfg):
     # fila por lote
     aguardando = []
     for l in e["lotes"]:
-        st = l["status"]
+        st = dict(l["status"])
+        humano = l.get("aguardando_humano", 0)
+        if humano:
+            st["validado"] = max(0, st.get("validado", 0) - humano)
+            propostas.append(f"lote {l['id']}: {humano} lojas esperam revisao humana (a verificar / sem Instagram)")
         for status, etapa in ETAPAS:
             if st.get(status):
                 if status == "pronto_para_envio":
@@ -73,7 +84,8 @@ def decidir(e, cfg):
 
     # abrir lote novo?
     ab = cfg["abrir_proximo_lote"]
-    fila_qualif = sum(l["status"].get("bruto", 0) + l["status"].get("validado", 0) for l in e["lotes"])
+    fila_qualif = sum(l["status"].get("bruto", 0) + l["status"].get("validado", 0) - l.get("aguardando_humano", 0)
+                      for l in e["lotes"])
     atrasadas = [r for r in e["respostas_sem_atendimento"]
                  if horas(r["respondida_em"], e["agora"]) > 24 * ab["respostas_sem_atendimento_max_dias"]]
     motivos = []

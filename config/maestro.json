@@ -45,7 +45,8 @@
    "parar_com_uso_em_pct": 50,
    "espera_apos_aviso_de_limite_h": 2,
    "max_tentativas_de_arroba_por_loja": 3,
-   "max_chamadas_por_execucao": 40
+   "max_chamadas_por_execucao": 40,
+   "token_expira_em": "2027-02-12"
   }
  },
  "orcamento_mensal_brl": {

@@ -1,0 +1,10 @@
+{
+  "_nota": "Apelidos de cidade usados em @ do Instagram e na bio. A chave e o nome da cidade sem acento, minusculo. Acrescente ao abrir cidades novas.",
+  "florianopolis": {"sufixos": ["floripa", "fpolis"]},
+  "sao jose": {"sufixos": ["sj", "saojosesc"]},
+  "balneario camboriu": {"sufixos": ["bc", "balneario"]},
+  "porto alegre": {"sufixos": ["poa"]},
+  "curitiba": {"sufixos": ["cwb"]},
+  "joinville": {"sufixos": ["jlle", "jlle"]},
+  "blumenau": {"sufixos": ["bnu"]}
+}

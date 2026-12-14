@@ -44,8 +44,14 @@ class Lote:
         cond = f"id = {self.lead_ref(cnpj, lead_id)}"
         if so_se_status:
             cond += " and status in (" + ", ".join(q(s) for s in so_se_status) + ")"
-        # opt-out bloqueia qualquer avanco
-        cond += " and not exists (select 1 from opt_out o where (o.tipo = 'cnpj' and o.valor = leads.cnpj))"
+        # opt-out bloqueia qualquer avanco: por CNPJ, por nome+cidade e por qualquer canal do lead
+        cond += (" and not exists (select 1 from opt_out o where (o.tipo = 'cnpj' and o.valor = leads.cnpj)"
+                 " or (o.tipo = 'nome_cidade' and o.valor = leads.nome_normalizado || '|' || leads.cidade_normalizada)"
+                 " or exists (select 1 from canais c where c.lead_id = leads.id and c.valor = o.valor"
+                 " and (o.tipo = c.tipo or (o.tipo = 'telefone' and c.tipo = 'whatsapp'))))")
+        # CNPJ e unico: se outro lead ja tem esse CNPJ, nao grava (evita abortar o lote inteiro)
+        if campos.get("cnpj"):
+            cond += f" and not exists (select 1 from leads l2 where l2.cnpj = {q(campos['cnpj'])} and l2.id <> leads.id)"
         self.add(f"update leads set {sets} where {cond}")
 
     def execucao(self, lote_id, resumo):

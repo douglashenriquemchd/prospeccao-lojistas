@@ -39,12 +39,27 @@ def norm(s):
     return [w for w in re.sub(r"[^a-z0-9]+", " ", s).split() if w not in GENERICAS]
 
 
+def chave_cidade(cidade):
+    return " ".join(norm(cidade))
+
+
+def sufixos_cidade(cidade):
+    """Apelidos da cidade usados em @ de lojas (config/regioes/apelidos.json) + o nome junto."""
+    k = chave_cidade(cidade)
+    try:
+        ap = json.load(open(Path(__file__).resolve().parent.parent / "config/regioes/apelidos.json", encoding="utf-8"))
+    except FileNotFoundError:
+        ap = {}
+    return ap.get(k, {}).get("sufixos", []) + [k.replace(" ", "")]
+
+
 def variacoes(nome, cidade):
     w = norm(nome)
     if not w:
         return []
     base = ["".join(w), ".".join(w), "_".join(w)]
-    sufixos = ["", "floripa", "fpolis", "oficial", "sc", "store"]
+    cid = sufixos_cidade(cidade)
+    sufixos = [""] + cid + ["oficial", "store"]
     out = []
     for b in base:
         for s in sufixos:
@@ -53,16 +68,20 @@ def variacoes(nome, cidade):
                 if 3 <= len(h) <= 30 and h not in out:
                     out.append(h)
     # ordem: juntos sem sufixo, depois com cidade, depois o resto
-    out.sort(key=lambda h: (0 if h == base[0] else 1 if "floripa" in h or "fpolis" in h else 2, len(h)))
+    out.sort(key=lambda h: (0 if h == base[0] else 1 if any(c in h for c in cid) else 2, len(h)))
     return out[:MAX_VARIACOES]
 
 
 def cidade_bate(perfil, cidade, bairro):
-    texto = " ".join([perfil.get("biography") or "", perfil.get("website") or ""] +
-                     [m.get("caption") or "" for m in perfil.get("media", {}).get("data", [])]).lower()
-    achados = [s for s in SINAIS_CIDADE.get(cidade, [cidade]) if s in texto]
-    if bairro and bairro.lower() in texto:
-        achados.append(bairro.lower())
+    bruto = " ".join([perfil.get("biography") or "", perfil.get("website") or ""] +
+                     [m.get("caption") or "" for m in perfil.get("media", {}).get("data", [])])
+    texto = " ".join(norm(bruto)) + " " + bruto.lower()      # sem acento e original (para DDD)
+    k = chave_cidade(cidade)
+    sinais = SINAIS_CIDADE.get(k, []) + [k] + sufixos_cidade(cidade)
+    achados = sorted({s for s in sinais if s and s in texto})
+    b = chave_cidade(bairro or "")
+    if len(b) >= 4 and b in texto:
+        achados.append(b)
     return achados
 
 
@@ -72,8 +91,9 @@ def main(entrada, saida):
     resultados = []
     for loja in lojas:
         tentativas, achado = [], None
-        for h in loja.get("handles", []) + [v for v in variacoes(loja["nome"], loja["cidade"])
-                                             if v not in loja.get("handles", [])]:
+        fixos = loja.get("handles", [])
+        lista = fixos + [v for v in variacoes(loja["nome"], loja["cidade"]) if v not in fixos]
+        for h in lista[:max(MAX_VARIACOES, len(fixos))]:      # nunca mais tentativas que o limite
             try:
                 perfil, erro = business_discovery(h.lstrip("@"), CAMPOS)
             except LimiteAPI as e:
