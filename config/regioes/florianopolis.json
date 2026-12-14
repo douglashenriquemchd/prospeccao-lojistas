@@ -1,0 +1,27 @@
+{
+  "lotes": [
+    {
+      "id": "piloto-florianopolis",
+      "descricao": "Piloto - Florianopolis (SC)",
+      "regiao": "Grande Florianopolis",
+      "onda": "piloto",
+      "cidades": ["florianopolis"]
+    },
+    {
+      "id": "sc-outras-cidades",
+      "descricao": "SC - outras cidades vindas da coleta do piloto",
+      "regiao": "Santa Catarina",
+      "onda": "sul",
+      "cidades": ["*"]
+    }
+  ],
+  "uf_por_cidade": {
+    "florianopolis": "SC",
+    "sao jose": "SC",
+    "itajai": "SC",
+    "ilhota": "SC"
+  },
+  "mensagem_catalogo": "a definir (etapa 5, fora desta fase)",
+  "frete_prazo": "a definir",
+  "ritmo_envio": "a definir"
+}

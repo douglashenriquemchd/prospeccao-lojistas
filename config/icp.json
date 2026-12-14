@@ -1,0 +1,26 @@
+{
+  "_descricao": "Regras do cliente ideal (ver CLAUDE.md). Ajuste aqui, nao no codigo.",
+  "icp": [
+    "Lojas multimarcas de pijamas",
+    "Lojas de lingerie / moda intima / moda praia que tambem vendem pijamas"
+  ],
+  "exclusao_direta": [
+    "marca propria / loja de uma marca so",
+    "rede de franquia",
+    "fabricante",
+    "atacadista"
+  ],
+  "rubrica_fit": {
+    "vende_pijama":   {"sim": 4, "provavel": 2},
+    "multimarca":     {"sim": 3, "provavel": 1},
+    "segmento_lingerie_ou_praia_com_pijama": 1,
+    "ativa_recente_60d_ou_site_no_ar": 1,
+    "cnpj_ativo_cnae_compativel": 1
+  },
+  "corte": {"qualificado_min": 6, "a_verificar_min": 4},
+  "cnae_compativel_prefixos": {
+    "_nota": "Comercio varejista de vestuario e acessorios (4781-4/00). Revisar antes da etapa 2.",
+    "lista": ["4781"]
+  },
+  "instagram": {"max_perfis_por_rodada": 5, "pausa_segundos": 60, "login": false}
+}

@@ -1,0 +1,8 @@
+# Dados de leads nunca vao para o repositorio (LGPD)
+db/leads.db
+dados/
+relatorios/
+db/migrations/002_carga_piloto_florianopolis.sql
+*.zip
+__pycache__/
+.env
