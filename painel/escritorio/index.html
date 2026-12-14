@@ -4,329 +4,846 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Escritório dos agentes</title>
-<meta name="claude:search" content="Planta 3D interativa de um escritório onde cada agente de IA da prospecção de lojistas trabalha em sua mesa. Gire, aproxime ou veja de cima como planta baixa, clique numa mesa para ver o que o agente faz, quantas lojas esperam por ele e se está trabalhando, aguardando, em pausa ou bloqueado. Parece um escritório virtual ou um jogo de gestão visto de cima.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<meta name="claude:search" content="Maquete 3D interativa e flutuante de um escritório onde cada agente de IA da prospecção de lojistas trabalha em sua mesa. As lojas aparecem como cartões com as iniciais andando numa esteira entre as mesas, descartadas caem na lixeira e as que precisam de decisão humana acendem a sala de aprovação de vidro. Tem luz de dia e de noite, telão com as ondas de expansão, linha do tempo das execuções e modo só números. Parece um escritório em miniatura ou um jogo de gestão visto de cima.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5.0.18/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.18/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.18/600.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#eef1fb);--mut:light-dark(#4a5263,#a7afc4);--zone:light-dark(#eef2ff,#141a30);--line:light-dark(#d6dcef,#262e4a);--cob:#1240e0;--ok:#12a150;--wait:#c98a00;--pause:#1240e0;--stop:#d92d20;--idle:#8a93a6}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+:root{
+  --ink:#1d2433; --ink2:#5b6475; --line:rgba(29,36,51,.10);
+  --cobalt:#1240e0; --cobalt2:#3a63ff;
+  --glass:rgba(255,255,255,.62); --glass-b:rgba(255,255,255,.75);
+  --ok:#14a05a; --wait:#d38b00; --pause:#3a63ff; --stop:#d92d20; --idle:#8a93a6;
+  --bg1:#f6efe7; --bg2:#e6eaf6;
+}
+body.noite{
+  --ink:#eef1f8; --ink2:#a9b1c4; --line:rgba(255,255,255,.12);
+  --glass:rgba(18,22,40,.62); --glass-b:rgba(255,255,255,.14);
+  --bg1:#0b1022; --bg2:#1a1f3d;
+}
+*{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
-.strip{background:var(--cob);color:#fff;padding:18px max(4vw,16px) 16px}
-.strip h1{font-size:clamp(30px,4.4vw,46px)}
-.strip p{margin:8px 0 0;max-width:70ch;color:#dfe6ff}
-.strip b{color:#fff}
-main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0;border-bottom:1px solid var(--line)}
-@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
-.stage{position:relative;height:min(64vh,620px);min-height:380px;background:var(--zone);overflow:hidden}
-canvas{display:block;width:100%;height:100%;touch-action:none}
-.tools{position:absolute;left:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap;z-index:3}
-button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
-button[aria-pressed=true]{background:var(--cob);border-color:var(--cob);color:#fff}
-button:focus-visible{outline:3px solid var(--cob);outline-offset:2px}
-.lab{position:absolute;left:0;top:0;z-index:2;transform:translate(-50%,-100%);font:600 13px Inter,sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:3px 8px 3px 6px;white-space:nowrap;cursor:pointer;display:flex;gap:6px;align-items:center;box-shadow:0 2px 6px #0002}
-.lab.sel{border-color:var(--cob);box-shadow:0 0 0 2px var(--cob)}
-.lab .n{background:var(--zone);border-radius:6px;padding:0 6px;font-weight:600}
-.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--idle)}
-.s-trabalhando{background:var(--ok)}.s-aguardando{background:var(--wait)}.s-pausado{background:var(--pause)}.s-bloqueado{background:var(--stop)}.s-ocioso{background:var(--idle)}
-.hint{position:absolute;right:12px;bottom:10px;z-index:3;font-size:13px;color:var(--mut);background:var(--bg);padding:2px 8px;border-radius:6px}
-#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:15px}
-aside{padding:20px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:14px}
-@media(max-width:900px){aside{border-left:0;border-top:1px solid var(--line)}}
-aside h2{font-size:28px}
-.tag{display:inline-flex;gap:8px;align-items:center;font-weight:600}
-.big{font:600 44px/1 "Space Grotesk",sans-serif}
-.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:15px}
-.kv dt{color:var(--mut)}.kv dd{margin:0}
-code{font-size:14px;overflow-wrap:anywhere}
-.band{padding:28px max(4vw,16px)}
-.band h2{font-size:30px;margin-bottom:14px}
-.flow{display:grid;gap:8px}
-.row{display:grid;grid-template-columns:200px minmax(0,1fr) 48px;gap:12px;align-items:center;font-size:15px}
-@media(max-width:600px){.row{grid-template-columns:120px minmax(0,1fr) 40px}}
-.bar{height:22px;background:var(--zone);border-radius:6px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--cob)}
-.row.h .bar i{background:var(--wait)}.row.x .bar i{background:var(--idle)}
+body{font:15px/1.5 Inter,system-ui,sans-serif;color:var(--ink);background:linear-gradient(160deg,var(--bg1),var(--bg2));min-height:100vh;transition:background .8s,color .8s}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;letter-spacing:-.01em}
+button{font:inherit;color:inherit}
+.glass{background:var(--glass);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid var(--glass-b);box-shadow:0 10px 40px rgba(20,30,60,.10)}
+
+#palco{position:relative;height:min(100vh,940px);min-height:640px;overflow:hidden}
+#palco canvas{display:block;width:100%;height:100%;outline:none;cursor:grab}
+#topo{position:absolute;left:16px;right:16px;top:16px;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;pointer-events:none;z-index:5}
+#topo>*{pointer-events:auto}
+#marca{padding:14px 18px;border-radius:18px;min-width:260px}
+#marca h1{margin:0;font-size:22px;line-height:1.15}
+#marca p{margin:4px 0 0;color:var(--ink2);font-size:13px}
+#kpis{display:flex;gap:8px;flex-wrap:wrap}
+.kpi{padding:10px 14px;border-radius:16px;min-width:104px}
+.kpi b{display:block;font:600 24px/1.1 "Space Grotesk",sans-serif}
+.kpi span{font-size:12px;color:var(--ink2)}
+.kpi.voce b{color:var(--cobalt2)}
+#ctl{margin-left:auto;display:flex;gap:4px;padding:6px;border-radius:16px;flex-wrap:wrap}
+#ctl button{border:0;background:transparent;padding:8px 12px;border-radius:11px;cursor:pointer;font-weight:600;font-size:13px}
+#ctl button[aria-pressed=true]{background:var(--cobalt);color:#fff}
+button:focus-visible,.lab:focus-visible{outline:2px solid var(--cobalt2);outline-offset:2px}
+
+#labels{position:absolute;inset:0;pointer-events:none;z-index:3}
+.lab{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:6px;padding:4px 6px 4px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;pointer-events:auto;transition:opacity .25s,box-shadow .25s}
+.lab .q{background:var(--cobalt);color:#fff;border-radius:999px;padding:0 7px;font-size:11px;line-height:18px;min-width:20px;text-align:center}
+.lab .q.z{background:var(--line);color:var(--ink2)}
+.lab.sel{box-shadow:0 0 0 2px var(--cobalt2),0 10px 30px rgba(18,64,224,.25)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--idle)}
+.s-trabalhando{background:var(--ok);box-shadow:0 0 0 3px rgba(20,160,90,.18)}
+.s-aguardando{background:var(--wait)} .s-pausado{background:var(--pause)} .s-bloqueado{background:var(--stop)} .s-ocioso{background:var(--idle)}
+
+#painel{position:absolute;right:16px;top:150px;bottom:104px;width:340px;border-radius:22px;padding:20px;overflow:auto;z-index:4}
+#painel .st{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+#painel h2{margin:6px 0 0;font-size:24px;line-height:1.15}
+#painel .et{color:var(--ink2);font-size:13px}
+#painel .big{display:flex;align-items:baseline;gap:8px;margin:14px 0 2px}
+#painel .big b{font:600 40px/1 "Space Grotesk",sans-serif}
+#painel .big span{color:var(--ink2);font-size:13px}
+#painel h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);margin:18px 0 6px;font-family:Inter,sans-serif}
+#painel p{margin:0}
+#painel ul{list-style:none;margin:0;padding:0}
+#painel li{padding:7px 0;border-top:1px solid var(--line);font-size:13px}
+#painel li small{display:block;color:var(--ink2);font-size:12px;line-height:1.35}
+#painel li.hl{background:rgba(58,99,255,.12);border-radius:8px;padding:7px 8px}
+#painel code{font-size:12px;background:var(--line);padding:1px 6px;border-radius:6px}
+.spark{display:flex;align-items:flex-end;gap:3px;height:38px}
+.spark i{flex:1;background:var(--cobalt2);border-radius:3px 3px 1px 1px;min-height:2px}
+.spark i.z{background:var(--line)}
+.spark-l{display:flex;justify-content:space-between;font-size:11px;color:var(--ink2);margin-top:3px}
+
+#linha{position:absolute;left:16px;right:372px;bottom:16px;border-radius:20px;padding:10px 12px;z-index:4;display:flex;gap:10px;align-items:center}
+#linha .tt{font-size:12px;font-weight:600;color:var(--ink2);white-space:nowrap;padding:0 4px}
+#evs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+.ev{flex:none;border:1px solid var(--line);background:transparent;border-radius:14px;padding:7px 11px;cursor:pointer;text-align:left;font-size:12px;line-height:1.35;max-width:270px}
+.ev b{display:block;font-size:12px}
+.ev span{color:var(--ink2)}
+#dica{position:absolute;left:16px;bottom:106px;font-size:12px;color:var(--ink2);z-index:2;padding:5px 10px;border-radius:999px}
+#tip{position:absolute;z-index:6;pointer-events:none;padding:8px 11px;border-radius:12px;font-size:12px;max-width:280px;opacity:0;transition:opacity .15s}
+#tip b{display:block;font-size:13px}
+#carregando{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;color:var(--ink2);z-index:1}
+
+#numeros{max-width:1180px;margin:0 auto;padding:40px 24px 56px}
+#numeros h2{font-size:26px;margin:0 0 4px}
+#numeros .sub{color:var(--ink2);margin:0 0 20px}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:20px}
+.box{border-radius:22px;padding:22px}
+.row{display:grid;grid-template-columns:170px 1fr 44px;gap:12px;align-items:center;font-size:14px;margin:9px 0}
+.bar{height:12px;background:var(--line);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--cobalt);border-radius:999px}
+.row.x .bar i{background:var(--idle)} .row.h .bar i{background:var(--cobalt2)}
 .row b{text-align:right;font-family:"Space Grotesk",sans-serif}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
-.card{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg);text-align:left;min-height:0;display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.45}
-.card h3{font-size:19px}
-.card p{margin:0;color:var(--mut)}
-.card.sel{border-color:var(--cob);box-shadow:0 0 0 2px var(--cob)}
-.foot{padding:16px max(4vw,16px) 28px;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.card{border:1px solid var(--line);background:transparent;border-radius:16px;padding:12px 14px;text-align:left;cursor:pointer}
+.card.sel{border-color:var(--cobalt2);box-shadow:0 0 0 1px var(--cobalt2)}
+.card h3{margin:6px 0 2px;font-size:16px}
+.card p{margin:0;color:var(--ink2);font-size:12.5px;line-height:1.4}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600}
+#fonte{color:var(--ink2);font-size:12.5px;margin-top:18px}
+
+body.so-numeros #palco{display:none}
+body.so-numeros #numeros{padding-top:84px}
+#fixo{display:none;position:fixed;top:16px;right:16px;z-index:9;padding:6px;border-radius:16px}
+#fixo button{border:0;background:var(--cobalt);color:#fff;padding:8px 14px;border-radius:11px;font-weight:600;cursor:pointer}
+body.so-numeros #fixo{display:flex}
+
+@media (max-width:980px){
+  #painel{position:static;width:auto;margin:0 16px 16px;max-height:none}
+  #palco{height:80vh;min-height:560px}
+  #linha{right:16px}
+  .grid{grid-template-columns:1fr}
+  .row{grid-template-columns:120px 1fr 36px}
+}
+@media (max-width:640px){
+  #kpis .kpi{min-width:0;flex:1;padding:8px 10px}
+  .kpi b{font-size:20px}
+  #marca{min-width:0;flex:1 1 100%}
+  #ctl{margin-left:0}
+  #kpis,#dica{display:none}
+  #marca h1{font-size:19px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
 </head>
 <body>
-<header class="strip">
-  <h1>Escritório dos agentes</h1>
-  <p id="resumo">Carregando o retrato do funil…</p>
-</header>
-
-<main>
-  <section class="stage" id="stage" aria-label="Planta 3D do escritório">
-    <div class="tools" role="group" aria-label="Vista">
+<section id="palco" aria-label="Escritório 3D">
+  <div id="carregando">Montando o escritório…</div>
+  <div id="labels"></div>
+  <div id="topo">
+    <div id="marca" class="glass"><h1>Escritório dos agentes</h1><p id="relogio">Anna Kock · prospecção de lojistas</p></div>
+    <div id="kpis"></div>
+    <div id="ctl" class="glass" role="group" aria-label="Vista">
       <button id="v3d" aria-pressed="true">3D</button>
       <button id="vplan" aria-pressed="false">Planta</button>
+      <button id="vnum" aria-pressed="false">Só números</button>
       <button id="vmov" aria-pressed="true">Movimento</button>
+      <button id="vluz" aria-pressed="false" title="Luz do escritório">Luz: automática</button>
     </div>
-    <div id="load">Montando o escritório…</div>
-    <canvas id="cv"></canvas>
-    <div id="labs"></div>
-    <span class="hint">Arraste para girar · role para aproximar · clique numa mesa</span>
-  </section>
-  <aside id="painel" aria-live="polite"></aside>
+  </div>
+  <aside id="painel" class="glass" aria-live="polite"></aside>
+  <div id="linha" class="glass"><span class="tt">Execuções</span><div id="evs"></div></div>
+  <div id="dica" class="glass">Arraste para girar · role para aproximar · clique numa mesa, num cartão ou na lixeira</div>
+  <div id="tip" class="glass"></div>
+</section>
+<div id="fixo" class="glass"><button id="voltar3d">Voltar ao 3D</button></div>
+
+<main id="numeros">
+  <h2>Onde as lojas estão agora</h2>
+  <p class="sub" id="resumo"></p>
+  <div class="grid">
+    <div class="box glass"><div id="flow"></div></div>
+    <div class="box glass"><div id="cards"></div></div>
+  </div>
+  <p id="fonte">Retrato do banco em 14/12/2026. Nenhuma mensagem é enviada por esta página.</p>
 </main>
 
-<section class="band">
-  <h2>Onde as lojas estão agora</h2>
-  <div class="flow" id="flow"></div>
-</section>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 
-<section class="band" style="padding-top:0">
-  <h2>A equipe</h2>
-  <div class="cards" id="cards"></div>
-</section>
-
-<p class="foot" id="fonte">Retrato de 14/12/2026. Ao abrir com o conector do Supabase, os números passam a vir ao vivo do banco. Nenhuma mensagem é enviada por esta página.</p>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script>
-{
 const PROJ = "fuiiktaiqldpptojvquy";
-const SQL = "select json_build_object('funil',(select coalesce(json_object_agg(status,n),'{}') from (select status,count(*) n from leads group by 1) s),'humano',(select count(*) from leads where status in ('bruto','validado') and (proxima_acao ilike 'a verificar%' or proxima_acao ilike 'instagram nao encontrado%')),'agentes',(select coalesce(json_agg(a),'[]') from estado_agentes a),'ultima',(select max(executado_em) from execucoes),'enviadas',(select count(*) from mensagens where status='enviada')) as x";
+const SQL = "select json_build_object('funil',(select coalesce(json_object_agg(status,n),'{}') from (select status,count(*) n from leads group by 1) s),'humano',(select count(*) from leads where status in ('bruto','validado') and (proxima_acao ilike 'a verificar%' or proxima_acao ilike 'instagram%nao encontrado%' or proxima_acao ilike 'confirmar%')),'agentes',(select coalesce(json_agg(json_build_object('agente',agente,'situacao',situacao,'detalhe',detalhe,'em',atualizado_em)),'[]') from estado_agentes),'ultima',(select max(executado_em) from execucoes),'enviadas',(select count(*) from mensagens where status='enviada'),'execs',(select coalesce(json_agg(e),'[]') from (select etapa,lote_id lote,executado_em em,resumo from execucoes where executado_em > now()-interval '14 days' order by executado_em desc limit 60) e),'leads',(select coalesce(json_agg(l),'[]') from (select id,nome,status,left(proxima_acao,90) acao,nota_fit nota from leads where status<>'descartado' order by id limit 150) l),'descartes',(select coalesce(json_agg(d),'[]') from (select nome,left(motivo_descarte,110) motivo from leads where status='descartado' order by id desc limit 10) d)) as x";
 
-// retrato usado quando a pagina nao tem acesso ao banco
-let D = {funil:{bruto:6,validado:19,qualificado:1,com_whatsapp:1,descartado:12},humano:18,enviadas:0,ultima:"2026-12-14T19:28:30Z",
-  agentes:[
-  {agente:"atualizador-base",situacao:"ocioso",detalhe:"Base da Receita de 12/2026 baixada (304 mil estabelecimentos de SC). Próxima: janeiro."},
-  {agente:"cacador",situacao:"aguardando",detalhe:"Não abre lote novo: ainda há leads na fila de qualificação."},
-  {agente:"validador-cnpj",situacao:"aguardando",detalhe:"6 leads da lista original ainda sem CNPJ validado."},
-  {agente:"analista-redes",situacao:"trabalhando",detalhe:"Lendo o Instagram de 7 lojas da lista original."},
-  {agente:"cacador-whatsapp",situacao:"aguardando",detalhe:"Espera lojas qualificadas."},
-  {agente:"redator",situacao:"aguardando",detalhe:"Rascunhos só para lojas com WhatsApp confirmado."},
-  {agente:"disparador",situacao:"bloqueado",detalhe:"Envio desligado: falta número exclusivo, modelo aprovado pela Meta e aprovação do lote."},
-  {agente:"maestro",situacao:"trabalhando",detalhe:"Coordena a fila e propõe decisões."},
-  {agente:"analista-concorrentes",situacao:"ocioso",detalhe:"9 marcas no dicionário. Próxima rodada: mensal."}]};
+// ---------- retrato usado quando a página não tem acesso ao banco (14/12/2026) ----------
+const L = (id,nome,status,acao,nota=null) => ({id,nome,status,acao,nota});
+let D = {
+ funil:{bruto:5,validado:19,qualificado:1,com_whatsapp:1,descartado:13}, humano:21, enviadas:0, ultima:"2026-12-14T22:25:19Z",
+ agentes:[
+  {agente:"atualizador-base",situacao:"ocioso",detalhe:"Base da Receita de 12/2026 baixada (304 mil estabelecimentos de SC). Próxima: janeiro.",em:"2026-12-14T22:16:58Z"},
+  {agente:"cacador",situacao:"aguardando",detalhe:"Não abre lote novo: ainda há leads na fila de qualificação.",em:"2026-12-14T22:16:58Z"},
+  {agente:"validador-cnpj",situacao:"aguardando",detalhe:"6 leads da lista original ainda sem CNPJ validado.",em:"2026-12-14T22:16:58Z"},
+  {agente:"analista-redes",situacao:"aguardando",detalhe:"7 lojas da lista original analisadas em 14/12: 1 com nota 10 (Arte Íntima, falta confirmar o CNPJ), 2 perfis eram de outras cidades, 3 sem Instagram.",em:"2026-12-14T22:25:19Z"},
+  {agente:"cacador-whatsapp",situacao:"aguardando",detalhe:"Espera lojas qualificadas.",em:"2026-12-14T22:16:58Z"},
+  {agente:"redator",situacao:"aguardando",detalhe:"Rascunhos só para lojas com WhatsApp confirmado.",em:"2026-12-14T22:16:58Z"},
+  {agente:"disparador",situacao:"bloqueado",detalhe:"Envio desligado: falta número exclusivo, modelo aprovado pela Meta e aprovação do lote.",em:"2026-12-14T22:16:58Z"},
+  {agente:"maestro",situacao:"trabalhando",detalhe:"Coordena a fila e propõe decisões.",em:"2026-12-14T22:16:58Z"},
+  {agente:"analista-concorrentes",situacao:"ocioso",detalhe:"9 marcas no dicionário. Próxima rodada: mensal.",em:"2026-12-14T22:16:58Z"}],
+ execs:[
+  {etapa:"analista_redes",lote:"piloto-florianopolis",em:"2026-12-14T22:25:19Z",resumo:{qualificado:1}},
+  {etapa:"validador_cnpj",lote:"piloto-florianopolis",em:"2026-12-14T22:25:19Z",resumo:{descartado:1}},
+  {etapa:"cacador_whatsapp",lote:"florianopolis-receita-01",em:"2026-12-14T19:28:30Z",resumo:{com_whatsapp_confirmado:1,pendente:1}},
+  {etapa:"validador_cnpj",lote:"piloto-florianopolis",em:"2026-12-14T19:26:31Z",resumo:{validados:2,a_verificar:1,descartados:1,sem_cnpj_encontrado:5}},
+  {etapa:"analista_redes",lote:"florianopolis-receita-01",em:"2026-12-14T19:12:01Z",resumo:{qualificado:2,a_verificar:4,descartado:3,instagram_nao_encontrado:13}},
+  {etapa:"coleta",lote:null,em:"2026-12-13T23:40:05Z",resumo:{lidos:20,importados:20}}],
+ leads:[
+  L(1,"A Poderosa Multimarcas","validado","Etapa 3: achar Instagram e confirmar se vende pijama"),
+  L(2,"Central do Pijama","bruto","Instagram certo nao encontrado: Google Maps ou busca manual"),
+  L(3,"Outlet Lingerie Florianopolis","validado","A verificar (revisao humana): rede nacional, varias lojas",5),
+  L(4,"B Bardot Lingeries e Pijamas","validado","Etapa 3: achar Instagram e checar se e marca propria"),
+  L(5,"Cia Intima","qualificado","Etapa 4: ler o link de WhatsApp da bio",8),
+  L(6,"Suie Lingerie","validado","A verificar (revisao humana): 4 lojas em Florianopolis",5),
+  L(7,"Nuari","bruto","Abrir site"),
+  L(10,"Arte Intima Pijamas e Lingerie","bruto","Confirmar qual dos 2 CNPJs do endereco e a loja; depois validar"),
+  L(11,"Flame Moda Intima","bruto","Instagram certo nao encontrado: Google Maps ou busca manual"),
+  L(12,"Sempre Amigas","bruto","Confirmar e descartar"),
+  L(21,"Casa Intima","com_whatsapp","Etapa 5: preparar mensagem (envio so apos aprovacao do lote)",7),
+  L(22,"Ame Sleep Wear","validado","A verificar (revisao humana): parece marca propria",4),
+  L(23,"Chay Moda Intima","validado","A verificar (revisao humana): encerrou a loja fisica?",4),
+  ...["Belissima Moda Intima","Bhalu Moda Intima E Moda Fitness","Dybelly Moda Intima","Intima Lingerie","Julie Lingerie","Lingerie Royale","Ms Moda Intima","Petit Pois Moda Intima","Petite Lune Moda Intima","La Lingerie","Nani Pazini Moda Intima","Rotta Intima","Veludo Azul Moda Intima"]
+    .map((n,i)=>L(27+i,n,"validado","Instagram nao encontrado: buscar no Google Maps ou manualmente"))],
+ descartes:[
+  {nome:"Sweet Angel Moda Intima",motivo:"Posts com preço de atacado: concorrente."},
+  {nome:"Cravo & Canela Lingerie",motivo:"Loja virtual parada desde 2019."},
+  {nome:"Moonlight Pijamas",motivo:"Marca própria parada desde 2021."},
+  {nome:"Floripa Biquinis",motivo:"Sem sinal de pijamas."},
+  {nome:"Dora Belly",motivo:"Sem sinal de pijamas."},
+  {nome:"Pra Ellas",motivo:"Moda praia sem sinal de pijamas."},
+  {nome:"Atacadao da Moda Intima",motivo:"Atacadista (concorrente)."},
+  {nome:"Baco Atacado Moda Praia",motivo:"Atacadista (concorrente)."},
+  {nome:"Sou Unica",motivo:"Fábrica e vende (concorrente)."},
+  {nome:"Love D'or Moda Intima e Pijamas",motivo:"Fábrica e vende (concorrente)."}]
+};
 
+// ---------- equipe ----------
 const SIT = {trabalhando:"Trabalhando",aguardando:"Aguardando",pausado:"Em pausa",bloqueado:"Bloqueado",ocioso:"Ocioso"};
-const SCOL = {trabalhando:0x12a150,aguardando:0xc98a00,pausado:0x1240e0,bloqueado:0xd92d20,ocioso:0x8a93a6};
-
-// equipe: posicao na planta (x,z), cor da roupa, o que faz e de onde vem a fila
+const SCOL = {trabalhando:0x14a05a,aguardando:0xd38b00,pausado:0x3a63ff,bloqueado:0xd92d20,ocioso:0x8a93a6};
+// p: posição (x,z) da cadeira; r: rotação (0 = olhando para a tela, de costas para a câmera)
 const A = [
- {id:"atualizador-base",nome:"Atualizador da base",et:"Etapa 0 · mensal",p:[-9,-4.6],c:0x5b6b8c,faz:"Baixa a base aberta de CNPJ da Receita e descarta leads com CNPJ baixado.",sc:"0_atualizar_base.py",fila:()=>null},
- {id:"cacador",nome:"Caçador",et:"Etapa 1",p:[-5,-4.6],c:0x0f766e,faz:"Monta lotes de 30 a 50 lojas a partir do pré-filtro, sem repetir CNPJ, filial, telefone ou nome.",sc:"1_cacador.py",fila:()=>null},
- {id:"validador-cnpj",nome:"Validador de CNPJ",et:"Etapa 2",p:[-1,-4.6],c:0x7c3aed,faz:"Confere situação ativa e CNAE na BrasilAPI. Descarta atacado e confecção.",sc:"2_cnpj.py",fila:d=>d.funil.bruto||0,fl:"leads sem CNPJ validado"},
- {id:"analista-redes",nome:"Analista de redes",et:"Etapa 3",p:[3,-4.6],c:0xdb2777,faz:"Acha o Instagram, lê bio e posts pela API oficial e dá a nota de fit com provas.",sc:"redes_coletar.py + 3_redes.py",fila:d=>Math.max(0,(d.funil.validado||0)-(d.humano||0)),fl:"lojas para analisar"},
- {id:"cacador-whatsapp",nome:"Caçador de WhatsApp",et:"Etapa 4",p:[7,-4.6],c:0x16a34a,faz:"Registra o WhatsApp publicado pela loja (confirmado) ou celular provável. Nunca testa por envio.",sc:"4_whatsapp.py",fila:d=>d.funil.qualificado||0,fl:"lojas qualificadas"},
- {id:"redator",nome:"Redator",et:"Etapa 5",p:[9.2,-0.6],r:-Math.PI/2,c:0xea580c,faz:"Escreve o rascunho da primeira mensagem, sem citar concorrente e sempre com opção de sair.",sc:"5_redator.py",fila:d=>d.funil.com_whatsapp||0,fl:"lojas com WhatsApp"},
- {id:"aprovacao",nome:"Sala de aprovação (você)",et:"Decisão humana",p:[8.4,5.2],c:0x1240e0,faz:"Você revisa as lojas a verificar e aprova cada lote antes de qualquer envio.",sc:"lotes.aprovado_envio_em",fila:d=>(d.humano||0)+(d.funil.pronto_para_envio||0),fl:"esperando você",sala:1},
- {id:"disparador",nome:"Disparador",et:"Etapa 6",p:[2.6,5.2],r:Math.PI,c:0xb91c1c,faz:"Hoje só simula. Enviaria pela API oficial do WhatsApp, com limite diário e opção de sair.",sc:"6_disparador.py",fila:d=>d.enviadas||0,fl:"mensagens enviadas"},
- {id:"maestro",nome:"Maestro",et:"Etapa 7 · coordena",p:[-2.2,1.2],c:0x111827,faz:"Lê o banco, aplica as regras de config/maestro.json, decide a fila e propõe o que exige aprovação.",sc:"maestro.py",fila:d=>Object.entries(d.funil).filter(([k])=>k!=="descartado").reduce((s,[,v])=>s+v,0),fl:"leads ativos",mesa:"redonda"},
- {id:"analista-concorrentes",nome:"Analista de concorrentes",et:"Etapa 8 · mensal",p:[-9,4.2],r:Math.PI,c:0x0e7490,faz:"Estuda marcas de pijama concorrentes e mantém o dicionário de marcas.",sc:"concorrentes_*.py",fila:()=>null}
+ {id:"atualizador-base",nome:"Atualizador da base",curto:"Atualizador",et:"Etapa 0 · mensal",p:[-10,-4.4],c:0x8a9bb8,faz:"Baixa a base aberta de CNPJ da Receita e descarta leads com CNPJ baixado.",sc:"0_atualizar_base.py",ex:["atualizador_base"]},
+ {id:"cacador",nome:"Caçador",curto:"Caçador",et:"Etapa 1",p:[-6,-4.4],c:0x5fb3a6,faz:"Monta lotes de 30 a 50 lojas a partir do pré-filtro, sem repetir CNPJ, filial, telefone ou nome.",sc:"1_cacador.py",ex:["cacador","coleta"]},
+ {id:"validador-cnpj",nome:"Validador de CNPJ",curto:"Validador",et:"Etapa 2",p:[-2,-4.4],c:0x9b85d6,faz:"Confere situação ativa e CNAE. Descarta atacado e confecção.",sc:"2_cnpj.py",ex:["validador_cnpj"],fl:"lojas sem CNPJ validado"},
+ {id:"analista-redes",nome:"Analista de redes",curto:"Analista de redes",et:"Etapa 3",p:[2,-4.4],c:0xe39bb5,faz:"Acha o Instagram, lê bio e posts pela API oficial e dá a nota de fit com provas.",sc:"redes_coletar.py + 3_redes.py",ex:["analista_redes"],fl:"lojas para analisar"},
+ {id:"cacador-whatsapp",nome:"Caçador de WhatsApp",curto:"WhatsApp",et:"Etapa 4",p:[6,-4.4],c:0x7cc48f,faz:"Registra o WhatsApp publicado pela loja (confirmado) ou o celular provável. Nunca testa por envio.",sc:"4_whatsapp.py",ex:["cacador_whatsapp"],fl:"lojas qualificadas"},
+ {id:"redator",nome:"Redator",curto:"Redator",et:"Etapa 5",p:[10.4,-0.4],r:Math.PI/2,c:0xf0a86b,faz:"Escreve o rascunho da primeira mensagem, sem citar concorrente e sempre com a opção de sair.",sc:"5_redator.py",ex:["redator"],fl:"lojas com WhatsApp"},
+ {id:"aprovacao",nome:"Sala de aprovação (você)",curto:"Você",et:"Decisão humana",p:[9.8,6.7],c:0x3a63ff,faz:"Você revisa as lojas a verificar e aprova cada lote antes de qualquer envio.",sc:"lotes.aprovado_envio_em",ex:[],fl:"esperando você",sala:1},
+ {id:"disparador",nome:"Disparador",curto:"Disparador",et:"Etapa 6",p:[2.6,6.2],c:0xd9706a,faz:"Hoje só simula. Enviaria pela API oficial do WhatsApp, com limite diário e opção de sair.",sc:"6_disparador.py",ex:["disparador"],fl:"mensagens enviadas"},
+ {id:"maestro",nome:"Maestro",curto:"Maestro",et:"Etapa 7 · coordena",p:[-3.6,1.0],c:0x2a3350,faz:"Lê o banco, aplica as regras de config/maestro.json, decide a fila e propõe o que exige aprovação.",sc:"maestro.py",ex:["maestro"],fl:"leads ativos",redonda:1},
+ {id:"analista-concorrentes",nome:"Analista de concorrentes",curto:"Concorrentes",et:"Etapa 8 · mensal",p:[-10,4.8],c:0x6fb0c9,faz:"Estuda marcas de pijama concorrentes e mantém o dicionário de marcas.",sc:"concorrentes_*.py",ex:["analista_concorrentes","concorrentes"]}
 ];
-const ORDEM = ["atualizador-base","cacador","validador-cnpj","analista-redes","cacador-whatsapp","redator","aprovacao","disparador"];
+const AID = Object.fromEntries(A.map(a=>[a.id,a]));
 const FUNIL = [["bruto","Sem CNPJ validado"],["validado","Validadas"],["qualificado","Qualificadas"],["com_whatsapp","Com WhatsApp"],["pronto_para_envio","Prontas, esperando aprovação"],["enviado","Enviadas"],["respondeu","Responderam"],["pedido","Pedido"],["descartado","Descartadas"]];
+const HUMANO = /^(a verificar|instagram.*nao encontrado|confirmar)/i;
+function estacao(l){
+  const h = HUMANO.test(l.acao||"");
+  switch(l.status){
+    case "bruto": return h ? "aprovacao" : "validador-cnpj";
+    case "validado": return h ? "aprovacao" : "analista-redes";
+    case "qualificado": return "cacador-whatsapp";
+    case "com_whatsapp": return "redator";
+    case "pronto_para_envio": return "aprovacao";
+    case "enviado": case "respondeu": case "pedido": return "disparador";
+    default: return null;
+  }
+}
+const filaDe = id => id==="maestro" ? D.leads.length : id==="disparador" ? (D.enviadas||0) : D.leads.filter(l=>estacao(l)===id).length;
+const temFila = a => !!a.fl;
 
+// ---------- utilidades ----------
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const sitDe = id => (D.agentes.find(a => a.agente === id) || {situacao: id === "aprovacao" ? "aguardando" : "ocioso"});
-let sel = "maestro";
+const sitDe = id => D.agentes.find(a=>a.agente===id) || {situacao: id==="aprovacao" ? (filaDe("aprovacao")?"aguardando":"ocioso") : "ocioso", detalhe:""};
+const TZ = {timeZone:"America/Sao_Paulo"};
+const fmtH = iso => new Date(iso).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",...TZ});
+const fmtD = iso => new Date(iso).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",...TZ});
+const diaBR = d => new Date(d).toLocaleDateString("pt-BR",TZ);
+function haQuanto(iso){
+  if(!iso) return ""; const m = Math.round((Date.now()-new Date(iso))/60000);
+  if(m<1) return "agora"; if(m<60) return `há ${m} min`; const h=Math.round(m/60); if(h<48) return `há ${h} h`; return `há ${Math.round(h/24)} dias`;
+}
+const ROT = {qualificado:["qualificada","qualificadas"],descartado:["descartada","descartadas"],descartados:["descartada","descartadas"],a_verificar:["a verificar","a verificar"],validado:["validada","validadas"],validados:["validada","validadas"],sem_instagram:["sem Instagram","sem Instagram"],instagram_nao_encontrado:["sem Instagram","sem Instagram"],com_whatsapp_confirmado:["WhatsApp confirmado","WhatsApp confirmados"],pendente:["pendente","pendentes"],importados:["importada","importadas"],duplicados:["duplicada","duplicadas"],falha:["falha","falhas"],sem_cnpj_encontrado:["sem CNPJ","sem CNPJ"],rascunhos:["rascunho","rascunhos"]};
+function resumoTxt(r){
+  if(!r || typeof r!=="object") return "";
+  const p = Object.entries(r).filter(([k,v])=>ROT[k] && typeof v==="number" && v>0).map(([k,v])=>`${v} ${ROT[k][v===1?0:1]}`);
+  return p.length ? p.join(" · ") : (r.nota || r.obs || "sem mudanças");
+}
+const agenteDaEtapa = e => A.find(a=>a.ex.includes(e))?.id || "maestro";
+const iniciais = n => { const w = String(n||"?").replace(/\b(moda|intima|íntima|lingerie|lingeries|e|de|da|do|ltda|pijamas?)\b/gi," ").trim().split(/\s+/).filter(Boolean);
+  return (w.length ? w.slice(0,2).map(x=>x[0]).join("") : String(n||"?").slice(0,2)).toUpperCase(); };
+
+let sel = "maestro", selLead = null, selBin = false;
 const reduz = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let mov = !reduz;
+let luzModo = "auto";
 
-// ---------- textos da pagina ----------
+// ---------- textos e painéis ----------
 function textos(){
-  const f = D.funil, at = ["bruto","validado","qualificado","com_whatsapp","pronto_para_envio"].reduce((s,k)=>s+(f[k]||0),0);
+  const f = D.funil, at = D.leads.length;
   const q = (f.qualificado||0)+(f.com_whatsapp||0)+(f.pronto_para_envio||0);
-  const r = $("#resumo"); r.textContent = "";
-  const b1 = document.createElement("b"); b1.textContent = q + (q===1?" loja qualificada":" lojas qualificadas");
-  r.append(b1, `, ${at} leads em andamento, ${D.humano||0} esperando revisão sua e ${D.enviadas||0} mensagens enviadas. Clique numa mesa para ver o que cada agente está fazendo.`);
-  const mx = Math.max(1, ...FUNIL.map(([k]) => f[k]||0));
-  $("#flow").innerHTML = FUNIL.map(([k,l]) => {
-    const n = f[k]||0, cls = k==="descartado" ? "x" : "";
-    return `<div class="row ${cls}"><span>${esc(l)}</span><div class="bar"><i style="width:${(n/mx*100).toFixed(1)}%"></i></div><b>${esc(n)}</b></div>`;
-  }).join("") + `<div class="row h"><span>Esperando revisão sua</span><div class="bar"><i style="width:${((D.humano||0)/mx*100).toFixed(1)}%"></i></div><b>${esc(D.humano||0)}</b></div>`;
-  $("#cards").innerHTML = A.map(a => {
-    const s = sitDe(a.id), n = a.fila(D);
-    return `<button class="card${a.id===sel?" sel":""}" data-id="${a.id}"><span class="tag"><span class="dot s-${esc(s.situacao)}"></span>${esc(SIT[s.situacao]||s.situacao)}</span><h3>${esc(a.nome)}</h3><p>${esc(a.et)}${n!=null?` · ${esc(n)} ${esc(a.fl)}`:""}</p></button>`;
-  }).join("");
-  painel();
+  const hum = filaDe("aprovacao");
+  $("#kpis").innerHTML = [[q, q===1?"loja qualificada":"lojas qualificadas",""],[at,"em andamento",""],[hum,"esperando você","voce"],[D.enviadas||0,"mensagens enviadas",""]]
+    .map(([n,l,c])=>`<div class="kpi glass ${c}"><b>${esc(n)}</b><span>${esc(l)}</span></div>`).join("");
+  $("#resumo").textContent = `${q} ${q===1?"loja qualificada":"lojas qualificadas"}, ${at} em andamento, ${hum} esperando revisão sua e ${D.enviadas||0} mensagens enviadas.`;
+  const mx = Math.max(1, ...FUNIL.map(([k])=>f[k]||0), hum);
+  $("#flow").innerHTML = FUNIL.map(([k,l])=>{const n=f[k]||0;return `<div class="row ${k==="descartado"?"x":""}"><span>${esc(l)}</span><div class="bar"><i style="width:${(n/mx*100).toFixed(1)}%"></i></div><b>${esc(n)}</b></div>`;}).join("")
+    + `<div class="row h"><span>Esperando revisão sua</span><div class="bar"><i style="width:${(hum/mx*100).toFixed(1)}%"></i></div><b>${esc(hum)}</b></div>`;
+  $("#cards").innerHTML = A.map(a=>{const s=sitDe(a.id), n=temFila(a)?filaDe(a.id):null;
+    return `<button class="card${a.id===sel&&!selBin?" sel":""}" data-id="${a.id}"><span class="tag"><span class="dot s-${esc(s.situacao)}"></span>${esc(SIT[s.situacao]||s.situacao)}</span><h3>${esc(a.nome)}</h3><p>${esc(a.et)}${n!=null?` · ${esc(n)} ${esc(a.fl)}`:""}</p>${s.detalhe?`<p style="margin-top:4px">${esc(s.detalhe)}</p>`:""}</button>`;}).join("");
+  linhaTempo(); painel();
+}
+function linhaTempo(){
+  const hoje = diaBR(Date.now());
+  $("#evs").innerHTML = (D.execs||[]).slice(0,14).map(e=>{
+    const ag = AID[agenteDaEtapa(e.etapa)], d = diaBR(e.em)===hoje ? "hoje" : fmtD(e.em);
+    return `<button class="ev" data-id="${ag.id}"><b>${esc(d)} ${esc(fmtH(e.em))} · ${esc(ag.curto)}</b><span>${esc(resumoTxt(e.resumo))}</span></button>`;
+  }).join("") || `<span class="tt">Nenhuma execução nos últimos 14 dias.</span>`;
+}
+function spark(a){
+  const dias = [...Array(14)].map((_,i)=>diaBR(Date.now()-(13-i)*864e5));
+  const n = dias.map(d=>(D.execs||[]).filter(e=>a.ex.includes(e.etapa) && diaBR(e.em)===d).length);
+  const mx = Math.max(1,...n);
+  return `<div class="spark" role="img" aria-label="Execuções por dia nos últimos 14 dias: ${n.join(", ")}">${n.map(v=>`<i class="${v?"":"z"}" style="height:${v?Math.max(14,v/mx*100):6}%"></i>`).join("")}</div><div class="spark-l"><span>14 dias atrás</span><span>hoje</span></div>`;
 }
 function painel(){
-  const a = A.find(x => x.id === sel), s = sitDe(a.id), n = a.fila(D);
-  $("#painel").innerHTML = `<span class="tag"><span class="dot s-${esc(s.situacao)}"></span>${esc(SIT[s.situacao]||s.situacao)}</span>
-   <h2>${esc(a.nome)}</h2>
-   ${n!=null?`<div><div class="big">${esc(n)}</div><div style="color:var(--mut)">${esc(a.fl)}</div></div>`:""}
-   <p style="margin:0">${esc(s.detalhe||a.faz)}</p>
-   <dl class="kv"><dt>Etapa</dt><dd>${esc(a.et)}</dd><dt>Faz</dt><dd>${esc(a.faz)}</dd><dt>Código</dt><dd><code>${esc(a.sc)}</code></dd>${s.atualizado_em?`<dt>Atualizado</dt><dd>${esc(new Date(s.atualizado_em).toLocaleString("pt-BR"))}</dd>`:""}</dl>`;
-  document.querySelectorAll(".lab").forEach(l => l.classList.toggle("sel", l.dataset.id === sel));
-  document.querySelectorAll(".card").forEach(c => c.classList.toggle("sel", c.dataset.id === sel));
+  const P = $("#painel");
+  if(selBin){
+    P.innerHTML = `<div class="st"><span class="dot s-ocioso"></span>Lixeira</div><h2>Lojas descartadas</h2><div class="et">Cada uma com o motivo registrado</div>
+      <div class="big"><b class="num">${esc(D.funil.descartado||0)}</b><span>descartadas no total</span></div>
+      <h3>Últimas</h3><ul>${(D.descartes||[]).map(d=>`<li>${esc(d.nome)}<small>${esc(d.motivo)}</small></li>`).join("")}</ul>`;
+    return;
+  }
+  const a = AID[sel], s = sitDe(a.id), n = temFila(a) ? filaDe(a.id) : null;
+  const fila = a.id==="maestro" ? [] : D.leads.filter(l=>estacao(l)===a.id);
+  if(selLead){ const i=fila.findIndex(l=>l.id===selLead); if(i>0) fila.unshift(...fila.splice(i,1)); }
+  const ex = (D.execs||[]).filter(e=>a.ex.includes(e.etapa)).slice(0,4);
+  P.innerHTML = `<div class="st"><span class="dot s-${esc(s.situacao)}"></span>${esc(SIT[s.situacao]||s.situacao)}${s.em?` <span style="color:var(--ink2);font-weight:400">· atualizado ${esc(haQuanto(s.em))}</span>`:""}</div>
+    <h2>${esc(a.nome)}</h2><div class="et">${esc(a.et)}</div>
+    ${n!=null?`<div class="big"><b class="num">${esc(n)}</b><span>${esc(a.fl)}</span></div>`:""}
+    ${s.detalhe?`<h3>Agora</h3><p>${esc(s.detalhe)}</p>`:""}
+    ${fila.length?`<h3>${a.id==="aprovacao"?"Para você revisar":"Na fila"}</h3><ul>${fila.slice(0,12).map(l=>`<li class="${l.id===selLead?"hl":""}">${esc(l.nome)}${l.nota!=null?` · nota ${esc(l.nota)}`:""}<small>${esc(l.acao||"")}</small></li>`).join("")}${fila.length>12?`<li><small>e mais ${fila.length-12}</small></li>`:""}</ul>`:""}
+    <h3>O que faz</h3><p>${esc(a.faz)}</p>
+    <h3>Código</h3><p><code>${esc(a.sc)}</code></p>
+    ${(D.execs||[]).some(e=>a.ex.includes(e.etapa))?`<h3>Execuções</h3>${spark(a)}`:""}
+    ${ex.length?`<h3>Últimas execuções</h3><ul>${ex.map(e=>`<li>${esc(fmtD(e.em))} ${esc(fmtH(e.em))}${e.lote?` · ${esc(e.lote)}`:""}<small>${esc(resumoTxt(e.resumo))}</small></li>`).join("")}</ul>`:""}`;
+  P.scrollTop = 0;
 }
-function escolher(id, mover){
-  sel = id; painel();
-  if (mover && W) { const a = A.find(x => x.id === id); W.alvo(a.p[0], a.p[1]); }
+function escolher(id, leadId=null){
+  selBin = id==="lixeira"; if(!selBin) sel = id; selLead = leadId;
+  textos(); W?.rotulos(); W?.focar(selBin ? "lixeira" : id);
+  if(document.body.classList.contains("so-numeros") && !selBin) $("#painel").scrollIntoView?.({block:"nearest"});
 }
-$("#cards").addEventListener("click", e => { const c = e.target.closest(".card"); if (c) { escolher(c.dataset.id, true); $("#stage").scrollIntoView({behavior: reduz ? "auto" : "smooth", block:"nearest"}); } });
+document.addEventListener("click", e=>{
+  const b = e.target.closest(".card,.ev,.lab"); if(b && b.dataset.id) escolher(b.dataset.id);
+});
+
+// ---------- vistas ----------
+function vista(v){
+  document.body.classList.toggle("so-numeros", v==="num");
+  $("#v3d").setAttribute("aria-pressed", v==="3d"); $("#vplan").setAttribute("aria-pressed", v==="plan"); $("#vnum").setAttribute("aria-pressed", v==="num");
+  if(v==="num") scrollTo({top:0}); else W?.vista(v);
+}
+$("#v3d").onclick = ()=>vista("3d"); $("#vplan").onclick = ()=>vista("plan"); $("#vnum").onclick = ()=>vista("num");
+$("#voltar3d").onclick = ()=>vista("3d");
+$("#vmov").setAttribute("aria-pressed", mov);
+$("#vmov").onclick = ()=>{ mov = !mov; $("#vmov").setAttribute("aria-pressed", mov); };
+$("#vluz").onclick = ()=>{ luzModo = {auto:"dia",dia:"noite",noite:"auto"}[luzModo]; $("#vluz").textContent = "Luz: " + {auto:"automática",dia:"dia",noite:"noite"}[luzModo]; $("#vluz").setAttribute("aria-pressed", luzModo!=="auto"); W?.luz(); };
+
 textos();
 
-// ---------- cena 3D ----------
+// =====================================================================
+//                              CENA 3D
+// =====================================================================
 let W = null;
 function cena(){
-  if (!window.THREE) { $("#load").textContent = "Não foi possível carregar o 3D. A lista abaixo continua atualizada."; return; }
-  const T = THREE, cv = $("#cv"), st = $("#stage");
-  const R = new T.WebGLRenderer({canvas: cv, antialias: true, alpha: true});
-  R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
-  const S = new T.Scene();
-  const cam = new T.PerspectiveCamera(42, 1, 0.1, 200);
-  cam.position.set(15, 17, 19);
-  const ctl = new T.OrbitControls(cam, cv);
-  ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * 0.47; ctl.minDistance = 8; ctl.maxDistance = 48; ctl.target.set(0, 0, 0.5);
+  const palco = $("#palco");
+  const fraco = innerWidth < 760 || (navigator.deviceMemory||8) < 4 || (navigator.hardwareConcurrency||8) <= 4;
+  const R = new THREE.WebGLRenderer({antialias:true, alpha:true, powerPreference:"high-performance"});
+  R.setPixelRatio(Math.min(devicePixelRatio, fraco?1.25:2));
+  R.toneMapping = THREE.ACESFilmicToneMapping;
+  R.outputColorSpace = THREE.SRGBColorSpace;
+  R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+  palco.prepend(R.domElement);
+  R.domElement.setAttribute("aria-label","Maquete 3D do escritório. A mesma informação está em texto nos cartões abaixo e no modo Só números.");
 
-  S.add(new T.HemisphereLight(0xffffff, 0xb8c2dd, 0.75));
-  const sun = new T.DirectionalLight(0xffffff, 0.75); sun.position.set(-8, 18, 10); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left:-16, right:16, top:12, bottom:-12}); S.add(sun);
+  const S = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(R);
+  S.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
-  const M = (c, o = {}) => new T.MeshStandardMaterial(Object.assign({color: c, roughness: 0.8}, o));
-  const caixa = (w, h, d, m, x, y, z, sombra = true) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = sombra; b.receiveShadow = true; S.add(b); return b; };
+  const cam = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
+  const ctr = new OrbitControls(cam, R.domElement);
+  ctr.enableDamping = true; ctr.dampingFactor = 0.08; ctr.maxPolarAngle = 1.35; ctr.minDistance = 8; ctr.maxDistance = 64;
+  const CASA = {pos:new THREE.Vector3(19,21,27), alvo:new THREE.Vector3(1,0.2,0.8)};
+  const PLANTA = {pos:new THREE.Vector3(1.01,46,7.5), alvo:new THREE.Vector3(1,0,0.9)};
 
-  // piso, tapete do fluxo e paredes baixas (corte para ver dentro)
-  const piso = new T.Mesh(new T.PlaneGeometry(26, 18), M(0xf1ede6)); piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; S.add(piso);
-  const grade = new T.GridHelper(26, 26, 0xd8d2c6, 0xe4dfd6); grade.position.y = 0.005; S.add(grade);
-  const parede = M(0xfafafa), rodape = M(0x1240e0);
-  caixa(26, 2.6, 0.25, parede, 0, 1.3, -9); caixa(0.25, 2.6, 18, parede, -13, 1.3, 0);
-  caixa(26, 0.12, 0.27, rodape, 0, 0.06, -8.86, false); caixa(0.27, 0.12, 18, rodape, -12.86, 0.06, 0, false);
-  // janelas na parede do fundo
-  for (let x = -9; x <= 9; x += 6) caixa(3.6, 1.2, 0.05, M(0xbcd3ff, {emissive: 0x3060ff, emissiveIntensity: 0.15}), x, 1.6, -8.85, false);
+  // ---------- luzes ----------
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xe9dccf, 0.9); S.add(hemi);
+  const sol = new THREE.DirectionalLight(0xfff1e0, 2.2);
+  sol.position.set(12,22,10); sol.castShadow = true;
+  sol.shadow.mapSize.set(fraco?1024:2048, fraco?1024:2048);
+  Object.assign(sol.shadow.camera, {left:-17,right:17,top:13,bottom:-13,near:1,far:60});
+  sol.shadow.radius = 6; sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.02;
+  S.add(sol);
+  const salaLuz = new THREE.PointLight(0x3a63ff, 0, 8, 1.6); salaLuz.position.set(9,2.2,5.2); S.add(salaLuz);
 
-  // caminho do fluxo no piso
-  const pts = ORDEM.map(id => { const a = A.find(x => x.id === id); return new T.Vector3(a.p[0], 0.02, a.p[1] + (a.sala ? 0 : 1.5)); });
-  const curva = new T.CatmullRomCurve3(pts, false, "catmullrom", 0.2);
-  const tubo = new T.Mesh(new T.TubeGeometry(curva, 200, 0.07, 6, false), M(0x1240e0, {emissive: 0x1240e0, emissiveIntensity: 0.25}));
-  S.add(tubo);
+  // ---------- materiais ----------
+  const M = (c,o={}) => new THREE.MeshStandardMaterial({color:c, roughness:.62, metalness:0, ...o});
+  const mat = {
+    ilha:M(0xf7f3ee,{roughness:.9}), lado:M(0xe6ddd2,{roughness:.9}), zona:M(0xefe5d9,{roughness:.95}), zonaRosa:M(0xf1dcd6,{roughness:.95}),
+    madeira:M(0xe8d8c3,{roughness:.55}), perna:M(0xcfc6bb,{roughness:.4,metalness:.2}), tela:M(0x22283a,{roughness:.35}),
+    cadeira:M(0x3b4258,{roughness:.5}), pele:M(0xf0d2bd,{roughness:.6}), vaso:M(0xe7d3c4,{roughness:.7}),
+    folha:M(0x9cc7a0,{roughness:.8,flatShading:true}), folha2:M(0x7fb487,{roughness:.8,flatShading:true}),
+    parede:M(0xf3eee8,{roughness:.9}), armario:M(0xe2d9cd,{roughness:.6}), rack:M(0x2b3145,{roughness:.4,metalness:.3}),
+    vidro:new THREE.MeshPhysicalMaterial({color:0xdfe7ff, roughness:.12, transmission:fraco?0:.92, thickness:.15, transparent:true, opacity:fraco?.35:1, ior:1.3}),
+    cobalto:M(0x1240e0,{emissive:0x1240e0, emissiveIntensity:.25, roughness:.4}),
+    lixo:M(0xd7cfc6,{roughness:.5})
+  };
+  const RB = (w,h,d,r=.06,seg=3) => new RoundedBoxGeometry(w,h,d,seg,r);
+  const caixa = (g,m,x,y,z,sombra=true) => { const o=new THREE.Mesh(g,m); o.position.set(x,y,z); o.castShadow=sombra; o.receiveShadow=true; S.add(o); return o; };
 
-  // arquivo da Receita, servidor do banco, mural de marcas, plantas
-  const arq = M(0x9aa3b2); for (let i = 0; i < 3; i++) caixa(0.9, 1.6, 0.7, arq, -11.6 + i * 0.95, 0.8, -8.3);
-  const rack = caixa(1, 2.2, 0.9, M(0x1f2433), -12.2, 1.1, 0.3);
-  const leds = []; for (let i = 0; i < 6; i++) { const l = new T.Mesh(new T.BoxGeometry(0.05, 0.06, 0.6), M(0x12a150, {emissive: 0x12a150, emissiveIntensity: 1})); l.position.set(-11.68, 0.5 + i * 0.28, 0.3); S.add(l); leds.push(l); }
-  caixa(3.4, 1.6, 0.06, M(0xffffff), -9, 1.5, 7.2, false);
-  [0xdb2777, 0x16a34a, 0xea580c, 0x7c3aed, 0x0e7490, 0xc98a00].forEach((c, i) => caixa(0.7, 0.5, 0.02, M(c), -10.2 + (i % 3) * 1.2, 1.85 - Math.floor(i / 3) * 0.65, 7.16, false));
-  const vaso = M(0xc2b8a3), folha = M(0x3f8f4f);
-  [[-12, -6], [11.8, -8], [-12, 7.6], [1, -8], [5.2, 7.6]].forEach(([x, z]) => {
-    caixa(0.6, 0.6, 0.6, vaso, x, 0.3, z);
-    const f = new T.Mesh(new T.SphereGeometry(0.62, 12, 10), folha); f.position.set(x, 1.15, z); f.castShadow = true; S.add(f);
-  });
+  // ---------- sombra macia sob a ilha ----------
+  {
+    const c = document.createElement("canvas"); c.width=c.height=256; const g=c.getContext("2d");
+    const gr = g.createRadialGradient(128,128,10,128,128,128); gr.addColorStop(0,"rgba(30,30,60,.30)"); gr.addColorStop(1,"rgba(30,30,60,0)");
+    g.fillStyle=gr; g.fillRect(0,0,256,256);
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(42,32), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c), transparent:true, depthWrite:false}));
+    sh.rotation.x = -Math.PI/2; sh.position.set(0,-2.8,0.6); S.add(sh);
+  }
+  // ---------- a ilha ----------
+  caixa(RB(27,1,18.4,.45,4), mat.lado, 0,-0.55,0.6);
+  caixa(RB(26.4,.12,17.8,.06), mat.ilha, 0,-0.02,0.6, false);
+  caixa(RB(21.6,.04,3.8,.02), mat.zona, -2,0.06,-4.4, false);
+  caixa(RB(5.8,.04,4.8,.02), mat.zonaRosa, 9,0.06,5.3, false);
+  caixa(RB(6.2,.04,4.2,.02), mat.zona, -3.6,0.06,1.7, false);
+  caixa(RB(26.4,1.3,.3,.08), mat.parede, 0,0.65,-8.2);
+  caixa(RB(.3,1.3,17.4,.08), mat.parede, -13.1,0.65,0.6);
+  const janela = M(0xdfe9ff,{emissive:0xbcd0ff,emissiveIntensity:.25,roughness:.2});
+  for(const x of [-2,4,10]) caixa(RB(3.2,.5,.06,.03), janela, x,0.85,-8.02,false);
 
-  // sala de aprovacao (vidro)
-  const vidro = M(0xcfe0ff, {transparent: true, opacity: 0.28, roughness: 0.1});
-  caixa(5.6, 2.4, 0.08, vidro, 8.6, 1.2, 2.3, false); caixa(0.08, 2.4, 6.3, vidro, 5.8, 1.2, 5.45, false);
-  caixa(2.6, 0.08, 1.4, M(0xffffff), 8.6, 0.78, 5.2); caixa(0.12, 0.74, 0.12, M(0x8a93a6), 8.6, 0.37, 5.2);
-
-  const geoF = new T.BoxGeometry(0.36, 0.05, 0.26), matF = M(0xfff4d6);
-  const mesas = {};
-
-  A.forEach(a => {
-    const g = new T.Group(); g.position.set(a.p[0], 0, a.p[1]); g.rotation.y = a.r || 0; S.add(g);
-    const add = (geo, m, x, y, z) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; g.add(o); return o; };
-    const madeira = M(0xd9c3a0), perna = M(0x5b6170);
-    if (a.mesa === "redonda") {
-      add(new T.CylinderGeometry(1.6, 1.6, 0.08, 32), madeira, 0, 0.78, 0);
-      add(new T.CylinderGeometry(0.12, 0.12, 0.76, 12), perna, 0, 0.38, 0);
-      const tela = add(new T.BoxGeometry(2.4, 1.3, 0.08), M(0x111827), 0, 2.5, -2.4);
-      add(new T.CylinderGeometry(0.05, 0.05, 1.9, 8), perna, 0, 0.95, -2.4);
-      mesas[a.id] = {g, tela: add(new T.PlaneGeometry(2.25, 1.15), M(0x12a150, {emissive: 0x12a150, emissiveIntensity: 0.6}), 0, 2.5, -2.355)};
-      for (let i = 0; i < 4; i++) { const an = i / 4 * Math.PI * 2 + 0.4; add(new T.BoxGeometry(0.5, 0.45, 0.5), M(0x9aa3b2), Math.cos(an) * 2.1, 0.23, Math.sin(an) * 2.1); }
-    } else if (!a.sala) {
-      add(new T.BoxGeometry(2.4, 0.08, 1.2), madeira, 0, 0.76, 0);
-      [[-1.1, -0.5], [1.1, -0.5], [-1.1, 0.5], [1.1, 0.5]].forEach(([x, z]) => add(new T.BoxGeometry(0.07, 0.74, 0.07), perna, x, 0.37, z));
-      add(new T.BoxGeometry(1.05, 0.62, 0.05), M(0x1f2433), 0, 1.22, -0.35);
-      add(new T.BoxGeometry(0.08, 0.3, 0.08), perna, 0, 0.94, -0.35);
-      mesas[a.id] = {g, tela: add(new T.PlaneGeometry(0.95, 0.52), M(0x8a93a6, {emissive: 0x8a93a6, emissiveIntensity: 0.6}), 0, 1.22, -0.32)};
-      add(new T.BoxGeometry(0.6, 0.08, 0.6), M(0x2b3245), 0, 0.5, 1.05);
-      add(new T.BoxGeometry(0.6, 0.6, 0.08), M(0x2b3245), 0, 0.82, 1.36);
-    } else mesas[a.id] = {g};
-    // pessoa
-    const pz = a.mesa === "redonda" ? 2.1 : a.sala ? 1.2 : 1.05, px = a.mesa === "redonda" ? -0.9 : 0;
-    const corpo = add(new T.CylinderGeometry(0.24, 0.3, 0.72, 16), M(a.c), px, 0.92, pz);
-    const cab = add(new T.SphereGeometry(0.21, 20, 16), M(0xe8c4a0), px, 1.5, pz);
-    mesas[a.id].corpo = corpo; mesas[a.id].cab = cab;
-    // pilha de fichas (fila)
-    const pilha = new T.Group(); pilha.position.set(a.sala ? 0 : 0.75, a.sala ? 0.82 : 0.8, a.sala ? 0 : 0.15); g.add(pilha); mesas[a.id].pilha = pilha;
-    // alvo de clique
-    const alvo = new T.Mesh(new T.BoxGeometry(a.sala ? 5 : 3, 2.2, a.sala ? 5 : 3), new T.MeshBasicMaterial({visible: false}));
-    alvo.position.y = 1.1; alvo.userData.id = a.id; g.add(alvo); mesas[a.id].alvo = alvo;
-    // etiqueta
-    const lab = document.createElement("div"); lab.className = "lab"; lab.dataset.id = a.id; lab.tabIndex = 0; lab.setAttribute("role", "button");
-    lab.addEventListener("click", () => escolher(a.id, true)); lab.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); escolher(a.id, true); } });
-    $("#labs").append(lab); mesas[a.id].lab = lab;
-  });
-
-  // fichas que andam pelo caminho
-  const fichas = []; for (let i = 0; i < 14; i++) { const f = new T.Mesh(geoF, M(0xfff4d6, {emissive: 0xffd27a, emissiveIntensity: 0.35})); f.castShadow = true; S.add(f); fichas.push({m: f, t: i / 14}); }
-
-  function aplicar(){
-    A.forEach(a => {
-      const m = mesas[a.id], s = sitDe(a.id), cor = SCOL[s.situacao] ?? 0x8a93a6, n = a.fila(D);
-      if (m.tela) { m.tela.material.color.setHex(cor); m.tela.material.emissive.setHex(cor); }
-      m.lab.innerHTML = `<span class="dot s-${esc(s.situacao)}"></span>${esc(a.nome)}${n != null ? ` <span class="n">${esc(n)}</span>` : ""}`;
-      while (m.pilha.children.length) m.pilha.remove(m.pilha.children[0]);
-      const k = Math.min(n || 0, a.sala ? 24 : 14);
-      for (let i = 0; i < k; i++) { const f = new T.Mesh(geoF, matF); const col = a.sala ? (i % 6) - 2.5 : 0; f.position.set(col * 0.42, (a.sala ? Math.floor(i / 6) : i) * 0.055 + 0.03, 0); f.rotation.y = (i * 0.37) % 0.3 - 0.15; f.castShadow = true; m.pilha.add(f); }
-      m.corpo.userData.ativo = s.situacao === "trabalhando";
-    });
-    painel();
+  // ---------- armários (base da Receita) e rack (banco) ----------
+  for(let i=0;i<3;i++){ caixa(RB(1.1,1.7,0.9,.08), mat.armario, -12.2,0.85,-6.8+i*1.15);
+    for(let k=0;k<3;k++) caixa(RB(.04,.04,.5,.02), mat.perna, -11.63,0.4+k*.5,-6.8+i*1.15,false); }
+  caixa(RB(1.1,2.1,1.1,.1), mat.rack, -12.2,1.05,-0.6);
+  const leds = [];
+  for(let i=0;i<8;i++){ const m=new THREE.MeshStandardMaterial({color:0x22ff99,emissive:0x22ff99,emissiveIntensity:1.6}); leds.push(caixa(new THREE.SphereGeometry(.045,8,8), m, -11.63,0.35+i*.22,-0.6+((i%2)?.25:-.25),false)); }
+  // placa da marca
+  {
+    const c=document.createElement("canvas"); c.width=1024; c.height=256; const g=c.getContext("2d");
+    const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace;
+    const desenha=()=>{ g.fillStyle="#1240e0"; g.fillRect(0,0,1024,256); g.fillStyle="#fff"; g.font="600 92px 'Space Grotesk',sans-serif"; g.textBaseline="middle"; g.fillText("anna kock",56,108);
+      g.font="400 38px Inter,sans-serif"; g.globalAlpha=.85; g.fillText("sleepwear · prospecção de lojistas",58,190); g.globalAlpha=1; t.needsUpdate=true; };
+    desenha(); document.fonts?.ready.then(desenha);
+    const azul = M(0x1240e0);
+    const pl=new THREE.Mesh(RB(5.2,1.3,.08,.05), [azul,azul,azul,azul,new THREE.MeshStandardMaterial({map:t,roughness:.5,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.15}),azul]);
+    pl.position.set(-7,2.0,-8.0); pl.castShadow=true; S.add(pl);
+    caixa(RB(.08,.9,.08,.03), mat.perna, -8.9,1.3,-8.0); caixa(RB(.08,.9,.08,.03), mat.perna, -5.1,1.3,-8.0);
   }
 
-  const ray = new T.Raycaster(), ptr = new T.Vector2(); let baixo = null;
-  cv.addEventListener("pointerdown", e => baixo = [e.clientX, e.clientY]);
-  cv.addEventListener("pointerup", e => {
-    if (!baixo || Math.hypot(e.clientX - baixo[0], e.clientY - baixo[1]) > 6) return;
-    const r = cv.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
-    ray.setFromCamera(ptr, cam);
-    const hit = ray.intersectObjects(A.map(a => mesas[a.id].alvo))[0];
-    if (hit) escolher(hit.object.userData.id, true);
-  });
+  // ---------- plantas ----------
+  let semente = 7; const rnd = () => (semente = (semente*16807)%2147483647)/2147483647;
+  const planta = (x,z,s=1)=>{
+    caixa(new THREE.CylinderGeometry(.32*s,.26*s,.5*s,20), mat.vaso, x,.25*s,z);
+    for(let i=0;i<(fraco?2:4);i++){ const f=caixa(new THREE.IcosahedronGeometry((.34+rnd()*.16)*s,0), i%2?mat.folha:mat.folha2, x+(rnd()-.5)*.4*s, (.7+rnd()*.55)*s, z+(rnd()-.5)*.4*s); f.rotation.set(rnd(),rnd(),0); }
+  };
+  planta(-12.3,7.0,1.3); planta(12.4,-7.3,1.2); planta(12.4,1.6,.9); planta(-0.6,8.2,1); planta(-12.3,2.6,.9); planta(-0.4,-7.4,.8);
 
-  let destino = null;
-  const vistas = {d3: [new T.Vector3(15, 17, 19), new T.Vector3(0, 0, 0.5)], plan: [new T.Vector3(0, 30, 0.6), new T.Vector3(0, 0, 0.5)]};
-  function vista(v){ destino = {pos: vistas[v][0].clone(), alvo: vistas[v][1].clone()}; $("#v3d").setAttribute("aria-pressed", v === "d3"); $("#vplan").setAttribute("aria-pressed", v === "plan"); }
-  $("#v3d").addEventListener("click", () => vista("d3"));
-  $("#vplan").addEventListener("click", () => vista("plan"));
-  $("#vmov").addEventListener("click", () => { mov = !mov; $("#vmov").setAttribute("aria-pressed", mov); });
-  $("#vmov").setAttribute("aria-pressed", mov);
+  // ---------- telas (uma textura por situação) ----------
+  const telaTex = {};
+  function texTela(sit){
+    const c=document.createElement("canvas"); c.width=256; c.height=160; const g=c.getContext("2d");
+    const cor = {trabalhando:"#14a05a",aguardando:"#d38b00",pausado:"#3a63ff",bloqueado:"#d92d20",ocioso:"#5b6475"}[sit];
+    const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace;
+    const desenha = (fase=0)=>{
+      g.fillStyle="#0d1222"; g.fillRect(0,0,256,160);
+      g.fillStyle=cor; g.fillRect(0,0,256,14);
+      if(sit==="trabalhando"){ for(let i=0;i<9;i++){ const w=40+((i*53+fase*17)%150); g.fillStyle=i%3?"rgba(120,230,170,.75)":"rgba(255,255,255,.6)"; g.fillRect(16+(i%2)*14, 26+i*14, w, 6);} }
+      else if(sit==="pausado"){ g.fillStyle=cor; g.fillRect(104,52,16,60); g.fillRect(136,52,16,60); }
+      else if(sit==="bloqueado"){ g.strokeStyle=cor; g.lineWidth=10; g.beginPath(); g.arc(128,72,20,Math.PI,0); g.stroke(); g.fillStyle=cor; g.fillRect(100,72,56,46); }
+      else if(sit==="aguardando"){ g.fillStyle=cor; for(let i=0;i<3;i++){ g.globalAlpha=(Math.floor(fase)%3===i)?1:.35; g.beginPath(); g.arc(96+i*32,88,9,0,7); g.fill(); } g.globalAlpha=1; }
+      else { g.fillStyle="rgba(255,255,255,.15)"; g.fillRect(70,74,116,10); }
+      t.needsUpdate=true;
+    };
+    desenha(); return {t,desenha};
+  }
+  for(const s of Object.keys(SIT)) telaTex[s]=texTela(s);
+  const matTela = t => new THREE.MeshStandardMaterial({map:t, emissive:0xffffff, emissiveMap:t, emissiveIntensity:.9, roughness:.3});
 
-  function tamanho(){ const w = st.clientWidth, h = st.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-  const ro = new ResizeObserver(tamanho); ro.observe(st); tamanho();
-
-  const v = new T.Vector3(), relogio = new T.Clock();
-  function quadro(){
-    const dt = Math.min(relogio.getDelta(), 0.05), t = relogio.elapsedTime;
-    if (destino) { cam.position.lerp(destino.pos, 0.08); ctl.target.lerp(destino.alvo, 0.08); if (cam.position.distanceTo(destino.pos) < 0.05) destino = null; }
-    ctl.update();
-    if (mov) {
-      fichas.forEach(f => { f.t = (f.t + dt * 0.025) % 1; curva.getPointAt(f.t, v); f.m.position.set(v.x, 0.12 + Math.sin(t * 3 + f.t * 20) * 0.03, v.z); f.m.rotation.y = t + f.t * 9; f.m.visible = true; });
-      A.forEach((a, i) => { const m = mesas[a.id]; if (m.corpo.userData.ativo) { m.cab.position.y = 1.5 + Math.sin(t * 4 + i) * 0.03; m.cab.rotation.y = Math.sin(t * 1.3 + i) * 0.4; } });
-      leds.forEach((l, i) => l.material.emissiveIntensity = 0.4 + 0.6 * (Math.sin(t * 5 + i * 1.7) > 0 ? 1 : 0));
+  // ---------- pessoas e mesas ----------
+  const M3 = {};
+  function pessoa(cor){
+    const g = new THREE.Group();
+    const roupa = M(cor,{roughness:.55});
+    const corpo = new THREE.Mesh(new THREE.CapsuleGeometry(.3,.5,6,16), roupa); corpo.position.y=.95; corpo.castShadow=true; g.add(corpo);
+    const cab = new THREE.Group(); cab.position.y=1.62; g.add(cab);
+    const rosto = new THREE.Mesh(new THREE.SphereGeometry(.24,24,16), mat.pele); rosto.castShadow=true; cab.add(rosto);
+    const cabelo = new THREE.Mesh(new THREE.SphereGeometry(.255,24,12,0,Math.PI*2,0,Math.PI/2), M(0x3a2e2a,{roughness:.8})); cabelo.position.set(0,.03,.03); cabelo.rotation.x=.35; cab.add(cabelo);
+    const bE = new THREE.Mesh(new THREE.CapsuleGeometry(.07,.36,4,8), roupa), bD = bE.clone();
+    bE.position.set(-.3,1.0,-.18); bD.position.set(.3,1.0,-.18); bE.rotation.x=bD.rotation.x=-1.1; bE.castShadow=bD.castShadow=true; g.add(bE,bD);
+    return {g,corpo,cab,bE,bD};
+  }
+  for(const a of A){
+    const G = new THREE.Group(); G.position.set(a.p[0],0,a.p[1]); G.rotation.y = a.r||0; S.add(G);
+    const add = (o,x,y,z,sombra=true)=>{o.position.set(x,y,z); o.castShadow=sombra; o.receiveShadow=true; G.add(o); return o;};
+    let telaMesh = null;
+    const p = pessoa(a.c); G.add(p.g);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1.05,1.2,64), new THREE.MeshBasicMaterial({color:0x8a93a6, transparent:true, opacity:.85}));
+    ring.rotation.x=-Math.PI/2; G.add(ring);
+    if(a.redonda){
+      // Maestro: de frente para a câmera, com a mesa redonda à frente e o telão atrás
+      add(new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.25,.1,48), mat.madeira), 0,.78,1.35);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.09,.2,.75,16), mat.perna), 0,.38,1.35);
+      for(const x of [-1.1,1.1]) add(new THREE.Mesh(RB(.55,.5,.55,.12), mat.cadeira), x,.25,2.3);
+      add(new THREE.Mesh(RB(.6,.12,.56,.06), mat.cadeira), 0,.5,0);
+      p.g.position.set(0,-.18,0); p.g.rotation.y=Math.PI;
+      ring.position.set(0,.09,1.35); ring.scale.setScalar(1.45);
+    } else {
+      const w = a.sala ? 2.2 : 2.1;
+      add(new THREE.Mesh(RB(w,.1,1.05,.04), mat.madeira), 0,.78,-.85);
+      for(const [x,z] of [[-w/2+.1,-1.27],[w/2-.1,-1.27],[-w/2+.1,-.43],[w/2-.1,-.43]]) add(new THREE.Mesh(RB(.07,.75,.07,.03), mat.perna), x,.38,z);
+      add(new THREE.Mesh(RB(.95,.62,.06,.03), mat.tela), 0,1.24,-1.22);
+      add(new THREE.Mesh(RB(.08,.3,.08,.03), mat.perna), 0,.97,-1.22);
+      telaMesh = add(new THREE.Mesh(new THREE.PlaneGeometry(.85,.52), matTela(telaTex.ocioso.t)), 0,1.24,-1.185,false);
+      add(new THREE.Mesh(RB(.6,.03,.22,.01), M(0xf4f1ec)), 0,.845,-.62);
+      add(new THREE.Mesh(RB(.58,.12,.56,.06), mat.cadeira), 0,.5,0);
+      add(new THREE.Mesh(RB(.58,.55,.1,.05), mat.cadeira), 0,.8,.28);
+      if(!a.sala){
+        G.userData.lamp = add(new THREE.Mesh(new THREE.SphereGeometry(.09,12,12), new THREE.MeshStandardMaterial({color:0xfff2d6, emissive:0xffd27a, emissiveIntensity:0})), .8,1.25,-1.1);
+        add(new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.42,8), mat.perna), .8,1.02,-1.1);
+      }
+      p.g.position.set(0,-.18,0);
+      ring.position.set(0,.09,-.5);
     }
-    const r = st.getBoundingClientRect();
-    A.forEach(a => {
-      const m = mesas[a.id]; v.set(a.p[0], a.sala ? 2.9 : a.mesa ? 3.4 : 2.2, a.p[1]); v.project(cam);
-      const vis = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
-      m.lab.style.display = vis ? "flex" : "none";
-      if (vis) m.lab.style.transform = `translate(${((v.x + 1) / 2 * r.width).toFixed(1)}px,${((1 - v.y) / 2 * r.height).toFixed(1)}px) translate(-50%,-100%)`;
-    });
-    R.render(S, cam); requestAnimationFrame(quadro);
+    G.traverse(o=>{ if(o.isMesh) o.userData.agente=a.id; });
+    M3[a.id] = {G, p, ring, telaMesh, sit:"ocioso"};
   }
-  $("#load").remove();
-  aplicar(); quadro();
-  W = {aplicar, alvo(x, z){ destino = {pos: new T.Vector3(x + 7, 9, z + 9), alvo: new T.Vector3(x, 0.8, z)}; $("#v3d").setAttribute("aria-pressed", true); $("#vplan").setAttribute("aria-pressed", false); }};
-}
-cena();
 
-// ---------- dados ao vivo (conector do Supabase do visitante) ----------
+  // ---------- telão do Maestro: ondas de expansão ----------
+  const telao = document.createElement("canvas"); telao.width=1024; telao.height=560;
+  const telaoT = new THREE.CanvasTexture(telao); telaoT.colorSpace = THREE.SRGBColorSpace;
+  {
+    const fr = caixa(RB(5.0,2.9,.14,.08), mat.tela, -3.6,2.45,-1.0);
+    const sc = new THREE.Mesh(new THREE.PlaneGeometry(4.7,2.58), new THREE.MeshStandardMaterial({map:telaoT, emissive:0xffffff, emissiveMap:telaoT, emissiveIntensity:.8}));
+    sc.position.set(-3.6,2.45,-0.92); S.add(sc); sc.userData.agente="maestro"; fr.userData.agente="maestro";
+    for(const x of [-5.4,-1.8]){ const o=caixa(RB(.12,1.0,.12,.04), mat.perna, x,.5,-1.0); o.userData.agente="maestro"; }
+  }
+  function desenhaTelao(){
+    const g = telao.getContext("2d"), Wd=1024, H=560;
+    const gr=g.createLinearGradient(0,0,Wd,H); gr.addColorStop(0,"#101736"); gr.addColorStop(1,"#1a2a6c"); g.fillStyle=gr; g.fillRect(0,0,Wd,H);
+    g.textAlign="left"; g.textBaseline="alphabetic";
+    g.fillStyle="#fff"; g.font="600 46px 'Space Grotesk',sans-serif"; g.fillText("Ondas de expansão",56,86);
+    g.font="400 25px Inter,sans-serif"; g.fillStyle="rgba(255,255,255,.7)"; g.fillText("Piloto em andamento · a próxima região só com a sua aprovação",58,128);
+    const ondas=["Piloto Floripa","Sul","Sudeste","Centro-Oeste","Nordeste e Norte"];
+    const y=250, x0=120, dx=196;
+    g.strokeStyle="rgba(255,255,255,.22)"; g.lineWidth=6; g.beginPath(); g.moveTo(x0,y); g.lineTo(x0+dx*4,y); g.stroke();
+    g.strokeStyle="#6f8cff"; g.beginPath(); g.moveTo(x0,y); g.lineTo(x0+dx*.45,y); g.stroke();
+    ondas.forEach((o,i)=>{ const x=x0+dx*i;
+      if(i===0){ g.fillStyle="rgba(111,140,255,.3)"; g.beginPath(); g.arc(x,y,40,0,7); g.fill(); g.fillStyle="#6f8cff"; g.beginPath(); g.arc(x,y,24,0,7); g.fill(); }
+      else { g.fillStyle="#131c44"; g.strokeStyle="rgba(255,255,255,.5)"; g.lineWidth=5; g.beginPath(); g.arc(x,y,20,0,7); g.fill(); g.stroke(); }
+      g.fillStyle=i===0?"#fff":"rgba(255,255,255,.7)"; g.font=(i===0?"600 ":"400 ")+"24px Inter,sans-serif"; g.textAlign="center"; g.fillText(o,x,y+74); g.textAlign="left";
+    });
+    const f=D.funil, q=(f.qualificado||0)+(f.com_whatsapp||0)+(f.pronto_para_envio||0);
+    [[D.leads.length,"leads ativos"],[q,"qualificadas"],[filaDe("aprovacao"),"esperando você"],[D.enviadas||0,"enviadas"]].forEach(([n,l],i)=>{ const x=60+i*232;
+      g.fillStyle="rgba(255,255,255,.08)"; g.beginPath(); g.roundRect(x,390,208,128,18); g.fill();
+      g.fillStyle="#fff"; g.font="600 56px 'Space Grotesk',sans-serif"; g.fillText(String(n),x+22,460); g.fillStyle="rgba(255,255,255,.7)"; g.font="400 22px Inter,sans-serif"; g.fillText(l,x+24,496); });
+    telaoT.needsUpdate=true;
+  }
+
+  // ---------- sala de aprovação (vidro) ----------
+  {
+    const v = (w,h,d,x,y,z)=>{ const o=new THREE.Mesh(RB(w,h,d,.04), mat.vidro); o.position.set(x,y,z); S.add(o); o.userData.agente="aprovacao"; return o; };
+    v(2.8,2.1,.08, 7.6,1.05,2.95);
+    v(.08,2.1,.95, 6.22,1.05,3.42);
+    v(.08,2.1,4.6, 11.86,1.05,5.25);
+    const viga = caixa(RB(5.7,.08,.12,.03), mat.cobalto, 9.0,2.12,2.95,false); viga.userData.agente="aprovacao";
+    const sinal=document.createElement("canvas"); sinal.width=512; sinal.height=96; const g=sinal.getContext("2d");
+    const t=new THREE.CanvasTexture(sinal); t.colorSpace=THREE.SRGBColorSpace;
+    const desenha=()=>{ g.fillStyle="#1240e0"; g.fillRect(0,0,512,96); g.fillStyle="#fff"; g.font="600 46px 'Space Grotesk',sans-serif"; g.textBaseline="middle"; g.fillText("Aprovação",28,50); t.needsUpdate=true; };
+    desenha(); document.fonts?.ready.then(desenha);
+    const pl=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.36), new THREE.MeshStandardMaterial({map:t, emissive:0xffffff, emissiveMap:t, emissiveIntensity:.45}));
+    pl.position.set(7.3,2.45,2.96); pl.userData.agente="aprovacao"; S.add(pl);
+  }
+
+  // ---------- lixeira ----------
+  const LIXO = new THREE.Vector3(0.2,0,-1.4);
+  const lixeira = new THREE.Group(); lixeira.position.copy(LIXO); S.add(lixeira);
+  {
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(.5,.4,.85,28,1,true), new THREE.MeshStandardMaterial({color:0xd7cfc6, roughness:.5, side:THREE.DoubleSide}));
+    b.position.y=.43; b.castShadow=true; lixeira.add(b);
+    const fundo = new THREE.Mesh(new THREE.CircleGeometry(.4,28), mat.lixo); fundo.rotation.x=-Math.PI/2; fundo.position.y=.03; lixeira.add(fundo);
+    const aro = new THREE.Mesh(new THREE.TorusGeometry(.5,.035,8,40), M(0xbfb6ab)); aro.rotation.x=Math.PI/2; aro.position.y=.86; lixeira.add(aro);
+    lixeira.traverse(o=>{ if(o.isMesh) o.userData.agente="lixeira"; });
+  }
+
+  // ---------- esteira ----------
+  const ptsEst = {"atualizador-base":[-10,-2.7], "cacador":[-6,-2.7], "validador-cnpj":[-2,-2.7], "analista-redes":[2,-2.7], "cacador-whatsapp":[6,-2.7], "redator":[8.7,-0.4], "aprovacao":[9.4,3.4], "disparador":[2.6,4.3]};
+  const pts = [[-11.6,-2.7],[-10,-2.7],[-6,-2.7],[-2,-2.7],[2,-2.7],[6,-2.7],[8.1,-2.4],[8.7,-0.4],[9.3,1.6],[9.5,3.1],[8.9,4.2],[7.4,4.5],[5.6,4.4],[2.6,4.3],[0.6,4.3]].map(([x,z])=>new THREE.Vector3(x,.12,z));
+  const curva = new THREE.CatmullRomCurve3(pts, false, "catmullrom", .35);
+  const listra = document.createElement("canvas"); listra.width=64; listra.height=8; { const g=listra.getContext("2d"); g.fillStyle="#d8deef"; g.fillRect(0,0,64,8); g.fillStyle="#1240e0"; g.fillRect(0,0,20,8); }
+  const listraT = new THREE.CanvasTexture(listra); listraT.wrapS=listraT.wrapT=THREE.RepeatWrapping; listraT.repeat.set(90,1); listraT.colorSpace=THREE.SRGBColorSpace;
+  const esteira = new THREE.Mesh(new THREE.TubeGeometry(curva, 400, .1, 10, false), new THREE.MeshStandardMaterial({map:listraT, roughness:.4, emissive:0x1240e0, emissiveIntensity:.08}));
+  esteira.scale.y=.5; esteira.position.y=.06; esteira.receiveShadow=true; S.add(esteira);
+  const amostras = [...Array(800)].map((_,i)=>({t:i/799, p:curva.getPointAt(i/799)}));
+  const tDe = ([x,z]) => { let m=1e9,t=0; for(const a of amostras){ const d=(a.p.x-x)**2+(a.p.z-z)**2; if(d<m){m=d;t=a.t;} } return t; };
+  const T = Object.fromEntries(Object.entries(ptsEst).map(([k,v])=>[k,tDe(v)]));
+  const comp = curva.getLength();
+
+  // ---------- cartões das lojas ----------
+  const geoCartao = RB(.56,.36,.05,.03,2);
+  const texCache = new Map();
+  function texCartao(l, fantasma=false){
+    const k = fantasma ? "_f" : (iniciais(l.nome)+"|"+(l.nota??""));
+    if(texCache.has(k)) return texCache.get(k);
+    const c=document.createElement("canvas"); c.width=192; c.height=124; const g=c.getContext("2d");
+    g.fillStyle=fantasma?"#e8ecf8":"#ffffff"; g.fillRect(0,0,192,124);
+    g.fillStyle="#1240e0"; g.fillRect(0,0,10,124);
+    if(!fantasma){ g.fillStyle="#1d2433"; g.font="600 56px 'Space Grotesk',sans-serif"; g.textBaseline="middle"; g.fillText(iniciais(l.nome),30,58);
+      if(l.nota!=null){ g.fillStyle="#1240e0"; g.beginPath(); g.roundRect(116,80,64,32,16); g.fill(); g.fillStyle="#fff"; g.font="600 22px Inter,sans-serif"; g.textAlign="center"; g.fillText(String(l.nota),148,97);} }
+    const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; texCache.set(k,t); return t;
+  }
+  const matLado = M(0xffffff,{roughness:.5});
+  function novoCartao(l, fantasma=false){
+    const t = texCartao(l,fantasma);
+    const lado = fantasma ? new THREE.MeshStandardMaterial({color:0xffffff, transparent:true, opacity:.4}) : matLado;
+    const frente = new THREE.MeshStandardMaterial({map:t, roughness:.5, transparent:fantasma, opacity:fantasma?.4:1});
+    const o = new THREE.Mesh(geoCartao, [lado,lado,lado,lado,frente,frente]); o.castShadow=!fantasma; S.add(o);
+    o.userData.lead = fantasma?null:l; return o;
+  }
+  const cartoes = new Map();
+  const extras = {};
+  const posFila = (est,i) => {
+    if(est==="aprovacao"){ const col=i%5, lin=Math.floor(i/5); return new THREE.Vector3(6.8+col*.6, .36+lin*.02, 3.55+lin*.42); }
+    if(est==="disparador"){ return new THREE.Vector3(1.4+(i%4)*.62, .36, 4.9+Math.floor(i/4)*.46); }
+    const t = Math.max(0, T[est] - (i+1)*(.64/comp)); return curva.getPointAt(t).setY(.36);
+  };
+  const MAXV = 8, MAXV_APROV = 20;
+  const saindo = [];
+  function distribuir(anim=true){
+    const porEst = {};
+    for(const l of D.leads){ const e=estacao(l); if(e) (porEst[e] ||= []).push(l); }
+    const vistos = new Set();
+    for(const [e,lista] of Object.entries(porEst)){
+      const max = e==="aprovacao"?MAXV_APROV:MAXV;
+      lista.forEach((l,i)=>{
+        vistos.add(l.id);
+        let c = cartoes.get(l.id);
+        const alvo = posFila(e,i);
+        if(!c){ c={o:novoCartao(l), est:e}; c.o.position.copy(alvo); cartoes.set(l.id,c); }
+        else if(c.est!==e && anim && mov){
+          c.anim = {de:T[c.est]??0, para:T[e]??0, ini:performance.now(), dur:2400};
+          if(e==="cacador-whatsapp") c.brilho = true;
+        }
+        c.est=e; c.l=l; c.o.userData.lead=l; c.alvo=alvo; c.o.visible = i<max;
+        const t=texCartao(l); c.o.material[4].map=t; c.o.material[5].map=t;
+      });
+      extras[e] = Math.max(0, lista.length-max);
+    }
+    for(const e of Object.keys(ptsEst)) if(!porEst[e]) extras[e]=0;
+    for(const [id,c] of [...cartoes]){
+      if(vistos.has(id)) continue;
+      cartoes.delete(id);
+      if(anim && mov){ c.anim={ini:performance.now(), dur:1500, de3:c.o.position.clone()}; saindo.push(c); }
+      else S.remove(c.o);
+    }
+  }
+  function encherLixo(){
+    const n = Math.min(10, D.funil.descartado||0);
+    for(let i=0;i<n;i++){ const o=novoCartao({nome:D.descartes?.[i]?.nome||"x"}); lixeira.add(o);
+      o.position.set((rnd()-.5)*.35,.1+i*.05,(rnd()-.5)*.3); o.rotation.set(-Math.PI/2+(rnd()-.5)*.6,0,rnd()*3); o.scale.setScalar(.8); o.userData.agente="lixeira"; o.userData.lead=null; }
+  }
+  const NF = fraco?3:6;
+  const fantasmas = [...Array(NF)].map((_,i)=>{ const o=novoCartao({}, true); o.userData.f=i/NF; return o; });
+  const faiscas = [];
+  function brilhar(p){
+    const n=26, g=new THREE.BufferGeometry(), pos=new Float32Array(n*3), vel=[];
+    for(let i=0;i<n;i++){ pos.set([p.x,p.y+.3,p.z],i*3); vel.push(new THREE.Vector3((rnd()-.5)*1.6, rnd()*1.8+.6, (rnd()-.5)*1.6)); }
+    g.setAttribute("position", new THREE.BufferAttribute(pos,3));
+    const pt = new THREE.Points(g, new THREE.PointsMaterial({color:0xffd27a, size:.1, transparent:true, depthWrite:false}));
+    S.add(pt); faiscas.push({pt,vel,ini:performance.now()});
+  }
+
+  // ---------- rótulos HTML ----------
+  const labs = {};
+  const novoLab = id => { const d=document.createElement("div"); d.className="lab glass"; d.dataset.id=id; d.setAttribute("role","button"); d.tabIndex=0;
+    d.onkeydown = e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); escolher(id); } }; $("#labels").append(d); return d; };
+  for(const a of A) labs[a.id]=novoLab(a.id);
+  const labLixo = novoLab("lixeira");
+  function rotulos(){
+    for(const a of A){
+      const s=sitDe(a.id), n = temFila(a) ? filaDe(a.id) : null, ex = extras[a.id]||0;
+      labs[a.id].className = "lab glass" + (a.id===sel && !selBin ? " sel":"");
+      labs[a.id].innerHTML = `<span class="dot s-${esc(s.situacao)}"></span>${esc(a.curto)}${n!=null?`<span class="q ${n?"":"z"}">${esc(n)}</span>`:""}`;
+      labs[a.id].title = `${a.nome}: ${SIT[s.situacao]||s.situacao}${ex?` · ${ex} cartões não cabem na vista`:""}`;
+      labs[a.id].setAttribute("aria-label", `${a.nome}, ${SIT[s.situacao]||s.situacao}${n!=null?`, ${n} ${a.fl}`:""}`);
+    }
+    labLixo.className = "lab glass" + (selBin?" sel":"");
+    labLixo.innerHTML = `Descartadas<span class="q z">${esc(D.funil.descartado||0)}</span>`;
+    labLixo.setAttribute("aria-label", `Lixeira, ${D.funil.descartado||0} lojas descartadas`);
+  }
+
+  // ---------- pós-processamento ----------
+  let comp2 = null, bloom = null;
+  if(!fraco){
+    comp2 = new EffectComposer(R);
+    comp2.addPass(new RenderPass(S, cam));
+    bloom = new UnrealBloomPass(new THREE.Vector2(512,512), .22, .55, .82); comp2.addPass(bloom);
+    comp2.addPass(new OutputPass());
+  }
+
+  // ---------- dia e noite ----------
+  let noite = false;
+  function luz(){
+    const h = Number(new Date().toLocaleString("en-US",{hour:"numeric",hourCycle:"h23",...TZ}));
+    const fase = luzModo==="dia" ? "dia" : luzModo==="noite" ? "noite" : (h>=7&&h<17 ? "dia" : (h>=17&&h<19)||(h>=5&&h<7) ? "entardecer" : "noite");
+    noite = fase==="noite";
+    document.body.classList.toggle("noite", noite);
+    const hm = new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",...TZ});
+    $("#relogio").textContent = `${hm} em Brasília · ${fase}${D.ultima?` · última execução ${haQuanto(D.ultima)}`:""}`;
+    const cfg = {dia:{hemi:.95,sol:2.3,solC:0xfff1e0,exp:1.0}, entardecer:{hemi:.6,sol:1.6,solC:0xffb27a,exp:.95}, noite:{hemi:.16,sol:.3,solC:0x8aa2ff,exp:.85}}[fase];
+    hemi.intensity=cfg.hemi; sol.intensity=cfg.sol; sol.color.setHex(cfg.solC); R.toneMappingExposure=cfg.exp;
+    const envI = noite ? .18 : fase==="entardecer" ? .6 : 1;
+    S.traverse(o=>{ if(o.material) [].concat(o.material).forEach(m=>{ if(m.isMeshStandardMaterial) m.envMapIntensity = envI; }); });
+    janela.emissiveIntensity = noite ? .05 : .25;
+    for(const a of A){ const m=M3[a.id], lamp=m.G.userData.lamp, trab=m.sit==="trabalhando";
+      if(lamp) lamp.material.emissiveIntensity = noite ? (trab?3.2:0) : (trab?.6:0);
+      if(m.telaMesh) m.telaMesh.material.emissiveIntensity = noite ? (trab||a.sala?1.7:.45) : .9; }
+    salaLuz.intensity = filaDe("aprovacao") ? (noite?7:3) : 0;
+    if(bloom) bloom.strength = noite ? .6 : .2;
+  }
+
+  // ---------- aplicar dados ----------
+  function aplicar(anim=true){
+    for(const a of A){
+      const m = M3[a.id], s = sitDe(a.id).situacao;
+      m.sit = s; m.ring.material.color.setHex(SCOL[s]||SCOL.ocioso);
+      if(m.telaMesh){ const t=telaTex[a.sala ? (filaDe("aprovacao")?"aguardando":"ocioso") : s]?.t || telaTex.ocioso.t; m.telaMesh.material.map=t; m.telaMesh.material.emissiveMap=t; m.telaMesh.material.needsUpdate=true; }
+    }
+    distribuir(anim); rotulos(); desenhaTelao(); luz();
+  }
+
+  // ---------- tamanho ----------
+  function tamanho(){
+    const w=palco.clientWidth, h=palco.clientHeight; if(!w||!h) return;
+    R.setSize(w,h,false); cam.aspect=w/h;
+    cam.fov = w < 700 ? 44 : 32;
+    // no computador o painel lateral cobre a direita: desloca o centro da vista para a esquerda
+    const desloc = innerWidth > 980 ? Math.min(180, w*.14) : 0;
+    if(desloc) cam.setViewOffset(w,h,desloc,0,w,h); else cam.clearViewOffset();
+    cam.updateProjectionMatrix(); comp2?.setSize(w,h);
+  }
+  new ResizeObserver(tamanho).observe(palco); tamanho();
+
+  // ---------- câmera ----------
+  let voo = null;
+  const ease = t => t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+  function irPara(pos, alvo, dur=1000){
+    if(reduz || !mov){ cam.position.copy(pos); ctr.target.copy(alvo); voo=null; return; }
+    voo = {p0:cam.position.clone(), a0:ctr.target.clone(), p1:pos.clone(), a1:alvo.clone(), ini:performance.now(), dur};
+  }
+  function focar(id){
+    if(id==="lixeira"){ irPara(LIXO.clone().add(new THREE.Vector3(4,6.5,7.5)), LIXO.clone().setY(.4)); return; }
+    const m = M3[id]; if(!m) return;
+    const b=m.G.position, a=AID[id];
+    if(a.redonda){ irPara(new THREE.Vector3(b.x+3.5,6.5,b.z+10), new THREE.Vector3(b.x,1.3,b.z)); return; }
+    irPara(b.clone().add(new THREE.Vector3(4.5,6.4,8)), new THREE.Vector3(b.x, .9, b.z-.6));
+  }
+  function vista(v){ irPara(v==="plan"?PLANTA.pos:CASA.pos, v==="plan"?PLANTA.alvo:CASA.alvo, 1200); }
+  if(reduz){ cam.position.copy(CASA.pos); ctr.target.copy(CASA.alvo); }
+  else { cam.position.set(-34,30,-20); ctr.target.copy(CASA.alvo); voo={p0:cam.position.clone(), a0:CASA.alvo.clone(), p1:CASA.pos.clone(), a1:CASA.alvo.clone(), ini:performance.now()+200, dur:2800}; }
+  ctr.addEventListener("start", ()=>{ voo=null; });
+
+  // ---------- clique e passar o mouse ----------
+  const ray = new THREE.Raycaster(), ms = new THREE.Vector2(), tip = $("#tip");
+  function alvoEm(ev){
+    const r=R.domElement.getBoundingClientRect(); ms.set(((ev.clientX-r.left)/r.width)*2-1, -((ev.clientY-r.top)/r.height)*2+1);
+    ray.setFromCamera(ms, cam);
+    const objs=[]; cartoes.forEach(c=>{ if(c.o.visible) objs.push(c.o); });
+    const hc = ray.intersectObjects(objs,false)[0];
+    if(hc) return {lead:hc.object.userData.lead};
+    const h = ray.intersectObjects(S.children,true).find(i=>i.object.userData.agente);
+    return h ? {agente:h.object.userData.agente} : null;
+  }
+  let down=null;
+  R.domElement.addEventListener("pointerdown", e=>{ down=[e.clientX,e.clientY]; });
+  R.domElement.addEventListener("pointerup", e=>{
+    if(!down || Math.hypot(e.clientX-down[0], e.clientY-down[1])>5) return;
+    const h = alvoEm(e); if(!h) return;
+    if(h.lead) escolher(estacao(h.lead), h.lead.id); else escolher(h.agente);
+  });
+  R.domElement.addEventListener("pointermove", e=>{
+    if(e.buttons || e.pointerType==="touch"){ tip.style.opacity=0; return; }
+    const h = alvoEm(e); R.domElement.style.cursor = h ? "pointer" : "grab";
+    if(h?.lead) tip.innerHTML=`<b>${esc(h.lead.nome)}</b>${h.lead.nota!=null?`Nota ${esc(h.lead.nota)} · `:""}${esc(h.lead.acao||"")}`;
+    else if(h?.agente==="lixeira") tip.innerHTML=`<b>Lixeira</b>${esc(D.funil.descartado||0)} lojas descartadas, cada uma com o motivo. Clique para ver.`;
+    else { tip.style.opacity=0; return; }
+    const r=palco.getBoundingClientRect(); tip.style.left=Math.min(r.width-290, e.clientX-r.left+14)+"px"; tip.style.top=(e.clientY-r.top+14)+"px"; tip.style.opacity=1;
+  });
+  R.domElement.addEventListener("pointerleave", ()=>{ tip.style.opacity=0; });
+
+  // ---------- quadro a quadro ----------
+  const v3=new THREE.Vector3(), relo=new THREE.Clock(), destinoLixo = LIXO.clone().setY(.7);
+  let ultTela=0, fTela=0;
+  function quadro(agora){
+    const dt=Math.min(.05, relo.getDelta()), t=agora/1000;
+    if(voo){ const k=Math.min(1,Math.max(0,(agora-voo.ini)/voo.dur)), e=ease(k); cam.position.lerpVectors(voo.p0,voo.p1,e); ctr.target.lerpVectors(voo.a0,voo.a1,e); if(k>=1) voo=null; }
+    ctr.update();
+    if(mov){
+      listraT.offset.x -= dt*.9;
+      for(const a of A){ const m=M3[a.id], s=m.sit, ph=a.p[0];
+        if(s==="trabalhando"){ m.p.bE.rotation.x=-1.1+Math.sin(t*14)*.12; m.p.bD.rotation.x=-1.1+Math.sin(t*14+1.7)*.12; m.p.cab.rotation.y=Math.sin(t*.8+ph)*.1; m.p.cab.rotation.x=0; m.ring.material.opacity=.55+.35*Math.sin(t*3); }
+        else if(s==="aguardando"){ m.p.cab.rotation.y=Math.sin(t*.5+ph)*.5; m.p.cab.rotation.x=0; m.ring.material.opacity=.85; }
+        else if(s==="bloqueado"){ m.p.cab.rotation.x=.3; m.ring.material.opacity=.55+.3*Math.sin(t*1.5); }
+        else { m.p.cab.rotation.x=.12; m.ring.material.opacity=.6; }
+        m.p.corpo.scale.y = 1+Math.sin(t*1.6+ph)*.018;
+      }
+      leds.forEach((l,i)=>{ l.material.emissiveIntensity = (Math.sin(t*6+i*1.3)>.2) ? 1.8 : .25; });
+      if(agora-ultTela>220){ ultTela=agora; fTela++; telaTex.trabalhando.desenha(fTela); if(fTela%3===0) telaTex.aguardando.desenha(fTela/3); }
+      fantasmas.forEach(o=>{ o.userData.f=(o.userData.f+dt*.026)%1; const p=curva.getPointAt(o.userData.f); o.position.set(p.x,.34+Math.sin(t*3+o.userData.f*20)*.02,p.z); o.visible=true; o.lookAt(v3.set(cam.position.x,o.position.y,cam.position.z)); });
+    } else fantasmas.forEach(o=>o.visible=false);
+    cartoes.forEach(c=>{
+      if(c.anim){
+        const k=Math.min(1,(agora-c.anim.ini)/c.anim.dur), e=ease(k), tt=c.anim.de+(c.anim.para-c.anim.de)*e;
+        c.o.position.copy(curva.getPointAt(Math.min(1,Math.max(0,tt)))).setY(.4+Math.sin(k*Math.PI)*.35);
+        if(k>=1){ c.anim=null; if(c.brilho){ brilhar(c.o.position); c.brilho=false; } }
+      } else if(c.alvo) c.o.position.lerp(c.alvo, mov?.12:1);
+      c.o.lookAt(v3.set(cam.position.x, c.o.position.y, cam.position.z));
+      c.o.scale.setScalar(c.l && c.l.id===selLead ? 1.3+.06*Math.sin(t*5) : 1);
+    });
+    for(let i=saindo.length-1;i>=0;i--){ const c=saindo[i], k=Math.min(1,(agora-c.anim.ini)/c.anim.dur), e=ease(k);
+      c.o.position.lerpVectors(c.anim.de3,destinoLixo,e); c.o.position.y += Math.sin(k*Math.PI)*1.6; c.o.rotation.x += dt*7;
+      if(k>=1){ S.remove(c.o); saindo.splice(i,1); } }
+    for(let i=faiscas.length-1;i>=0;i--){ const f=faiscas[i], k=(agora-f.ini)/1100, a=f.pt.geometry.attributes.position;
+      for(let j=0;j<f.vel.length;j++){ a.array[j*3]+=f.vel[j].x*dt; a.array[j*3+1]+=f.vel[j].y*dt; a.array[j*3+2]+=f.vel[j].z*dt; f.vel[j].y-=2.4*dt; }
+      a.needsUpdate=true; f.pt.material.opacity=Math.max(0,1-k); if(k>=1){ S.remove(f.pt); faiscas.splice(i,1); } }
+    const r = palco.getBoundingClientRect();
+    const pos = (el,p) => { p.project(cam); const fora = p.z>1 || Math.abs(p.x)>1.05 || Math.abs(p.y)>1.05;
+      el.style.opacity = fora?0:1; el.style.pointerEvents = fora?"none":"auto"; el.style.left=((p.x+1)/2*r.width)+"px"; el.style.top=((1-p.y)/2*r.height)+"px"; };
+    for(const a of A){ M3[a.id].p.cab.getWorldPosition(v3); v3.y+=.5; pos(labs[a.id], v3); }
+    v3.copy(LIXO).setY(1.3); pos(labLixo, v3);
+    if(comp2) comp2.render(); else R.render(S,cam);
+    requestAnimationFrame(quadro);
+  }
+  encherLixo();
+  aplicar(false);
+  document.fonts?.ready.then(()=>{ texCache.clear(); distribuir(false); desenhaTelao(); });
+  $("#carregando").remove();
+  requestAnimationFrame(quadro);
+  setInterval(luz, 60000);
+  W = {aplicar, focar, vista, luz, rotulos};
+}
+try { cena(); } catch(e){ const c=$("#carregando"); if(c) c.textContent = "Este navegador não conseguiu abrir a vista 3D. Use “Só números”."; console.error(e); }
+
+// ---------- dados ao vivo (conector do Supabase de quem abre a página) ----------
 function ler(p){
   let s = typeof p === "string" ? p : (typeof p?.result === "string" ? p.result : p?.content?.[0]?.text ?? JSON.stringify(p));
   if (s.trim().startsWith("{")) { try { const o = JSON.parse(s); if (typeof o.result === "string") s = o.result; } catch (e) {} }
@@ -342,15 +859,15 @@ function ler(p){
       if (ev.type !== "data") return;
       try {
         const n = ler(ev.result.payload);
-        D = {funil: n.funil || {}, humano: n.humano || 0, enviadas: n.enviadas || 0, ultima: n.ultima, agentes: n.agentes?.length ? n.agentes : D.agentes};
-        textos(); W?.aplicar();
+        D = {funil:n.funil||{}, humano:n.humano||0, enviadas:n.enviadas||0, ultima:n.ultima, agentes:n.agentes?.length?n.agentes:D.agentes,
+             execs:n.execs||[], leads:n.leads||[], descartes:n.descartes||[]};
+        textos(); W?.aplicar(true);
         const quando = ev.result.cache?.storedAt ? new Date(ev.result.cache.storedAt) : new Date();
-        $("#fonte").textContent = `Dados ao vivo do Supabase, lidos às ${quando.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}. Atualiza a cada minuto. Nenhuma mensagem é enviada por esta página.`;
+        $("#fonte").textContent = `Dados ao vivo do Supabase, lidos às ${quando.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}. Atualiza a cada minuto. Nenhuma mensagem é enviada por esta página.`;
       } catch (e) { $("#fonte").textContent = "Não consegui ler a resposta do banco; mostrando o retrato de 14/12/2026."; }
     }, {refetchInterval: 60000});
   } catch (e) {}
 })();
-}
 </script>
 </body>
 </html>
