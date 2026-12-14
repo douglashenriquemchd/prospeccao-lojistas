@@ -63,6 +63,16 @@ def main(pasta, municipio, saida):
     marcas_excl = [(norm(t), "loja de marca concorrente: " + m["nome"]) for m in conc["marcas"] for t in m.get("termos_nome", [])]
     marcas_excl += [(norm(t), "nossa marca: " + m["nome"]) for m in conc["marcas_proprias"] for t in m["termos_nome"]]
 
+    redes_excl = [norm(t) for t in cfg.get("exclusao_redes_conhecidas", {}).get("termos", [])]
+    neg = sinais.get("palavras_negativas_nome", {"termos": [], "peso": 0})
+    rede = sinais.get("rede_filiais", {"min_unidades": 999, "peso": 0})
+    unidades = {}
+    for f in sorted(glob.glob(f"{pasta}/est*.csv")):
+        with open(f, encoding="utf-8", newline="") as fh:
+            for r in csv.reader(fh, delimiter=";"):
+                if len(r) > 5 and r[5] == "02":
+                    unidades[r[0]] = unidades.get(r[0], 0) + 1
+
     linhas, excluidos = [], {}
     for f in sorted(glob.glob(f"{pasta}/est*.csv")):
         with open(f, encoding="utf-8", newline="") as fh:
@@ -80,7 +90,15 @@ def main(pasta, municipio, saida):
                 nome_n = norm(r[4])
                 if not motivo_excl:
                     motivo_excl = next((mot for t, mot in marcas_excl if tem_termo(nome_n, t)), None)
+                if not motivo_excl:
+                    motivo_excl = next(("rede/franquia conhecida: " + t.strip() for t in redes_excl if tem_termo(nome_n, t)), None)
                 pts, sinais_txt = 0, []
+                negs = [t for t in neg["termos"] if tem_termo(nome_n, t)]
+                if negs:
+                    pts += neg["peso"]; sinais_txt.append(f"fora do ICP: {', '.join(negs)} ({neg['peso']})")
+                n_unid = unidades.get(r[0], 1)
+                if n_unid >= rede["min_unidades"]:
+                    pts += rede["peso"]; sinais_txt.append(f"rede com {n_unid} unidades ativas em SC ({rede['peso']})")
                 varejo = r[11].startswith("47")   # palavra-chave so vale para comercio varejista
 
                 tem_icp = False
