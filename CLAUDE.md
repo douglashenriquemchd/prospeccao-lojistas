@@ -21,6 +21,7 @@ Fonte principal: base aberta de CNPJ da Receita Federal (gratuita, mensal). Goog
 5. Redator: mensagem personalizada (loja, cidade) + catalogo.
 6. Disparador/SDR: envia, registra resposta, follow-up em 2, 5 e 10 dias. Passa para humano quando houver interesse.
 7. Maestro: fila de lotes por cidade/regiao, sem duplicados, metricas do funil. Regras em config/maestro.json (ver abaixo).
+8. Analista de concorrentes (mensal, junto com a etapa 0): estuda MARCAS, nao lojas. (a) Descobre marcas de pijama que vendem no atacado: lista semente (config/concorrentes.json), base da Receita (CNAE de confeccao/atacado com palavra de pijama no nome) e busca na web. (b) Para cada marca: site, pagina "onde comprar"/revendedores, linktree e Instagram; classifica o modelo de venda (atacado para lojista, representantes, franquia, lojas proprias, so varejo). (c) Extrai lojas revendedoras, acha o CNPJ na base da Receita e manda para o funil com origem "concorrente:<marca>". (d) Lojas proprias e franquias de concorrentes = excluir. (e) Mantem o dicionario de marcas usado pelo Analista de redes (loja que divulga marca de pijama de terceiros = ja compra no atacado = sinal de fit). So informacao publica; a mensagem ao lojista nunca cita o concorrente.
 
 ## Maestro: como decide
 - Segue regras escritas em config/maestro.json; a IA so explica e sugere. Sugestoes de mudanca de criterio so valem com aprovacao humana.

@@ -1,0 +1,41 @@
+{
+  "_descricao": "Marcas concorrentes (pijama/sleepwear no atacado). Semente indicada pelo time; o Analista de concorrentes acrescenta as descobertas com a origem.",
+  "marcas": [
+    {
+      "nome": "Cor com Amor",
+      "instagram": "corcomamor",
+      "site": null,
+      "modelo_venda": "a verificar",
+      "origem": "indicacao do time"
+    },
+    {
+      "nome": "Lua Lua",
+      "instagram": "lualuaoficial",
+      "site": "lualua.com.br",
+      "modelo_venda": "multimarcas + lojas proprias (BC, Sao Jose, Curitiba)",
+      "origem": "indicacao do time; LinkedIn da empresa"
+    },
+    {
+      "nome": "Mensageiro dos Sonhos",
+      "instagram": "mensageirodossonhos",
+      "instagram_atacado": "mds.atacado",
+      "site": null,
+      "modelo_venda": "atacado direto de fabrica (Brusque-SC) + lojas proprias",
+      "origem": "indicacao do time; bio do Instagram"
+    },
+    {
+      "nome": "Sensare",
+      "instagram": "sensarehomewear",
+      "site": null,
+      "modelo_venda": "representantes",
+      "origem": "indicacao do time; bio do Instagram"
+    },
+    {
+      "nome": "Danka Pijamas",
+      "instagram": null,
+      "site": null,
+      "modelo_venda": "a verificar",
+      "origem": "indicacao do time; Instagram nao encontrado"
+    }
+  ]
+}
