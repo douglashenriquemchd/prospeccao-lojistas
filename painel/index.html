@@ -1,0 +1,239 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.pl { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: grid; gap: var(--cds-gap-xl); }
+.pl h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.pl h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-sm); }
+.pl p { margin: 0; }
+.pl-sub { color: var(--color-fg-muted); }
+.pl-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+.pl-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--cds-gap-md); }
+.pl-tile .pl-num { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; display: block; }
+.pl-tile .pl-lab { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.pl-chart { position: relative; min-height: 260px; }
+.pl-chart svg { display: block; width: 100%; }
+.pl-chart text { font-size: var(--cds-font-size-caption); fill: var(--cds-text-secondary); }
+.pl-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); white-space: nowrap; }
+.pl-tablewrap { overflow-x: auto; }
+.pl table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); }
+.pl th, .pl td { text-align: left; padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.pl th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
+.pl td.pl-n { font-variant-numeric: tabular-nums; text-align: right; }
+.pl-badge { display: inline-block; padding: 0 var(--cds-pad-xs); border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); white-space: nowrap; }
+.pl-badge[data-st="qualificado"] { color: var(--color-ok); border-color: var(--color-ok); }
+.pl-badge[data-st="descartado"] { color: var(--color-fg-muted); }
+.pl-badge[data-st="validado"] { color: var(--color-warn); border-color: var(--color-warn); }
+.pl-filtro { display: flex; gap: var(--cds-gap-sm); align-items: center; flex-wrap: wrap; margin-bottom: var(--cds-gap-sm); }
+.pl-etapas { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--cds-gap-md); }
+.pl-etapa h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.pl-etapa p { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.pl-sit { display: inline-block; margin-top: var(--cds-gap-sm); font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); }
+.pl-sit.ok { color: var(--color-ok); } .pl-sit.parcial { color: var(--color-warn); } .pl-sit.pend { color: var(--color-fg-muted); }
+.pl ul { margin: 0; padding-left: 1.2em; } .pl li { margin-bottom: var(--cds-gap-xs); }
+.pl-erro { color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+.pl a { color: inherit; }
+</style>
+
+<div class="pl" lang="pt-BR" data-read>
+  <header id="topo">
+    <h1>Prospecção de lojistas – annakock sleepwear</h1>
+    <p class="pl-sub">Hoje há <b data-draw="k-qualificado" data-source="por_status" data-field="n" data-where="status=qualificado" class="dash-skeleton">—</b> lojas qualificadas, <b data-draw="k-validado" data-source="por_status" data-field="n" data-where="status=validado" class="dash-skeleton">—</b> com CNPJ validado aguardando análise e <b data-draw="k-enviado" data-source="por_status" data-field="n" data-where="status=enviado" class="dash-skeleton">—</b> mensagens enviadas. Nenhuma mensagem sai sem a aprovação do lote.</p>
+  </header>
+
+  <section id="numeros" aria-label="Números do funil">
+    <div class="pl-tiles">
+      <div class="pl-card pl-tile" id="tile-total" data-embeddable><span class="pl-num dash-skeleton" data-draw="t-total" data-source="total_leads">—</span><span class="pl-lab">Leads no banco</span></div>
+      <div class="pl-card pl-tile" id="tile-validado"><span class="pl-num dash-skeleton" data-draw="t-validado" data-source="por_status" data-field="n" data-where="status=validado">—</span><span class="pl-lab">Validados (CNPJ ativo)</span></div>
+      <div class="pl-card pl-tile" id="tile-qualificado"><span class="pl-num dash-skeleton" data-draw="t-qualificado" data-source="por_status" data-field="n" data-where="status=qualificado">—</span><span class="pl-lab">Qualificados (nota ≥ 6)</span></div>
+      <div class="pl-card pl-tile" id="tile-whatsapp"><span class="pl-num dash-skeleton" data-draw="t-com_whatsapp" data-source="por_status" data-field="n" data-where="status=com_whatsapp">—</span><span class="pl-lab">Com WhatsApp confirmado</span></div>
+      <div class="pl-card pl-tile" id="tile-enviado"><span class="pl-num dash-skeleton" data-draw="t-enviado" data-source="por_status" data-field="n" data-where="status=enviado">—</span><span class="pl-lab">Mensagens enviadas</span></div>
+      <div class="pl-card pl-tile" id="tile-descartado"><span class="pl-num dash-skeleton" data-draw="t-descartado" data-source="por_status" data-field="n" data-where="status=descartado">—</span><span class="pl-lab">Descartados (com motivo)</span></div>
+    </div>
+  </section>
+
+  <section class="pl-card" id="funil" data-embeddable>
+    <h2>Leads por etapa do funil</h2>
+    <p class="pl-sub">Quantos leads estão em cada situação agora, em todos os lotes.</p>
+    <div class="pl-chart" data-draw="funil" data-source="por_status"></div>
+  </section>
+
+  <section class="pl-card" id="lotes">
+    <h2>Lotes</h2>
+    <p class="pl-sub">Cada lote é uma região trabalhada de uma vez. O envio de um lote só acontece depois da sua aprovação.</p>
+    <div class="pl-tablewrap">
+      <table data-source="lotes" data-row-key="lote">
+        <thead><tr><th data-field="lote">Lote</th><th data-field="descricao">Descrição</th><th data-field="total" class="pl-n">Total</th><th data-field="validado" class="pl-n">Validados</th><th data-field="qualificado" class="pl-n">Qualificados</th><th data-field="descartado" class="pl-n">Descartados</th><th data-field="envio">Envio</th></tr></thead>
+        <tbody data-draw="lotes"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="pl-card" id="leads">
+    <h2>Leads</h2>
+    <div class="pl-filtro">
+      <label for="pl-filtro-status">Mostrar</label>
+      <select class="dash-select" id="pl-filtro-status" aria-label="Filtrar por situação">
+        <option value="">Todos menos descartados</option>
+        <option value="qualificado">Qualificados</option>
+        <option value="validado">Validados (a analisar)</option>
+        <option value="bruto">Brutos (sem CNPJ)</option>
+        <option value="descartado">Descartados</option>
+        <option value="*">Todos</option>
+      </select>
+      <span class="pl-sub" data-draw="contagem"></span>
+    </div>
+    <div class="pl-tablewrap">
+      <table data-source="leads" data-row-key="id">
+        <thead><tr><th data-field="nome">Loja</th><th data-field="status">Situação</th><th data-field="nota_fit" class="pl-n">Nota</th><th data-field="bairro">Bairro</th><th data-field="instagram">Instagram</th><th data-field="vende_pijama">Vende pijama?</th><th data-field="multimarca">Multimarca?</th><th data-field="whatsapp">WhatsApp</th><th data-field="observacao">Próximo passo / motivo</th></tr></thead>
+        <tbody data-draw="tabela"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="etapas">
+    <h2>Etapas do pipeline</h2>
+    <p class="pl-sub">Um agente por etapa. A situação de cada uma é atualizada a cada entrega.</p>
+    <div class="pl-etapas">
+      <div class="pl-card pl-etapa" id="etapa-0"><h3>0. Atualizador da base (mensal)</h3><p>Baixa a base aberta de CNPJ da Receita Federal e filtra as UFs das ondas ativas. CNPJ baixado vira descarte.</p><span class="pl-sit ok">Pronto: base de dez/2026 de SC</span></div>
+      <div class="pl-card pl-etapa" id="etapa-1"><h3>1. Caçador</h3><p>Parte das lojas ativas com CNAE de vestuário e aplica o pré-filtro: palavras de pijama/lingerie no nome, endereço comercial, e-mail com domínio próprio. Exclui concorrentes, lojas de marcas concorrentes e as nossas marcas.</p><span class="pl-sit ok">Pronto: Florianópolis com 8.764 lojas, faixa A com 26</span></div>
+      <div class="pl-card pl-etapa" id="etapa-2"><h3>2. Validador de CNPJ</h3><p>Confirma situação ativa e CNAE compatível na base da Receita (e BrasilAPI quando preciso).</p><span class="pl-sit parcial">Em piloto: feito para a faixa A</span></div>
+      <div class="pl-card pl-etapa" id="etapa-3"><h3>3. Analista de redes</h3><p>Acha o Instagram pela API oficial da Meta, lê bio e posts e responde: vende pijama, é multimarca, tem marca própria, está ativa. Dá a nota de fit (0 a 10) e guarda a prova. Loja que divulga marca de pijama de terceiros ganha ponto.</p><span class="pl-sit parcial">Em piloto: 22 lojas da faixa A</span></div>
+      <div class="pl-card pl-etapa" id="etapa-4"><h3>4. Caçador de WhatsApp</h3><p>Número publicado pela própria loja (bio, site, link wa.me) = confirmado. Celular do cadastro = provável.</p><span class="pl-sit pend">Pendente</span></div>
+      <div class="pl-card pl-etapa" id="etapa-5"><h3>5. Redator</h3><p>Mensagem personalizada por loja e cidade, com o catálogo. Nunca cita concorrente.</p><span class="pl-sit pend">Pendente</span></div>
+      <div class="pl-card pl-etapa" id="etapa-6"><h3>6. Disparador / SDR</h3><p>Envia pela API oficial do WhatsApp só depois da aprovação do lote, registra respostas e faz follow-up em 2, 5 e 10 dias.</p><span class="pl-sit pend">Pendente: precisa da conta do WhatsApp Business API</span></div>
+      <div class="pl-card pl-etapa" id="etapa-7"><h3>7. Maestro</h3><p>Organiza a fila de lotes por cidade, evita duplicados, aplica os freios e propõe a próxima região. Regras em config/maestro.json.</p><span class="pl-sit parcial">Regras escritas; agendamento pendente</span></div>
+      <div class="pl-card pl-etapa" id="etapa-8"><h3>8. Analista de concorrentes (mensal)</h3><p>Mapeia marcas de pijama que vendem no atacado (base da Receita, Instagram, web) e mantém a lista usada para excluir lojas próprias de concorrentes e pontuar lojas multimarcas.</p><span class="pl-sit parcial">Em piloto: 9 marcas na lista</span></div>
+    </div>
+  </section>
+
+  <section class="pl-card" id="execucoes">
+    <h2>Execuções registradas</h2>
+    <div class="pl-tablewrap">
+      <table data-source="execucoes" data-row-key="id">
+        <thead><tr><th data-field="quando">Quando</th><th data-field="etapa">Etapa</th><th data-field="lote_id">Lote</th><th data-field="resumo">Resumo</th></tr></thead>
+        <tbody data-draw="execucoes"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="pl-card" id="regras">
+    <h2>Regras que os agentes seguem</h2>
+    <ul>
+      <li>Nenhuma mensagem é enviada sem a aprovação humana do lote. Os agentes preparam e param.</li>
+      <li>WhatsApp só pela API oficial, com opção clara de sair. Sem disparo em massa.</li>
+      <li>Instagram só pela API oficial da Meta, com poucos perfis por vez e sem login automatizado.</li>
+      <li>LGPD: cada dado tem a origem registrada; pedidos de remoção bloqueiam o lead para sempre.</li>
+      <li>Nada é inventado: o que não foi confirmado fica "a verificar".</li>
+      <li>APIs pagas e conexão de contas só com a sua confirmação.</li>
+    </ul>
+  </section>
+
+  <section class="pl-card" id="onde">
+    <h2>Onde fica cada coisa</h2>
+    <ul>
+      <li>Banco de leads: <a href="https://supabase.com/dashboard/project/fuiiktaiqldpptojvquy" target="_blank" rel="noopener">Supabase, projeto prospeccao-lojistas</a> (Table Editor).</li>
+      <li>Código, regras e configurações: <a href="https://github.com/douglashenriquemchd/prospeccao-lojistas" target="_blank" rel="noopener">GitHub, repositório privado prospeccao-lojistas</a>.</li>
+      <li>Este painel lê o banco ao vivo sempre que é aberto. A lista de etapas acima é atualizada a cada entrega.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+window.plLabel = { bruto: 'Bruto (sem CNPJ)', validado: 'Validado', qualificado: 'Qualificado', com_whatsapp: 'Com WhatsApp', pronto_para_envio: 'Pronto p/ envio', enviado: 'Enviado', respondeu: 'Respondeu', pedido: 'Pedido', descartado: 'Descartado' };
+['por_status', 'lotes', 'leads', 'execucoes'].forEach((id) => {
+  dash.loader(id, {
+    description: 'Tira as linhas do texto que o execute_sql do Supabase devolve.',
+    fn: ({answer}) => {
+      const t = typeof answer === 'string' ? answer : JSON.stringify(answer);
+      const m = t.match(/^<untrusted-data-[^>]+>\n([\s\S]*)\n<\/untrusted-data-/m);
+      if (!m) throw new Error(t.slice(0, 300));
+      return JSON.parse(m[1]);
+    }
+  });
+});
+dash.calc('total_leads', {
+  inputs: ['por_status'],
+  title: 'Total de leads no banco',
+  description: 'Soma dos leads em todas as situações, inclusive descartados.',
+  fn: (por_status) => d3.sum(por_status, (r) => +r.n)
+});
+
+const numDraw = (name, src, status) => dash.draw(name, (el) => {
+  const d = dash.data(src);
+  el.classList.remove('dash-skeleton');
+  if (d.status !== 'ok') { if (d.status !== 'loading') el.textContent = '—'; else el.classList.add('dash-skeleton'); return; }
+  if (status === null) { el.textContent = d3.format(',')(d.data).replace(/,/g, '.'); return; }
+  const r = d.data.find((x) => x.status === status);
+  el.textContent = r ? String(+r.n) : '0';
+});
+numDraw('t-total', 'total_leads', null);
+['validado', 'qualificado', 'com_whatsapp', 'enviado', 'descartado'].forEach((s) => numDraw('t-' + s, 'por_status', s));
+['qualificado', 'validado', 'enviado'].forEach((s) => numDraw('k-' + s, 'por_status', s));
+
+dash.draw('funil', (el) => {
+  const d = dash.data('por_status');
+  el.replaceChildren();
+  if (d.status === 'error') { const p = document.createElement('p'); p.className = 'pl-erro'; p.textContent = 'Não foi possível ler o banco agora.'; el.append(p); return; }
+  if (d.status !== 'ok') { el.textContent = '—'; return; }
+  const rows = d.data.map((r) => ({ status: r.status, n: +r.n }));
+  const W = el.clientWidth || 600, bh = 24, gap = 8;
+  const lab = (s) => window.plLabel[s] || s;
+  const svg = d3.select(el).append('svg').attr('role', 'img').attr('aria-label', 'Barras com o número de leads em cada situação do funil');
+  const probe = svg.append('g');
+  const widest = d3.max(rows, (r) => { const t = probe.append('text').text(lab(r.status)); const w = t.node().getComputedTextLength(); t.remove(); return w; }) || 100;
+  probe.remove();
+  const left = widest + 12, right = 40, H = rows.length * (bh + gap);
+  svg.attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
+  const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.n) || 1]).range([0, Math.max(10, W - left - right)]);
+  const tip = d3.select(el).append('div').attr('class', 'pl-tip').style('opacity', 0);
+  const g = svg.selectAll('g.b').data(rows).join('g').attr('class', 'b').attr('transform', (r, i) => `translate(0,${i * (bh + gap)})`);
+  g.append('text').attr('x', left - 8).attr('y', bh / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text((r) => lab(r.status));
+  g.append('rect').attr('x', left).attr('height', bh).attr('width', (r) => Math.max(r.n ? 2 : 0, x(r.n))).attr('rx', 3)
+    .style('fill', (r) => r.status === 'descartado' ? 'var(--cds-chart-muted)' : dash.colors[0])
+    .on('pointermove', (ev, r) => { const [mx, my] = d3.pointer(ev, el); tip.style('opacity', 1).style('left', Math.min(mx + 12, W - 160) + 'px').style('top', (my - 30) + 'px').text(`${lab(r.status)}: ${r.n} lead${r.n === 1 ? '' : 's'}`); })
+    .on('pointerleave', () => tip.style('opacity', 0));
+  g.append('text').attr('x', (r) => left + x(r.n) + 6).attr('y', bh / 2).attr('dy', '0.35em').style('fill', 'var(--color-fg)').text((r) => r.n);
+});
+
+const cell = (tr, txt, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = txt == null ? '' : String(txt); tr.append(td); return td; };
+const failRow = (tb, cols, d) => { tb.replaceChildren(); if (d.status === 'ok') return false; const tr = document.createElement('tr'); const td = cell(tr, d.status === 'error' ? 'Não foi possível ler o banco agora.' : (d.status === 'loading' ? 'Carregando…' : '—')); td.colSpan = cols; if (d.status === 'error') td.className = 'pl-erro'; tb.append(tr); return true; };
+
+dash.draw('lotes', (tb) => {
+  const d = dash.data('lotes');
+  if (failRow(tb, 7, d)) return;
+  d.data.forEach((r) => { const tr = document.createElement('tr'); cell(tr, r.lote); cell(tr, r.descricao); cell(tr, +r.total, 'pl-n'); cell(tr, +r.validado, 'pl-n'); cell(tr, +r.qualificado, 'pl-n'); cell(tr, +r.descartado, 'pl-n'); cell(tr, r.envio); tb.append(tr); });
+});
+
+window.plFiltro = '';
+dash.draw('tabela', (tb) => {
+  const d = dash.data('leads');
+  if (failRow(tb, 9, d)) return;
+  const f = window.plFiltro;
+  const rows = d.data.filter((r) => f === '*' ? true : f ? r.status === f : r.status !== 'descartado');
+  rows.forEach((r) => {
+    const tr = document.createElement('tr');
+    cell(tr, r.nome);
+    const st = cell(tr, ''); const b = document.createElement('span'); b.className = 'pl-badge'; b.dataset.st = r.status; b.textContent = window.plLabel[r.status] || r.status; st.append(b);
+    cell(tr, r.nota_fit == null ? '' : +r.nota_fit, 'pl-n');
+    cell(tr, r.bairro); cell(tr, r.instagram); cell(tr, r.vende_pijama); cell(tr, r.multimarca); cell(tr, r.whatsapp); cell(tr, r.observacao);
+    tr.dataset.key = String(r.id);
+    tb.append(tr);
+  });
+  if (!rows.length) { const tr = document.createElement('tr'); const td = cell(tr, 'Nenhum lead nesta situação.'); td.colSpan = 9; tb.append(tr); }
+});
+dash.draw('contagem', (el) => {
+  const d = dash.data('leads');
+  if (d.status !== 'ok') { el.textContent = ''; return; }
+  const f = window.plFiltro;
+  const n = d.data.filter((r) => f === '*' ? true : f ? r.status === f : r.status !== 'descartado').length;
+  el.textContent = `${n} de ${d.data.length} leads`;
+});
+document.querySelectorAll('#pl-filtro-status').forEach((sel) => sel.addEventListener('change', () => { window.plFiltro = sel.value; dash.draw('tabela'); dash.draw('contagem'); }));
+
+dash.draw('execucoes', (tb) => {
+  const d = dash.data('execucoes');
+  if (failRow(tb, 4, d)) return;
+  d.data.forEach((r) => { const tr = document.createElement('tr'); cell(tr, r.quando); cell(tr, r.etapa); cell(tr, r.lote_id); cell(tr, r.resumo); tr.dataset.key = String(r.id); tb.append(tr); });
+  if (!d.data.length) { const tr = document.createElement('tr'); const td = cell(tr, 'Nenhuma execução registrada ainda.'); td.colSpan = 4; tb.append(tr); }
+});
+</script>
