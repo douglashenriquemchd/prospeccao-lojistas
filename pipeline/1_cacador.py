@@ -93,7 +93,7 @@ def main():
         if r["email"].strip():
             s.canal("email", r["email"].strip().lower(), "receita:cadastro CNPJ", "a verificar", cnpj=r["cnpj"])
         entrada.append({"cnpj": r["cnpj"], "nome": nome, "cidade": o.cidade, "bairro": r["bairro"].title(),
-                        "handles": redes_coletar.variacoes(nome, o.cidade)})
+                        "handles": redes_coletar.variacoes(nome, o.cidade, r["email"])})
     resumo = {"lote": o.lote, "escolhidos": len(escolhidos), "candidatos": len(linhas), "pulados": pulos,
               "mensagens_enviadas": 0}
     s.execucao(o.lote, resumo); s.salvar(o.saida_sql)

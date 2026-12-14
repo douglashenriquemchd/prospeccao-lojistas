@@ -53,10 +53,21 @@ def sufixos_cidade(cidade):
     return ap.get(k, {}).get("sufixos", []) + [k.replace(" ", "")]
 
 
-def variacoes(nome, cidade):
+def handle_do_email(email, nome):
+    """Muitas lojas usam o @ do Instagram no e-mail (ex.: zarabumbalagoa@gmail.com).
+    Usa a parte antes do @ so se ela tiver uma palavra do nome da loja (evita nome de pessoa ou contador)."""
+    local = (email or "").strip().lower().split("@")[0]
+    if not re.fullmatch(r"[a-z0-9._]{3,30}", local) or local.strip("._") != local:
+        return None
+    palavras = [x for x in norm(nome) if len(x) >= 4]
+    return local if any(x in local for x in palavras) else None
+
+
+def variacoes(nome, cidade, email=None):
     w = norm(nome)
     if not w:
         return []
+    do_email = handle_do_email(email, nome)
     base = ["".join(w), ".".join(w), "_".join(w)]
     cid = sufixos_cidade(cidade)
     sufixos = [""] + cid + ["oficial", "store"]
@@ -69,6 +80,8 @@ def variacoes(nome, cidade):
                     out.append(h)
     # ordem: juntos sem sufixo, depois com cidade, depois o resto
     out.sort(key=lambda h: (0 if h == base[0] else 1 if any(c in h for c in cid) else 2, len(h)))
+    if do_email:  # o @ tirado do e-mail vem primeiro
+        out = [do_email] + [h for h in out if h != do_email]
     return out[:MAX_VARIACOES]
 
 
