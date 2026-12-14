@@ -241,7 +241,7 @@ const A = [
  {id:"aprovacao",nome:"Sala de aprovação (você)",curto:"Você",et:"Decisão humana",p:[9.8,6.7],c:0x3a63ff,faz:"Você revisa as lojas a verificar e aprova cada lote antes de qualquer envio.",sc:"lotes.aprovado_envio_em",ex:[],fl:"esperando você",sala:1},
  {id:"disparador",nome:"Disparador",curto:"Disparador",et:"Etapa 6",p:[2.6,6.2],c:0xd9706a,faz:"Hoje só simula. Enviaria pela API oficial do WhatsApp, com limite diário e opção de sair.",sc:"6_disparador.py",ex:["disparador"],fl:"mensagens enviadas"},
  {id:"maestro",nome:"Maestro",curto:"Maestro",et:"Etapa 7 · coordena",p:[-3.6,1.0],c:0x2a3350,faz:"Lê o banco, aplica as regras de config/maestro.json, decide a fila e propõe o que exige aprovação.",sc:"maestro.py",ex:["maestro"],fl:"leads ativos",redonda:1},
- {id:"analista-concorrentes",nome:"Analista de concorrentes",curto:"Concorrentes",et:"Etapa 8 · mensal",p:[-10,4.8],c:0x6fb0c9,faz:"Estuda marcas de pijama concorrentes e mantém o dicionário de marcas.",sc:"concorrentes_*.py",ex:["analista_concorrentes","concorrentes"]}
+ {id:"analista-concorrentes",nome:"Analista de concorrentes",curto:"Concorrentes",et:"Etapa 8 · mensal",p:[-9.4,0.5],c:0x6fb0c9,faz:"Estuda marcas de pijama concorrentes. As lojas revendedoras que encontra entram pela mesma porta do Caçador (esteira menor), e o dicionário de marcas que mantém vai para o Analista de redes (linha tracejada).",sc:"concorrentes_*.py",ex:["analista_concorrentes","concorrentes"]}
 ];
 const AID = Object.fromEntries(A.map(a=>[a.id,a]));
 const FUNIL = [["bruto","Sem CNPJ validado"],["validado","Validadas"],["qualificado","Qualificadas"],["com_whatsapp","Com WhatsApp"],["pronto_para_envio","Prontas, esperando aprovação"],["enviado","Enviadas"],["respondeu","Responderam"],["pedido","Pedido"],["descartado","Descartadas"]];
@@ -384,7 +384,7 @@ function cena(){
   const cam = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
   const ctr = new OrbitControls(cam, R.domElement);
   ctr.enableDamping = true; ctr.dampingFactor = 0.08; ctr.maxPolarAngle = 1.35; ctr.minDistance = 8; ctr.maxDistance = 64;
-  const CASA = {pos:new THREE.Vector3(19,21,27), alvo:new THREE.Vector3(1,0.2,0.8)};
+  const CASA = {pos:new THREE.Vector3(17,23,30.5), alvo:new THREE.Vector3(-0.6,0.2,0.9)};
   const PLANTA = {pos:new THREE.Vector3(1.01,46,7.5), alvo:new THREE.Vector3(1,0,0.9)};
 
   // ---------- luzes ----------
@@ -426,6 +426,13 @@ function cena(){
   caixa(RB(21.6,.04,3.8,.02), mat.zona, -2,0.06,-4.4, false);
   caixa(RB(5.8,.04,4.8,.02), mat.zonaRosa, 9,0.06,5.3, false);
   caixa(RB(6.2,.04,4.2,.02), mat.zona, -3.6,0.06,1.7, false);
+  caixa(RB(3.6,.04,3.0,.02), mat.zonaRosa, -9.4,0.06,-0.1, false);          // canto das fontes: concorrentes
+  caixa(RB(5.2,.04,3.6,.02), mat.zona, -9.6,0.06,5.6, false);               // área de descanso
+  { const sofa = M(0xe7c6c1,{roughness:.85});
+    caixa(RB(2.8,.45,.95,.18), sofa, -9.8,.3,6.6); caixa(RB(2.8,.7,.28,.14), sofa, -9.8,.62,7.0);
+    caixa(RB(.3,.55,.95,.12), sofa, -11.1,.42,6.6); caixa(RB(.3,.55,.95,.12), sofa, -8.5,.42,6.6);
+    caixa(new THREE.CylinderGeometry(.55,.55,.08,32), mat.madeira, -9.8,.45,5.2); caixa(new THREE.CylinderGeometry(.06,.12,.42,12), mat.perna, -9.8,.22,5.2);
+    caixa(new THREE.CylinderGeometry(.09,.08,.16,16), M(0xffffff,{roughness:.3}), -9.6,.57,5.15); }
   caixa(RB(26.4,1.3,.3,.08), mat.parede, 0,0.65,-8.2);
   caixa(RB(.3,1.3,17.4,.08), mat.parede, -13.1,0.65,0.6);
   const janela = M(0xdfe9ff,{emissive:0xbcd0ff,emissiveIntensity:.25,roughness:.2});
@@ -456,7 +463,7 @@ function cena(){
     caixa(new THREE.CylinderGeometry(.32*s,.26*s,.5*s,20), mat.vaso, x,.25*s,z);
     for(let i=0;i<(fraco?2:4);i++){ const f=caixa(new THREE.IcosahedronGeometry((.34+rnd()*.16)*s,0), i%2?mat.folha:mat.folha2, x+(rnd()-.5)*.4*s, (.7+rnd()*.55)*s, z+(rnd()-.5)*.4*s); f.rotation.set(rnd(),rnd(),0); }
   };
-  planta(-12.3,7.0,1.3); planta(12.4,-7.3,1.2); planta(12.4,1.6,.9); planta(-0.6,8.2,1); planta(-12.3,2.6,.9); planta(-0.4,-7.4,.8);
+  planta(-12.3,7.0,1.3); planta(12.4,-7.3,1.2); planta(12.4,1.6,.9); planta(-0.6,8.2,1); planta(-12.3,3.4,.9); planta(-7.4,4.6,.8); planta(-0.4,-7.4,.8);
 
   // ---------- telas (uma textura por situação) ----------
   const telaTex = {};
@@ -593,6 +600,18 @@ function cena(){
   const listraT = new THREE.CanvasTexture(listra); listraT.wrapS=listraT.wrapT=THREE.RepeatWrapping; listraT.repeat.set(90,1); listraT.colorSpace=THREE.SRGBColorSpace;
   const esteira = new THREE.Mesh(new THREE.TubeGeometry(curva, 400, .1, 10, false), new THREE.MeshStandardMaterial({map:listraT, roughness:.4, emissive:0x1240e0, emissiveIntensity:.08}));
   esteira.scale.y=.5; esteira.position.y=.06; esteira.receiveShadow=true; S.add(esteira);
+  const curvaRamal = new THREE.CatmullRomCurve3([[-9.4,-1.15],[-9.1,-1.9],[-8.3,-2.55],[-7.4,-2.7]].map(([x,z])=>new THREE.Vector3(x,.12,z)), false, "catmullrom", .4);
+  const listraR = listraT.clone(); listraR.needsUpdate=true; listraR.repeat.set(9,1);
+  const ramal = new THREE.Mesh(new THREE.TubeGeometry(curvaRamal, 60, .08, 10, false), new THREE.MeshStandardMaterial({map:listraR, roughness:.4, emissive:0x1240e0, emissiveIntensity:.08}));
+  ramal.scale.y=.5; ramal.position.y=.06; ramal.receiveShadow=true; ramal.userData.agente="analista-concorrentes";
+  ramal.userData.dica="<b>Lojas de concorrentes</b>Revendedoras encontradas nas marcas concorrentes entram aqui, pela mesma porta do Caçador. Ainda não entrou nenhuma."; S.add(ramal);
+  const curvaDic = new THREE.QuadraticBezierCurve3(new THREE.Vector3(-9.4,1.75,-0.55), new THREE.Vector3(-4.2,6.6,-4.2), new THREE.Vector3(2,1.95,-3.75));
+  const tracos = document.createElement("canvas"); tracos.width=32; tracos.height=4; { const g=tracos.getContext("2d"); g.fillStyle="#3a63ff"; g.fillRect(0,0,14,4); }
+  const tracosT = new THREE.CanvasTexture(tracos); tracosT.wrapS=THREE.RepeatWrapping; tracosT.repeat.set(40,1);
+  const dic = new THREE.Mesh(new THREE.TubeGeometry(curvaDic, 120, .035, 6, false), new THREE.MeshBasicMaterial({map:tracosT, transparent:true, alphaTest:.5, opacity:.9}));
+  dic.userData.agente="analista-redes"; dic.userData.dica="<b>Dicionário de marcas</b>O Analista de concorrentes mantém a lista de marcas de pijama. O Analista de redes usa para dar ponto às lojas que já vendem pijama de outras marcas."; S.add(dic);
+  const pontaDic = new THREE.Mesh(new THREE.ConeGeometry(.11,.26,16), new THREE.MeshBasicMaterial({color:0x3a63ff}));
+  pontaDic.position.copy(curvaDic.getPoint(1)); pontaDic.lookAt(curvaDic.getPoint(.97)); pontaDic.rotateX(-Math.PI/2); S.add(pontaDic);
   const amostras = [...Array(800)].map((_,i)=>({t:i/799, p:curva.getPointAt(i/799)}));
   const tDe = ([x,z]) => { let m=1e9,t=0; for(const a of amostras){ const d=(a.p.x-x)**2+(a.p.z-z)**2; if(d<m){m=d;t=a.t;} } return t; };
   const T = Object.fromEntries(Object.entries(ptsEst).map(([k,v])=>[k,tDe(v)]));
@@ -771,7 +790,7 @@ function cena(){
     const hc = ray.intersectObjects(objs,false)[0];
     if(hc) return {lead:hc.object.userData.lead};
     const h = ray.intersectObjects(S.children,true).find(i=>i.object.userData.agente);
-    return h ? {agente:h.object.userData.agente} : null;
+    return h ? {agente:h.object.userData.agente, dica:h.object.userData.dica} : null;
   }
   let down=null;
   R.domElement.addEventListener("pointerdown", e=>{ down=[e.clientX,e.clientY]; });
@@ -784,6 +803,7 @@ function cena(){
     if(e.buttons || e.pointerType==="touch"){ tip.style.opacity=0; return; }
     const h = alvoEm(e); R.domElement.style.cursor = h ? "pointer" : "grab";
     if(h?.lead) tip.innerHTML=`<b>${esc(h.lead.nome)}</b>${h.lead.nota!=null?`Nota ${esc(h.lead.nota)} · `:""}${esc(h.lead.acao||"")}`;
+    else if(h?.dica) tip.innerHTML=h.dica;
     else if(h?.agente==="lixeira") tip.innerHTML=`<b>Lixeira</b>${esc(D.funil.descartado||0)} lojas descartadas, cada uma com o motivo. Clique para ver.`;
     else { tip.style.opacity=0; return; }
     const r=palco.getBoundingClientRect(); tip.style.left=Math.min(r.width-290, e.clientX-r.left+14)+"px"; tip.style.top=(e.clientY-r.top+14)+"px"; tip.style.opacity=1;
@@ -799,6 +819,8 @@ function cena(){
     ctr.update();
     if(mov){
       listraT.offset.x -= dt*.9;
+      tracosT.offset.x -= dt*.6;
+      if(M3["analista-concorrentes"].sit==="trabalhando") listraR.offset.x -= dt*.9;
       for(const a of A){ const m=M3[a.id], s=m.sit, ph=a.p[0];
         if(s==="trabalhando"){ m.p.bE.rotation.x=-1.1+Math.sin(t*14)*.12; m.p.bD.rotation.x=-1.1+Math.sin(t*14+1.7)*.12; m.p.cab.rotation.y=Math.sin(t*.8+ph)*.1; m.p.cab.rotation.x=0; m.ring.material.opacity=.55+.35*Math.sin(t*3); }
         else if(s==="aguardando"){ m.p.cab.rotation.y=Math.sin(t*.5+ph)*.5; m.p.cab.rotation.x=0; m.ring.material.opacity=.85; }
