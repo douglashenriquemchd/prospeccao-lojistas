@@ -61,6 +61,11 @@ def variacoes(nome, cidade):
 
 
 ultimo_uso = 0
+CODIGOS_LIMITE = {4, 17, 32, 613, 80002}
+
+
+class LimiteAPI(Exception):
+    """A Meta recusou por limite de uso: nao e 'perfil nao encontrado'."""
 
 
 def consultar(handle):
@@ -80,7 +85,10 @@ def consultar(handle):
     except (ValueError, AttributeError):
         pass
     if "error" in corpo:
-        return None, corpo["error"].get("message", "")
+        err = corpo["error"]
+        if err.get("code") in CODIGOS_LIMITE or "limit" in (err.get("message") or "").lower():
+            raise LimiteAPI(err.get("message", ""))
+        return None, err.get("message", "")
     return corpo.get("business_discovery"), None
 
 
@@ -94,6 +102,7 @@ def cidade_bate(perfil, cidade, bairro):
 
 
 def main(entrada, saida):
+    global ultimo_uso
     lojas = json.load(open(entrada, encoding="utf-8"))
     resultados = []
     for loja in lojas:
@@ -103,7 +112,13 @@ def main(entrada, saida):
             if ultimo_uso >= USO_MAX:
                 print(f"PARADO: uso da API em {ultimo_uso}% (limite {USO_MAX}%)", file=sys.stderr)
                 break
-            perfil, erro = consultar(h.lstrip("@"))
+            try:
+                perfil, erro = consultar(h.lstrip("@"))
+            except LimiteAPI as e:
+                print(f"PARADO: limite da API da Meta ({e}). Rode de novo mais tarde.", file=sys.stderr)
+                ultimo_uso = 100
+                tentativas.append({"handle": h, "resultado": "nao consultado: limite da API"})
+                break
             time.sleep(PAUSA_S)
             if not perfil:
                 tentativas.append({"handle": h, "resultado": "nao encontrado/nao comercial"})

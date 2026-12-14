@@ -47,7 +47,10 @@ def consultar(h):
                 for x in v:
                     uso = max(uso, x.get("call_count", 0), x.get("total_time", 0), x.get("total_cputime", 0))
             return d.get("business_discovery")
-    except urllib.error.HTTPError:
+    except urllib.error.HTTPError as e:
+        err = json.loads(e.read() or b"{}").get("error", {})
+        if err.get("code") in (4, 17, 32, 613, 80002) or "limit" in (err.get("message") or "").lower():
+            raise RuntimeError("limite da API da Meta: " + err.get("message", ""))
         return None
     finally:
         time.sleep(3)
