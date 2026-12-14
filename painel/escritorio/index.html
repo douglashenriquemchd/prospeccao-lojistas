@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Escritório dos agentes</title>
+<meta name="claude:search" content="Planta 3D interativa de um escritório onde cada agente de IA da prospecção de lojistas trabalha em sua mesa. Gire, aproxime ou veja de cima como planta baixa, clique numa mesa para ver o que o agente faz, quantas lojas esperam por ele e se está trabalhando, aguardando, em pausa ou bloqueado. Parece um escritório virtual ou um jogo de gestão visto de cima.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#eef1fb);--mut:light-dark(#4a5263,#a7afc4);--zone:light-dark(#eef2ff,#141a30);--line:light-dark(#d6dcef,#262e4a);--cob:#1240e0;--ok:#12a150;--wait:#c98a00;--pause:#1240e0;--stop:#d92d20;--idle:#8a93a6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
+.strip{background:var(--cob);color:#fff;padding:18px max(4vw,16px) 16px}
+.strip h1{font-size:clamp(30px,4.4vw,46px)}
+.strip p{margin:8px 0 0;max-width:70ch;color:#dfe6ff}
+.strip b{color:#fff}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0;border-bottom:1px solid var(--line)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;height:min(64vh,620px);min-height:380px;background:var(--zone);overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.tools{position:absolute;left:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap;z-index:3}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--cob);border-color:var(--cob);color:#fff}
+button:focus-visible{outline:3px solid var(--cob);outline-offset:2px}
+.lab{position:absolute;left:0;top:0;z-index:2;transform:translate(-50%,-100%);font:600 13px Inter,sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:3px 8px 3px 6px;white-space:nowrap;cursor:pointer;display:flex;gap:6px;align-items:center;box-shadow:0 2px 6px #0002}
+.lab.sel{border-color:var(--cob);box-shadow:0 0 0 2px var(--cob)}
+.lab .n{background:var(--zone);border-radius:6px;padding:0 6px;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--idle)}
+.s-trabalhando{background:var(--ok)}.s-aguardando{background:var(--wait)}.s-pausado{background:var(--pause)}.s-bloqueado{background:var(--stop)}.s-ocioso{background:var(--idle)}
+.hint{position:absolute;right:12px;bottom:10px;z-index:3;font-size:13px;color:var(--mut);background:var(--bg);padding:2px 8px;border-radius:6px}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:15px}
+aside{padding:20px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:14px}
+@media(max-width:900px){aside{border-left:0;border-top:1px solid var(--line)}}
+aside h2{font-size:28px}
+.tag{display:inline-flex;gap:8px;align-items:center;font-weight:600}
+.big{font:600 44px/1 "Space Grotesk",sans-serif}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:15px}
+.kv dt{color:var(--mut)}.kv dd{margin:0}
+code{font-size:14px;overflow-wrap:anywhere}
+.band{padding:28px max(4vw,16px)}
+.band h2{font-size:30px;margin-bottom:14px}
+.flow{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:200px minmax(0,1fr) 48px;gap:12px;align-items:center;font-size:15px}
+@media(max-width:600px){.row{grid-template-columns:120px minmax(0,1fr) 40px}}
+.bar{height:22px;background:var(--zone);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--cob)}
+.row.h .bar i{background:var(--wait)}.row.x .bar i{background:var(--idle)}
+.row b{text-align:right;font-family:"Space Grotesk",sans-serif}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg);text-align:left;min-height:0;display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.45}
+.card h3{font-size:19px}
+.card p{margin:0;color:var(--mut)}
+.card.sel{border-color:var(--cob);box-shadow:0 0 0 2px var(--cob)}
+.foot{padding:16px max(4vw,16px) 28px;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="strip">
+  <h1>Escritório dos agentes</h1>
+  <p id="resumo">Carregando o retrato do funil…</p>
+</header>
+
+<main>
+  <section class="stage" id="stage" aria-label="Planta 3D do escritório">
+    <div class="tools" role="group" aria-label="Vista">
+      <button id="v3d" aria-pressed="true">3D</button>
+      <button id="vplan" aria-pressed="false">Planta</button>
+      <button id="vmov" aria-pressed="true">Movimento</button>
+    </div>
+    <div id="load">Montando o escritório…</div>
+    <canvas id="cv"></canvas>
+    <div id="labs"></div>
+    <span class="hint">Arraste para girar · role para aproximar · clique numa mesa</span>
+  </section>
+  <aside id="painel" aria-live="polite"></aside>
+</main>
+
+<section class="band">
+  <h2>Onde as lojas estão agora</h2>
+  <div class="flow" id="flow"></div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <h2>A equipe</h2>
+  <div class="cards" id="cards"></div>
+</section>
+
+<p class="foot" id="fonte">Retrato de 14/12/2026. Ao abrir com o conector do Supabase, os números passam a vir ao vivo do banco. Nenhuma mensagem é enviada por esta página.</p>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const PROJ = "fuiiktaiqldpptojvquy";
+const SQL = "select json_build_object('funil',(select coalesce(json_object_agg(status,n),'{}') from (select status,count(*) n from leads group by 1) s),'humano',(select count(*) from leads where status in ('bruto','validado') and (proxima_acao ilike 'a verificar%' or proxima_acao ilike 'instagram nao encontrado%')),'agentes',(select coalesce(json_agg(a),'[]') from estado_agentes a),'ultima',(select max(executado_em) from execucoes),'enviadas',(select count(*) from mensagens where status='enviada')) as x";
+
+// retrato usado quando a pagina nao tem acesso ao banco
+let D = {funil:{bruto:6,validado:19,qualificado:1,com_whatsapp:1,descartado:12},humano:18,enviadas:0,ultima:"2026-12-14T19:28:30Z",
+  agentes:[
+  {agente:"atualizador-base",situacao:"ocioso",detalhe:"Base da Receita de 12/2026 baixada (304 mil estabelecimentos de SC). Próxima: janeiro."},
+  {agente:"cacador",situacao:"aguardando",detalhe:"Não abre lote novo: ainda há leads na fila de qualificação."},
+  {agente:"validador-cnpj",situacao:"aguardando",detalhe:"6 leads da lista original ainda sem CNPJ validado."},
+  {agente:"analista-redes",situacao:"trabalhando",detalhe:"Lendo o Instagram de 7 lojas da lista original."},
+  {agente:"cacador-whatsapp",situacao:"aguardando",detalhe:"Espera lojas qualificadas."},
+  {agente:"redator",situacao:"aguardando",detalhe:"Rascunhos só para lojas com WhatsApp confirmado."},
+  {agente:"disparador",situacao:"bloqueado",detalhe:"Envio desligado: falta número exclusivo, modelo aprovado pela Meta e aprovação do lote."},
+  {agente:"maestro",situacao:"trabalhando",detalhe:"Coordena a fila e propõe decisões."},
+  {agente:"analista-concorrentes",situacao:"ocioso",detalhe:"9 marcas no dicionário. Próxima rodada: mensal."}]};
+
+const SIT = {trabalhando:"Trabalhando",aguardando:"Aguardando",pausado:"Em pausa",bloqueado:"Bloqueado",ocioso:"Ocioso"};
+const SCOL = {trabalhando:0x12a150,aguardando:0xc98a00,pausado:0x1240e0,bloqueado:0xd92d20,ocioso:0x8a93a6};
+
+// equipe: posicao na planta (x,z), cor da roupa, o que faz e de onde vem a fila
+const A = [
+ {id:"atualizador-base",nome:"Atualizador da base",et:"Etapa 0 · mensal",p:[-9,-4.6],c:0x5b6b8c,faz:"Baixa a base aberta de CNPJ da Receita e descarta leads com CNPJ baixado.",sc:"0_atualizar_base.py",fila:()=>null},
+ {id:"cacador",nome:"Caçador",et:"Etapa 1",p:[-5,-4.6],c:0x0f766e,faz:"Monta lotes de 30 a 50 lojas a partir do pré-filtro, sem repetir CNPJ, filial, telefone ou nome.",sc:"1_cacador.py",fila:()=>null},
+ {id:"validador-cnpj",nome:"Validador de CNPJ",et:"Etapa 2",p:[-1,-4.6],c:0x7c3aed,faz:"Confere situação ativa e CNAE na BrasilAPI. Descarta atacado e confecção.",sc:"2_cnpj.py",fila:d=>d.funil.bruto||0,fl:"leads sem CNPJ validado"},
+ {id:"analista-redes",nome:"Analista de redes",et:"Etapa 3",p:[3,-4.6],c:0xdb2777,faz:"Acha o Instagram, lê bio e posts pela API oficial e dá a nota de fit com provas.",sc:"redes_coletar.py + 3_redes.py",fila:d=>Math.max(0,(d.funil.validado||0)-(d.humano||0)),fl:"lojas para analisar"},
+ {id:"cacador-whatsapp",nome:"Caçador de WhatsApp",et:"Etapa 4",p:[7,-4.6],c:0x16a34a,faz:"Registra o WhatsApp publicado pela loja (confirmado) ou celular provável. Nunca testa por envio.",sc:"4_whatsapp.py",fila:d=>d.funil.qualificado||0,fl:"lojas qualificadas"},
+ {id:"redator",nome:"Redator",et:"Etapa 5",p:[9.2,-0.6],r:-Math.PI/2,c:0xea580c,faz:"Escreve o rascunho da primeira mensagem, sem citar concorrente e sempre com opção de sair.",sc:"5_redator.py",fila:d=>d.funil.com_whatsapp||0,fl:"lojas com WhatsApp"},
+ {id:"aprovacao",nome:"Sala de aprovação (você)",et:"Decisão humana",p:[8.4,5.2],c:0x1240e0,faz:"Você revisa as lojas a verificar e aprova cada lote antes de qualquer envio.",sc:"lotes.aprovado_envio_em",fila:d=>(d.humano||0)+(d.funil.pronto_para_envio||0),fl:"esperando você",sala:1},
+ {id:"disparador",nome:"Disparador",et:"Etapa 6",p:[2.6,5.2],r:Math.PI,c:0xb91c1c,faz:"Hoje só simula. Enviaria pela API oficial do WhatsApp, com limite diário e opção de sair.",sc:"6_disparador.py",fila:d=>d.enviadas||0,fl:"mensagens enviadas"},
+ {id:"maestro",nome:"Maestro",et:"Etapa 7 · coordena",p:[-2.2,1.2],c:0x111827,faz:"Lê o banco, aplica as regras de config/maestro.json, decide a fila e propõe o que exige aprovação.",sc:"maestro.py",fila:d=>Object.entries(d.funil).filter(([k])=>k!=="descartado").reduce((s,[,v])=>s+v,0),fl:"leads ativos",mesa:"redonda"},
+ {id:"analista-concorrentes",nome:"Analista de concorrentes",et:"Etapa 8 · mensal",p:[-9,4.2],r:Math.PI,c:0x0e7490,faz:"Estuda marcas de pijama concorrentes e mantém o dicionário de marcas.",sc:"concorrentes_*.py",fila:()=>null}
+];
+const ORDEM = ["atualizador-base","cacador","validador-cnpj","analista-redes","cacador-whatsapp","redator","aprovacao","disparador"];
+const FUNIL = [["bruto","Sem CNPJ validado"],["validado","Validadas"],["qualificado","Qualificadas"],["com_whatsapp","Com WhatsApp"],["pronto_para_envio","Prontas, esperando aprovação"],["enviado","Enviadas"],["respondeu","Responderam"],["pedido","Pedido"],["descartado","Descartadas"]];
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sitDe = id => (D.agentes.find(a => a.agente === id) || {situacao: id === "aprovacao" ? "aguardando" : "ocioso"});
+let sel = "maestro";
+const reduz = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let mov = !reduz;
+
+// ---------- textos da pagina ----------
+function textos(){
+  const f = D.funil, at = ["bruto","validado","qualificado","com_whatsapp","pronto_para_envio"].reduce((s,k)=>s+(f[k]||0),0);
+  const q = (f.qualificado||0)+(f.com_whatsapp||0)+(f.pronto_para_envio||0);
+  const r = $("#resumo"); r.textContent = "";
+  const b1 = document.createElement("b"); b1.textContent = q + (q===1?" loja qualificada":" lojas qualificadas");
+  r.append(b1, `, ${at} leads em andamento, ${D.humano||0} esperando revisão sua e ${D.enviadas||0} mensagens enviadas. Clique numa mesa para ver o que cada agente está fazendo.`);
+  const mx = Math.max(1, ...FUNIL.map(([k]) => f[k]||0));
+  $("#flow").innerHTML = FUNIL.map(([k,l]) => {
+    const n = f[k]||0, cls = k==="descartado" ? "x" : "";
+    return `<div class="row ${cls}"><span>${esc(l)}</span><div class="bar"><i style="width:${(n/mx*100).toFixed(1)}%"></i></div><b>${esc(n)}</b></div>`;
+  }).join("") + `<div class="row h"><span>Esperando revisão sua</span><div class="bar"><i style="width:${((D.humano||0)/mx*100).toFixed(1)}%"></i></div><b>${esc(D.humano||0)}</b></div>`;
+  $("#cards").innerHTML = A.map(a => {
+    const s = sitDe(a.id), n = a.fila(D);
+    return `<button class="card${a.id===sel?" sel":""}" data-id="${a.id}"><span class="tag"><span class="dot s-${esc(s.situacao)}"></span>${esc(SIT[s.situacao]||s.situacao)}</span><h3>${esc(a.nome)}</h3><p>${esc(a.et)}${n!=null?` · ${esc(n)} ${esc(a.fl)}`:""}</p></button>`;
+  }).join("");
+  painel();
+}
+function painel(){
+  const a = A.find(x => x.id === sel), s = sitDe(a.id), n = a.fila(D);
+  $("#painel").innerHTML = `<span class="tag"><span class="dot s-${esc(s.situacao)}"></span>${esc(SIT[s.situacao]||s.situacao)}</span>
+   <h2>${esc(a.nome)}</h2>
+   ${n!=null?`<div><div class="big">${esc(n)}</div><div style="color:var(--mut)">${esc(a.fl)}</div></div>`:""}
+   <p style="margin:0">${esc(s.detalhe||a.faz)}</p>
+   <dl class="kv"><dt>Etapa</dt><dd>${esc(a.et)}</dd><dt>Faz</dt><dd>${esc(a.faz)}</dd><dt>Código</dt><dd><code>${esc(a.sc)}</code></dd>${s.atualizado_em?`<dt>Atualizado</dt><dd>${esc(new Date(s.atualizado_em).toLocaleString("pt-BR"))}</dd>`:""}</dl>`;
+  document.querySelectorAll(".lab").forEach(l => l.classList.toggle("sel", l.dataset.id === sel));
+  document.querySelectorAll(".card").forEach(c => c.classList.toggle("sel", c.dataset.id === sel));
+}
+function escolher(id, mover){
+  sel = id; painel();
+  if (mover && W) { const a = A.find(x => x.id === id); W.alvo(a.p[0], a.p[1]); }
+}
+$("#cards").addEventListener("click", e => { const c = e.target.closest(".card"); if (c) { escolher(c.dataset.id, true); $("#stage").scrollIntoView({behavior: reduz ? "auto" : "smooth", block:"nearest"}); } });
+textos();
+
+// ---------- cena 3D ----------
+let W = null;
+function cena(){
+  if (!window.THREE) { $("#load").textContent = "Não foi possível carregar o 3D. A lista abaixo continua atualizada."; return; }
+  const T = THREE, cv = $("#cv"), st = $("#stage");
+  const R = new T.WebGLRenderer({canvas: cv, antialias: true, alpha: true});
+  R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+  const S = new T.Scene();
+  const cam = new T.PerspectiveCamera(42, 1, 0.1, 200);
+  cam.position.set(15, 17, 19);
+  const ctl = new T.OrbitControls(cam, cv);
+  ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * 0.47; ctl.minDistance = 8; ctl.maxDistance = 48; ctl.target.set(0, 0, 0.5);
+
+  S.add(new T.HemisphereLight(0xffffff, 0xb8c2dd, 0.75));
+  const sun = new T.DirectionalLight(0xffffff, 0.75); sun.position.set(-8, 18, 10); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left:-16, right:16, top:12, bottom:-12}); S.add(sun);
+
+  const M = (c, o = {}) => new T.MeshStandardMaterial(Object.assign({color: c, roughness: 0.8}, o));
+  const caixa = (w, h, d, m, x, y, z, sombra = true) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = sombra; b.receiveShadow = true; S.add(b); return b; };
+
+  // piso, tapete do fluxo e paredes baixas (corte para ver dentro)
+  const piso = new T.Mesh(new T.PlaneGeometry(26, 18), M(0xf1ede6)); piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; S.add(piso);
+  const grade = new T.GridHelper(26, 26, 0xd8d2c6, 0xe4dfd6); grade.position.y = 0.005; S.add(grade);
+  const parede = M(0xfafafa), rodape = M(0x1240e0);
+  caixa(26, 2.6, 0.25, parede, 0, 1.3, -9); caixa(0.25, 2.6, 18, parede, -13, 1.3, 0);
+  caixa(26, 0.12, 0.27, rodape, 0, 0.06, -8.86, false); caixa(0.27, 0.12, 18, rodape, -12.86, 0.06, 0, false);
+  // janelas na parede do fundo
+  for (let x = -9; x <= 9; x += 6) caixa(3.6, 1.2, 0.05, M(0xbcd3ff, {emissive: 0x3060ff, emissiveIntensity: 0.15}), x, 1.6, -8.85, false);
+
+  // caminho do fluxo no piso
+  const pts = ORDEM.map(id => { const a = A.find(x => x.id === id); return new T.Vector3(a.p[0], 0.02, a.p[1] + (a.sala ? 0 : 1.5)); });
+  const curva = new T.CatmullRomCurve3(pts, false, "catmullrom", 0.2);
+  const tubo = new T.Mesh(new T.TubeGeometry(curva, 200, 0.07, 6, false), M(0x1240e0, {emissive: 0x1240e0, emissiveIntensity: 0.25}));
+  S.add(tubo);
+
+  // arquivo da Receita, servidor do banco, mural de marcas, plantas
+  const arq = M(0x9aa3b2); for (let i = 0; i < 3; i++) caixa(0.9, 1.6, 0.7, arq, -11.6 + i * 0.95, 0.8, -8.3);
+  const rack = caixa(1, 2.2, 0.9, M(0x1f2433), -12.2, 1.1, 0.3);
+  const leds = []; for (let i = 0; i < 6; i++) { const l = new T.Mesh(new T.BoxGeometry(0.05, 0.06, 0.6), M(0x12a150, {emissive: 0x12a150, emissiveIntensity: 1})); l.position.set(-11.68, 0.5 + i * 0.28, 0.3); S.add(l); leds.push(l); }
+  caixa(3.4, 1.6, 0.06, M(0xffffff), -9, 1.5, 7.2, false);
+  [0xdb2777, 0x16a34a, 0xea580c, 0x7c3aed, 0x0e7490, 0xc98a00].forEach((c, i) => caixa(0.7, 0.5, 0.02, M(c), -10.2 + (i % 3) * 1.2, 1.85 - Math.floor(i / 3) * 0.65, 7.16, false));
+  const vaso = M(0xc2b8a3), folha = M(0x3f8f4f);
+  [[-12, -6], [11.8, -8], [-12, 7.6], [1, -8], [5.2, 7.6]].forEach(([x, z]) => {
+    caixa(0.6, 0.6, 0.6, vaso, x, 0.3, z);
+    const f = new T.Mesh(new T.SphereGeometry(0.62, 12, 10), folha); f.position.set(x, 1.15, z); f.castShadow = true; S.add(f);
+  });
+
+  // sala de aprovacao (vidro)
+  const vidro = M(0xcfe0ff, {transparent: true, opacity: 0.28, roughness: 0.1});
+  caixa(5.6, 2.4, 0.08, vidro, 8.6, 1.2, 2.3, false); caixa(0.08, 2.4, 6.3, vidro, 5.8, 1.2, 5.45, false);
+  caixa(2.6, 0.08, 1.4, M(0xffffff), 8.6, 0.78, 5.2); caixa(0.12, 0.74, 0.12, M(0x8a93a6), 8.6, 0.37, 5.2);
+
+  const geoF = new T.BoxGeometry(0.36, 0.05, 0.26), matF = M(0xfff4d6);
+  const mesas = {};
+
+  A.forEach(a => {
+    const g = new T.Group(); g.position.set(a.p[0], 0, a.p[1]); g.rotation.y = a.r || 0; S.add(g);
+    const add = (geo, m, x, y, z) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; g.add(o); return o; };
+    const madeira = M(0xd9c3a0), perna = M(0x5b6170);
+    if (a.mesa === "redonda") {
+      add(new T.CylinderGeometry(1.6, 1.6, 0.08, 32), madeira, 0, 0.78, 0);
+      add(new T.CylinderGeometry(0.12, 0.12, 0.76, 12), perna, 0, 0.38, 0);
+      const tela = add(new T.BoxGeometry(2.4, 1.3, 0.08), M(0x111827), 0, 2.5, -2.4);
+      add(new T.CylinderGeometry(0.05, 0.05, 1.9, 8), perna, 0, 0.95, -2.4);
+      mesas[a.id] = {g, tela: add(new T.PlaneGeometry(2.25, 1.15), M(0x12a150, {emissive: 0x12a150, emissiveIntensity: 0.6}), 0, 2.5, -2.355)};
+      for (let i = 0; i < 4; i++) { const an = i / 4 * Math.PI * 2 + 0.4; add(new T.BoxGeometry(0.5, 0.45, 0.5), M(0x9aa3b2), Math.cos(an) * 2.1, 0.23, Math.sin(an) * 2.1); }
+    } else if (!a.sala) {
+      add(new T.BoxGeometry(2.4, 0.08, 1.2), madeira, 0, 0.76, 0);
+      [[-1.1, -0.5], [1.1, -0.5], [-1.1, 0.5], [1.1, 0.5]].forEach(([x, z]) => add(new T.BoxGeometry(0.07, 0.74, 0.07), perna, x, 0.37, z));
+      add(new T.BoxGeometry(1.05, 0.62, 0.05), M(0x1f2433), 0, 1.22, -0.35);
+      add(new T.BoxGeometry(0.08, 0.3, 0.08), perna, 0, 0.94, -0.35);
+      mesas[a.id] = {g, tela: add(new T.PlaneGeometry(0.95, 0.52), M(0x8a93a6, {emissive: 0x8a93a6, emissiveIntensity: 0.6}), 0, 1.22, -0.32)};
+      add(new T.BoxGeometry(0.6, 0.08, 0.6), M(0x2b3245), 0, 0.5, 1.05);
+      add(new T.BoxGeometry(0.6, 0.6, 0.08), M(0x2b3245), 0, 0.82, 1.36);
+    } else mesas[a.id] = {g};
+    // pessoa
+    const pz = a.mesa === "redonda" ? 2.1 : a.sala ? 1.2 : 1.05, px = a.mesa === "redonda" ? -0.9 : 0;
+    const corpo = add(new T.CylinderGeometry(0.24, 0.3, 0.72, 16), M(a.c), px, 0.92, pz);
+    const cab = add(new T.SphereGeometry(0.21, 20, 16), M(0xe8c4a0), px, 1.5, pz);
+    mesas[a.id].corpo = corpo; mesas[a.id].cab = cab;
+    // pilha de fichas (fila)
+    const pilha = new T.Group(); pilha.position.set(a.sala ? 0 : 0.75, a.sala ? 0.82 : 0.8, a.sala ? 0 : 0.15); g.add(pilha); mesas[a.id].pilha = pilha;
+    // alvo de clique
+    const alvo = new T.Mesh(new T.BoxGeometry(a.sala ? 5 : 3, 2.2, a.sala ? 5 : 3), new T.MeshBasicMaterial({visible: false}));
+    alvo.position.y = 1.1; alvo.userData.id = a.id; g.add(alvo); mesas[a.id].alvo = alvo;
+    // etiqueta
+    const lab = document.createElement("div"); lab.className = "lab"; lab.dataset.id = a.id; lab.tabIndex = 0; lab.setAttribute("role", "button");
+    lab.addEventListener("click", () => escolher(a.id, true)); lab.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); escolher(a.id, true); } });
+    $("#labs").append(lab); mesas[a.id].lab = lab;
+  });
+
+  // fichas que andam pelo caminho
+  const fichas = []; for (let i = 0; i < 14; i++) { const f = new T.Mesh(geoF, M(0xfff4d6, {emissive: 0xffd27a, emissiveIntensity: 0.35})); f.castShadow = true; S.add(f); fichas.push({m: f, t: i / 14}); }
+
+  function aplicar(){
+    A.forEach(a => {
+      const m = mesas[a.id], s = sitDe(a.id), cor = SCOL[s.situacao] ?? 0x8a93a6, n = a.fila(D);
+      if (m.tela) { m.tela.material.color.setHex(cor); m.tela.material.emissive.setHex(cor); }
+      m.lab.innerHTML = `<span class="dot s-${esc(s.situacao)}"></span>${esc(a.nome)}${n != null ? ` <span class="n">${esc(n)}</span>` : ""}`;
+      while (m.pilha.children.length) m.pilha.remove(m.pilha.children[0]);
+      const k = Math.min(n || 0, a.sala ? 24 : 14);
+      for (let i = 0; i < k; i++) { const f = new T.Mesh(geoF, matF); const col = a.sala ? (i % 6) - 2.5 : 0; f.position.set(col * 0.42, (a.sala ? Math.floor(i / 6) : i) * 0.055 + 0.03, 0); f.rotation.y = (i * 0.37) % 0.3 - 0.15; f.castShadow = true; m.pilha.add(f); }
+      m.corpo.userData.ativo = s.situacao === "trabalhando";
+    });
+    painel();
+  }
+
+  const ray = new T.Raycaster(), ptr = new T.Vector2(); let baixo = null;
+  cv.addEventListener("pointerdown", e => baixo = [e.clientX, e.clientY]);
+  cv.addEventListener("pointerup", e => {
+    if (!baixo || Math.hypot(e.clientX - baixo[0], e.clientY - baixo[1]) > 6) return;
+    const r = cv.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    ray.setFromCamera(ptr, cam);
+    const hit = ray.intersectObjects(A.map(a => mesas[a.id].alvo))[0];
+    if (hit) escolher(hit.object.userData.id, true);
+  });
+
+  let destino = null;
+  const vistas = {d3: [new T.Vector3(15, 17, 19), new T.Vector3(0, 0, 0.5)], plan: [new T.Vector3(0, 30, 0.6), new T.Vector3(0, 0, 0.5)]};
+  function vista(v){ destino = {pos: vistas[v][0].clone(), alvo: vistas[v][1].clone()}; $("#v3d").setAttribute("aria-pressed", v === "d3"); $("#vplan").setAttribute("aria-pressed", v === "plan"); }
+  $("#v3d").addEventListener("click", () => vista("d3"));
+  $("#vplan").addEventListener("click", () => vista("plan"));
+  $("#vmov").addEventListener("click", () => { mov = !mov; $("#vmov").setAttribute("aria-pressed", mov); });
+  $("#vmov").setAttribute("aria-pressed", mov);
+
+  function tamanho(){ const w = st.clientWidth, h = st.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  const ro = new ResizeObserver(tamanho); ro.observe(st); tamanho();
+
+  const v = new T.Vector3(), relogio = new T.Clock();
+  function quadro(){
+    const dt = Math.min(relogio.getDelta(), 0.05), t = relogio.elapsedTime;
+    if (destino) { cam.position.lerp(destino.pos, 0.08); ctl.target.lerp(destino.alvo, 0.08); if (cam.position.distanceTo(destino.pos) < 0.05) destino = null; }
+    ctl.update();
+    if (mov) {
+      fichas.forEach(f => { f.t = (f.t + dt * 0.025) % 1; curva.getPointAt(f.t, v); f.m.position.set(v.x, 0.12 + Math.sin(t * 3 + f.t * 20) * 0.03, v.z); f.m.rotation.y = t + f.t * 9; f.m.visible = true; });
+      A.forEach((a, i) => { const m = mesas[a.id]; if (m.corpo.userData.ativo) { m.cab.position.y = 1.5 + Math.sin(t * 4 + i) * 0.03; m.cab.rotation.y = Math.sin(t * 1.3 + i) * 0.4; } });
+      leds.forEach((l, i) => l.material.emissiveIntensity = 0.4 + 0.6 * (Math.sin(t * 5 + i * 1.7) > 0 ? 1 : 0));
+    }
+    const r = st.getBoundingClientRect();
+    A.forEach(a => {
+      const m = mesas[a.id]; v.set(a.p[0], a.sala ? 2.9 : a.mesa ? 3.4 : 2.2, a.p[1]); v.project(cam);
+      const vis = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
+      m.lab.style.display = vis ? "flex" : "none";
+      if (vis) m.lab.style.transform = `translate(${((v.x + 1) / 2 * r.width).toFixed(1)}px,${((1 - v.y) / 2 * r.height).toFixed(1)}px) translate(-50%,-100%)`;
+    });
+    R.render(S, cam); requestAnimationFrame(quadro);
+  }
+  $("#load").remove();
+  aplicar(); quadro();
+  W = {aplicar, alvo(x, z){ destino = {pos: new T.Vector3(x + 7, 9, z + 9), alvo: new T.Vector3(x, 0.8, z)}; $("#v3d").setAttribute("aria-pressed", true); $("#vplan").setAttribute("aria-pressed", false); }};
+}
+cena();
+
+// ---------- dados ao vivo (conector do Supabase do visitante) ----------
+function ler(p){
+  let s = typeof p === "string" ? p : (typeof p?.result === "string" ? p.result : p?.content?.[0]?.text ?? JSON.stringify(p));
+  if (s.trim().startsWith("{")) { try { const o = JSON.parse(s); if (typeof o.result === "string") s = o.result; } catch (e) {} }
+  const m = s.match(/<untrusted-data-[^>]+>\s*([\s\S]*?)\s*<\/untrusted-data/);
+  const linhas = JSON.parse(m ? m[1] : s);
+  const x = linhas[0].x; return typeof x === "string" ? JSON.parse(x) : x;
+}
+(async () => {
+  try {
+    const mcp = await window.claude?.use?.("mcp");
+    if (!mcp) return;
+    mcp.watchTool("Supabase", "execute_sql", {project_id: PROJ, query: SQL}, ev => {
+      if (ev.type !== "data") return;
+      try {
+        const n = ler(ev.result.payload);
+        D = {funil: n.funil || {}, humano: n.humano || 0, enviadas: n.enviadas || 0, ultima: n.ultima, agentes: n.agentes?.length ? n.agentes : D.agentes};
+        textos(); W?.aplicar();
+        const quando = ev.result.cache?.storedAt ? new Date(ev.result.cache.storedAt) : new Date();
+        $("#fonte").textContent = `Dados ao vivo do Supabase, lidos às ${quando.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}. Atualiza a cada minuto. Nenhuma mensagem é enviada por esta página.`;
+      } catch (e) { $("#fonte").textContent = "Não consegui ler a resposta do banco; mostrando o retrato de 14/12/2026."; }
+    }, {refetchInterval: 60000});
+  } catch (e) {}
+})();
+}
+</script>
+</body>
+</html>
