@@ -7,6 +7,11 @@ Passos:
 1. Exporte SQL_ESTADO de pipeline/6_disparador.py (troque {lote}).
 2. `python3 pipeline/6_disparador.py <estado.json> --saida relatorios/06_plano_<lote>.md`.
 3. Informe as travas. Nunca tente contornar uma trava, nunca envie por outro meio (WhatsApp Web, app, e-mail).
+4. Respostas recebidas no numero de prospeccao: converta para [{"de","texto","recebida_em"}] e rode
+   `python3 pipeline/6_respostas.py <respostas.json> <saida.sql>`; aplique o SQL no Supabase.
+   "SAIR", "parar", "nao quero" etc. (config/maestro.json -> whatsapp.palavras_opt_out) = opt-out: lead descartado,
+   telefone, CNPJ e nome+cidade bloqueados para sempre, follow-ups cancelados. Qualquer outra resposta =
+   status 'respondeu' e passa para humano (sem follow-up automatico). Na duvida, trate como opt-out.
 Ligar o envio de verdade exige: numero exclusivo de prospeccao, modelo aprovado pela Meta, orcamento, whatsapp.habilitado=true e lote aprovado - todos decididos pelo humano.
 
 ## Regras que valem sempre (CLAUDE.md)

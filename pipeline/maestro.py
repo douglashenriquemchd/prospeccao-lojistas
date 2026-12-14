@@ -19,7 +19,7 @@ SQL = """select json_build_object(
      'aprovado_envio_em',l.aprovado_envio_em,'criado_em',l.criado_em,
      'status',(select coalesce(json_object_agg(status,n),'{}') from (select status,count(*) n from leads where lote_id=l.id group by status) s),
      'aguardando_humano',(select count(*) from leads where lote_id=l.id and status in ('bruto','validado')
-        and (proxima_acao ilike 'a verificar%' or proxima_acao ilike 'instagram nao encontrado%')))
+        and (proxima_acao ilike 'a verificar%' or proxima_acao ilike 'instagram%nao encontrado%' or proxima_acao ilike 'confirmar%')))
    order by l.criado_em),'[]') from lotes l),
  'mensagens', (select coalesce(json_object_agg(status,n),'{}') from (select status,count(*) n from mensagens group by status) s),
  'respostas_sem_atendimento', (select coalesce(json_agg(json_build_object('lead_id',lead_id,'respondida_em',respondida_em)),'[]')
@@ -60,7 +60,7 @@ def decidir(e, cfg):
         if dias <= 15:
             freios.append(f"token da Meta expira em {dias} dias ({expira}): gerar token permanente")
     meta = meta_api.situacao()
-    if meta.get("bloqueado_ate"):
+    if meta.get("bloqueado_ate") and meta["bloqueado_ate"] > datetime.now(timezone.utc).isoformat():
         freios.append(f"Instagram (Meta API) em espera ate {meta['bloqueado_ate']} ({meta.get('motivo_bloqueio')})")
 
     # fila por lote

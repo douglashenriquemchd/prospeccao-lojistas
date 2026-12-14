@@ -6,13 +6,11 @@
   a chave publica nao le nada; acesso so pelo painel ou por agentes com chave de servico.
 - Historico de status automatico (gatilho). Para registrar a etapa: `set local pipeline.etapa = '<etapa>'`.
 - Visao `funil_por_lote` com as metricas do funil.
-- O SQLite local (`db/leads.db`) foi a primeira versao e serve so para testes offline.
 
 Regras do projeto: ver `CLAUDE.md`. Somente biblioteca padrao do Python 3.
 
 | Etapa | Script | Situacao |
 |---|---|---|
-| 1 Coleta | `pipeline/1_coleta.py <csv>` | pronta (offline) |
 | 2 CNPJ | `pipeline/2_cnpj.py` | esqueleto |
 | 3 Redes | `pipeline/3_redes.py` | esqueleto |
 | 4 WhatsApp | `pipeline/4_whatsapp.py` | esqueleto |
@@ -39,6 +37,7 @@ Pedidos de remocao (LGPD): inserir na tabela `opt_out`; bloqueiam importacao e e
 | 4 | cacador-whatsapp | pipeline/4_whatsapp.py | nao |
 | 5 | redator | pipeline/5_redator.py | nao |
 | 6 | disparador | pipeline/6_disparador.py | nao (so simula; sem codigo de envio) |
+| 6 | disparador (respostas) | pipeline/6_respostas.py | nao (gera SQL: opt-out e passagem para humano) |
 | 7 | maestro | pipeline/maestro.py | nao |
 | 8 | analista-concorrentes | pipeline/concorrentes_receita.py + concorrentes_instagram.py | Receita + Instagram |
 
