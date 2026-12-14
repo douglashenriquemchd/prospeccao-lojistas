@@ -1,0 +1,29 @@
+{
+  "_nota": "Modelos de mensagem. No WhatsApp oficial, a primeira mensagem para quem nao falou com a marca precisa ser um modelo aprovado pela Meta: este texto e o rascunho do modelo. Variaveis: {loja}, {cidade}. Nunca citar concorrente. Sempre com opcao de sair.",
+  "modelos": {
+    "abertura-v1": {
+      "sequencia": 0,
+      "texto": "Olá, {loja}! Tudo bem? Aqui é da Anna Kock Sleepwear, fábrica de pijamas de Santa Catarina. Atendemos lojistas no atacado e vimos que a loja de vocês em {cidade} trabalha com moda íntima e conforto. Posso enviar nosso catálogo de atacado com preços e condições para lojistas?\n\nSe preferir não receber nossas mensagens, é só responder SAIR."
+    },
+    "followup-1": {
+      "sequencia": 1,
+      "texto": "Olá, {loja}! Passando para saber se posso enviar o catálogo de atacado da Anna Kock Sleepwear. Se preferir não receber, responda SAIR."
+    },
+    "followup-2": {
+      "sequencia": 2,
+      "texto": "Olá, {loja}! Temos coleção nova de pijamas para lojistas. Quer receber o catálogo? Para não receber mais mensagens, responda SAIR."
+    },
+    "followup-3": {
+      "sequencia": 3,
+      "texto": "Olá, {loja}! Esta é nossa última mensagem. Se um dia quiser conhecer os pijamas da Anna Kock Sleepwear para a loja, é só chamar aqui. Obrigado!"
+    }
+  },
+  "por_regiao": {
+    "_nota": "Opcional: modelo diferente por onda (clima, frete). Ex.: {\"nordeste-norte\": \"abertura-verao-v1\"}"
+  },
+  "palavras_proibidas": [
+    "vimos que vocês vendem",
+    "concorrente",
+    "mais barato que"
+  ]
+}

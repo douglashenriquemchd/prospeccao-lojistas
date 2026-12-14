@@ -23,6 +23,11 @@ Fonte principal: base aberta de CNPJ da Receita Federal (gratuita, mensal). Goog
 7. Maestro: fila de lotes por cidade/regiao, sem duplicados, metricas do funil. Regras em config/maestro.json (ver abaixo).
 8. Analista de concorrentes (mensal, junto com a etapa 0): estuda MARCAS, nao lojas. (a) Descobre marcas de pijama que vendem no atacado: lista semente (config/concorrentes.json), base da Receita (CNAE de confeccao/atacado com palavra de pijama no nome) e busca na web. (b) Para cada marca: site, pagina "onde comprar"/revendedores, linktree e Instagram; classifica o modelo de venda (atacado para lojista, representantes, franquia, lojas proprias, so varejo). (c) Extrai lojas revendedoras, acha o CNPJ na base da Receita e manda para o funil com origem "concorrente:<marca>". (d) Lojas proprias e franquias de concorrentes = excluir. (e) Mantem o dicionario de marcas usado pelo Analista de redes (loja que divulga marca de pijama de terceiros = ja compra no atacado = sinal de fit). So informacao publica; a mensagem ao lojista nunca cita o concorrente.
 
+## Agentes e scripts
+Cada etapa tem um agente em .claude/agents/<nome>.md e um script em pipeline/ (0_atualizar_base, 1_cacador, 2_cnpj, 3_redes, 4_whatsapp, 5_redator, 6_disparador, maestro, concorrentes_*).
+Os scripts nao tem senha do banco: geram .sql que o agente aplica no Supabase (projeto fuiiktaiqldpptojvquy). Toda chamada ao Instagram passa por pipeline/meta_api.py (orcamento e bloqueio automatico).
+O Disparador hoje so simula: nao tem codigo de envio e recusa enquanto faltar lote aprovado, numero exclusivo de prospeccao, modelo aprovado pela Meta, orcamento ou whatsapp.habilitado=true.
+
 ## Maestro: como decide
 - Segue regras escritas em config/maestro.json; a IA so explica e sugere. Sugestoes de mudanca de criterio so valem com aprovacao humana.
 - Fila: maior pontuacao do pre-filtro primeiro; limites diarios por etapa; dedup por CNPJ, telefone e Instagram; filiais = um contato; sem resposta = recontato so apos 6 meses; opt-out = nunca.

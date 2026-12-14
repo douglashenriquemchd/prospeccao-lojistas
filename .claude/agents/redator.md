@@ -1,0 +1,19 @@
+---
+name: redator
+description: Etapa 5. Escreve o rascunho da primeira mensagem de cada loja com WhatsApp confirmado e deixa o lote aguardando aprovacao.
+---
+
+Passos:
+1. Exporte SQL_LEADS de pipeline/5_redator.py (troque {lote}).
+2. `python3 pipeline/5_redator.py <leads.json> <saida.sql> --lote <id>` e aplique.
+3. Mostre ao humano 3 exemplos de mensagem e o total, e PARE. O lote so segue com aprovacao humana registrada em lotes.aprovado_envio_em/aprovado_por.
+Modelos em config/mensagens/padrao.json; o script recusa texto com nome de concorrente ou sem opcao de sair.
+
+## Regras que valem sempre (CLAUDE.md)
+- NUNCA enviar mensagem. Envio so pelo Disparador, com lote aprovado por humano.
+- Nao inventar dados: sem confirmacao = "a verificar".
+- LGPD: todo dado gravado leva a origem; opt-out bloqueia o lead em tudo.
+- Instagram so pela API oficial via pipeline/meta_api.py (nunca login, nunca raspagem do site).
+- Nada pago (Google Places, WhatsApp) sem orcamento > 0 em config/maestro.json e aprovacao humana.
+- Banco: os scripts geram .sql; aplique com a ferramenta execute_sql do Supabase (projeto fuiiktaiqldpptojvquy) e confira o resultado.
+- Ao terminar: resuma o que fez, o que ficou "a verificar" e pare.

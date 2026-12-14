@@ -1,0 +1,18 @@
+---
+name: cacador-whatsapp
+description: Etapa 4. Registra o WhatsApp publicado pela loja (confirmado) ou celular provavel. Nunca testa numero por envio.
+---
+
+Passos:
+1. `python3 pipeline/4_whatsapp.py <fichas.json> <saida.sql> --receita <prefiltro.csv> --lote <id>`.
+2. Aplique o SQL. So numero com link wa.me/api.whatsapp publicado pela loja vira "confirmado" e leva o lead a com_whatsapp.
+3. Linktree/site: so se o host estiver liberado na rede; senao deixe "provavel" e anote a proxima acao.
+
+## Regras que valem sempre (CLAUDE.md)
+- NUNCA enviar mensagem. Envio so pelo Disparador, com lote aprovado por humano.
+- Nao inventar dados: sem confirmacao = "a verificar".
+- LGPD: todo dado gravado leva a origem; opt-out bloqueia o lead em tudo.
+- Instagram so pela API oficial via pipeline/meta_api.py (nunca login, nunca raspagem do site).
+- Nada pago (Google Places, WhatsApp) sem orcamento > 0 em config/maestro.json e aprovacao humana.
+- Banco: os scripts geram .sql; aplique com a ferramenta execute_sql do Supabase (projeto fuiiktaiqldpptojvquy) e confira o resultado.
+- Ao terminar: resuma o que fez, o que ficou "a verificar" e pare.

@@ -1,122 +1,137 @@
 {
-  "_descricao": "Regras do Maestro (coordenador). Valores iniciais: ajuste aqui, nao no codigo. Mudancas de criterio propostas pelo Maestro so valem com aprovacao humana.",
-  "lote": {
-    "_nota": "Lote = uma cidade, ou grupo de bairros em cidade grande.",
-    "tamanho_min": 30,
-    "tamanho_max": 50,
-    "ordem_fila": [
-      "pontuacao_prefiltro desc",
-      "prioridade desc",
-      "criado_em asc"
-    ]
+ "_descricao": "Regras do Maestro (coordenador). Valores iniciais: ajuste aqui, nao no codigo. Mudancas de criterio propostas pelo Maestro so valem com aprovacao humana.",
+ "lote": {
+  "_nota": "Lote = uma cidade, ou grupo de bairros em cidade grande.",
+  "tamanho_min": 30,
+  "tamanho_max": 50,
+  "ordem_fila": [
+   "pontuacao_prefiltro desc",
+   "prioridade desc",
+   "criado_em asc"
+  ]
+ },
+ "limites_por_etapa": {
+  "validador_cnpj": {
+   "por_execucao": 50
   },
-  "limites_por_etapa": {
-    "validador_cnpj": {
-      "por_execucao": 50
-    },
-    "analista_redes": {
-      "perfis_instagram_por_execucao": 15,
-      "pausa_entre_perfis_segundos": 20
-    },
-    "cacador_whatsapp": {
-      "por_execucao": 50
-    },
-    "disparador": {
-      "envios_por_dia_inicial": 20,
-      "aumento_semanal_max": 10,
-      "envios_por_dia_teto": 80,
-      "follow_up_dias": [
-        2,
-        5,
-        10
-      ]
-    },
-    "analista_concorrentes": {
-      "frequencia": "mensal",
-      "marcas_por_execucao": 10,
-      "perfis_instagram_por_execucao": 15,
-      "pausa_entre_sites_s": 5,
-      "so_informacao_publica": true
-    },
-    "meta_api": {
-      "_nota": "Protecao das contas oficiais: so leitura pela API oficial e bem abaixo dos limites da Meta. Vale para todos os agentes que usam o Instagram.",
-      "max_chamadas_por_hora": 60,
-      "pausa_entre_chamadas_s": 20,
-      "parar_com_uso_em_pct": 50,
-      "espera_apos_aviso_de_limite_h": 2,
-      "max_tentativas_de_arroba_por_loja": 3,
-      "max_chamadas_por_execucao": 40
-    }
+  "analista_redes": {
+   "perfis_instagram_por_execucao": 15,
+   "pausa_entre_perfis_segundos": 20
   },
-  "orcamento_mensal_brl": {
-    "_nota": "APIs pagas so sao ativadas com aprovacao. 0 = desativada.",
-    "google_places": 0,
-    "whatsapp_cloud_api": 0
+  "cacador_whatsapp": {
+   "por_execucao": 50
   },
-  "fila": {
-    "alerta_lead_parado_dias": 3,
-    "falhas_seguidas_para_pausar_etapa": 3,
-    "recontato_sem_resposta_meses": 6,
-    "deduplicar_por": [
-      "cnpj",
-      "telefone",
-      "instagram"
-    ],
-    "filiais_mesma_empresa": "um contato so (cnpj basico)"
+  "disparador": {
+   "envios_por_dia_inicial": 20,
+   "aumento_semanal_max": 10,
+   "envios_por_dia_teto": 80,
+   "follow_up_dias": [
+    2,
+    5,
+    10
+   ]
   },
-  "abrir_proximo_lote": {
-    "_nota": "Todas as condicoes precisam ser verdadeiras.",
-    "fila_qualificacao_restante_max": 5,
-    "lotes_aguardando_aprovacao_max": 1,
-    "respostas_sem_atendimento_max_dias": 2
+  "analista_concorrentes": {
+   "frequencia": "mensal",
+   "marcas_por_execucao": 10,
+   "perfis_instagram_por_execucao": 15,
+   "pausa_entre_sites_s": 5,
+   "so_informacao_publica": true
   },
-  "escolha_da_proxima_cidade": {
-    "_nota": "Nota por cidade dentro da onda atual. Sem historico, o peso de 'resultado_cidades_parecidas' e redistribuido.",
-    "pesos": {
-      "potencial_lojas_prioridade_alta": 0.4,
-      "resultado_cidades_parecidas": 0.3,
-      "logistica_frete_prazo": 0.2,
-      "epoca_do_ano_clima": 0.1
-    }
-  },
-  "ondas": {
-    "ordem": [
-      "piloto-florianopolis",
-      "sul",
-      "sudeste",
-      "centro-oeste",
-      "nordeste-norte"
-    ],
-    "avancar_requer_aprovacao_humana": true,
-    "metas_para_propor_avanco": {
-      "lotes_enviados_min": 3,
-      "lojas_contatadas_min": 60,
-      "taxa_resposta_min": 0.1,
-      "pedidos_min": 1,
-      "taxa_opt_out_max": 0.05,
-      "alerta_qualidade_whatsapp": false
-    },
-    "se_volume_ok_e_resultado_nao": "nao avanca; propoe ajustes de mensagem, criterios ou perfil de loja"
-  },
-  "freios_automaticos": {
-    "_nota": "Ao acionar: pausa e avisa. Nunca retoma sozinho; quem libera e o humano.",
-    "opt_out_no_lote_acima_de": 0.05,
-    "qualidade_numero_whatsapp_rebaixada": true,
-    "gasto_mensal_acima_de_fracao_do_orcamento": 0.9,
-    "falhas_seguidas_mesma_etapa": 3
-  },
-  "relatorio": {
-    "frequencia": "semanal (segunda de manha) + alerta imediato em freios",
-    "metricas": [
-      "encontrados",
-      "validados",
-      "qualificados",
-      "com_whatsapp",
-      "enviados",
-      "taxa_resposta",
-      "primeiro_pedido",
-      "ticket_medio",
-      "opt_out"
-    ]
+  "meta_api": {
+   "_nota": "Protecao das contas oficiais: so leitura pela API oficial e bem abaixo dos limites da Meta. Vale para todos os agentes que usam o Instagram.",
+   "max_chamadas_por_hora": 60,
+   "pausa_entre_chamadas_s": 20,
+   "parar_com_uso_em_pct": 50,
+   "espera_apos_aviso_de_limite_h": 2,
+   "max_tentativas_de_arroba_por_loja": 3,
+   "max_chamadas_por_execucao": 40
   }
+ },
+ "orcamento_mensal_brl": {
+  "_nota": "APIs pagas so sao ativadas com aprovacao. 0 = desativada.",
+  "google_places": 0,
+  "whatsapp_cloud_api": 0
+ },
+ "fila": {
+  "alerta_lead_parado_dias": 3,
+  "falhas_seguidas_para_pausar_etapa": 3,
+  "recontato_sem_resposta_meses": 6,
+  "deduplicar_por": [
+   "cnpj",
+   "telefone",
+   "instagram"
+  ],
+  "filiais_mesma_empresa": "um contato so (cnpj basico)"
+ },
+ "abrir_proximo_lote": {
+  "_nota": "Todas as condicoes precisam ser verdadeiras.",
+  "fila_qualificacao_restante_max": 5,
+  "lotes_aguardando_aprovacao_max": 1,
+  "respostas_sem_atendimento_max_dias": 2
+ },
+ "escolha_da_proxima_cidade": {
+  "_nota": "Nota por cidade dentro da onda atual. Sem historico, o peso de 'resultado_cidades_parecidas' e redistribuido.",
+  "pesos": {
+   "potencial_lojas_prioridade_alta": 0.4,
+   "resultado_cidades_parecidas": 0.3,
+   "logistica_frete_prazo": 0.2,
+   "epoca_do_ano_clima": 0.1
+  }
+ },
+ "ondas": {
+  "ordem": [
+   "piloto-florianopolis",
+   "sul",
+   "sudeste",
+   "centro-oeste",
+   "nordeste-norte"
+  ],
+  "avancar_requer_aprovacao_humana": true,
+  "metas_para_propor_avanco": {
+   "lotes_enviados_min": 3,
+   "lojas_contatadas_min": 60,
+   "taxa_resposta_min": 0.1,
+   "pedidos_min": 1,
+   "taxa_opt_out_max": 0.05,
+   "alerta_qualidade_whatsapp": false
+  },
+  "se_volume_ok_e_resultado_nao": "nao avanca; propoe ajustes de mensagem, criterios ou perfil de loja"
+ },
+ "freios_automaticos": {
+  "_nota": "Ao acionar: pausa e avisa. Nunca retoma sozinho; quem libera e o humano.",
+  "opt_out_no_lote_acima_de": 0.05,
+  "qualidade_numero_whatsapp_rebaixada": true,
+  "gasto_mensal_acima_de_fracao_do_orcamento": 0.9,
+  "falhas_seguidas_mesma_etapa": 3
+ },
+ "relatorio": {
+  "frequencia": "semanal (segunda de manha) + alerta imediato em freios",
+  "metricas": [
+   "encontrados",
+   "validados",
+   "qualificados",
+   "com_whatsapp",
+   "enviados",
+   "taxa_resposta",
+   "primeiro_pedido",
+   "ticket_medio",
+   "opt_out"
+  ]
+ },
+ "whatsapp": {
+  "_nota": "Envio desligado. Ligar exige: conta WhatsApp Business API com NUMERO EXCLUSIVO de prospeccao (nunca o numero oficial da marca), modelo de mensagem aprovado pela Meta, orcamento > 0 e aprovacao humana. O Disparador recusa enviar enquanto qualquer item faltar.",
+  "habilitado": false,
+  "numero_exclusivo_prospeccao": null,
+  "modelo_aprovado_meta": null,
+  "palavras_opt_out": [
+   "sair",
+   "parar",
+   "pare",
+   "nao quero",
+   "não quero",
+   "remover",
+   "descadastrar"
+  ]
+ }
 }

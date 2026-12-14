@@ -27,3 +27,20 @@ Mapeamento de status da coleta:
 
 Lotes: `piloto-florianopolis`; demais cidades de SC em `sc-outras-cidades`.
 Pedidos de remocao (LGPD): inserir na tabela `opt_out`; bloqueiam importacao e etapas.
+
+## Agentes (um por etapa)
+
+| Etapa | Agente (.claude/agents) | Script | Usa internet |
+|---|---|---|---|
+| 0 | atualizador-base | pipeline/0_atualizar_base.py | Receita (dados abertos) |
+| 1 | cacador | pipeline/1_cacador.py | nao |
+| 2 | validador-cnpj | pipeline/2_cnpj.py | BrasilAPI |
+| 3 | analista-redes | pipeline/redes_coletar.py + 3_redes.py | API oficial do Instagram (via meta_api.py) |
+| 4 | cacador-whatsapp | pipeline/4_whatsapp.py | nao |
+| 5 | redator | pipeline/5_redator.py | nao |
+| 6 | disparador | pipeline/6_disparador.py | nao (so simula; sem codigo de envio) |
+| 7 | maestro | pipeline/maestro.py | nao |
+| 8 | analista-concorrentes | pipeline/concorrentes_receita.py + concorrentes_instagram.py | Receita + Instagram |
+
+Fluxo de dados: script gera `.sql` -> agente aplica no Supabase -> `execucoes` registra o resumo.
+Modelos de mensagem: `config/mensagens/padrao.json`. Base da Receita: `config/receita.json`.
