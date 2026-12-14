@@ -45,7 +45,15 @@ def main():
 
     linhas = [r for r in csv.DictReader(open(o.prefiltro, encoding="utf-8"))
               if r["faixa"] in o.faixas.split(",") and not r["motivo_exclusao"] and r["nome_fantasia"].strip()]
-    linhas.sort(key=lambda r: (-int(r["pontos"]), r["abertura"]))
+    pri = json.loads((RAIZ / "config/icp.json").read_text(encoding="utf-8")).get("prioridade_na_fila", {})
+    termos, nao = set(pri.get("termos", [])), set(pri.get("nao_priorizar", []))
+    fortes = set(pri.get("termos_fortes", []))
+    def prioridade(r):  # 0 = termo forte, 1 = outro termo do ICP, 2 = generica
+        w = set(normalizar_texto(r["nome_fantasia"]).split())
+        if w & nao: return 2
+        return 0 if w & fortes else 1 if w & termos else 2
+    # mesma faixa: nome com palavra do ICP primeiro (config/icp.json -> prioridade_na_fila), depois maior pontuacao
+    linhas.sort(key=lambda r: (r["faixa"], prioridade(r), -int(r["pontos"]), r["abertura"]))
 
     escolhidos, pulos = [], {"ja_no_banco": 0, "filial": 0, "telefone": 0, "nome": 0, "opt_out": 0}
     for r in linhas:
@@ -75,9 +83,9 @@ def main():
               "on conflict do nothing")
         tel, tipo = normalizar_telefone(r["telefone"])
         if tel:
-            s.canal("telefone", tel, "receita:cadastro CNPJ", False, cnpj=r["cnpj"], detalhe=tipo, original=r["telefone"])
+            s.canal("telefone", tel, "receita:cadastro CNPJ", "a verificar", cnpj=r["cnpj"], detalhe=tipo, original=r["telefone"])
         if r["email"].strip():
-            s.canal("email", r["email"].strip().lower(), "receita:cadastro CNPJ", False, cnpj=r["cnpj"])
+            s.canal("email", r["email"].strip().lower(), "receita:cadastro CNPJ", "a verificar", cnpj=r["cnpj"])
         entrada.append({"cnpj": r["cnpj"], "nome": nome, "cidade": o.cidade, "bairro": r["bairro"].title(),
                         "handles": redes_coletar.variacoes(nome, o.cidade)})
     resumo = {"lote": o.lote, "escolhidos": len(escolhidos), "candidatos": len(linhas), "pulados": pulos,
