@@ -6,14 +6,20 @@
       "instagram": "corcomamor",
       "site": null,
       "modelo_venda": "a verificar",
-      "origem": "indicacao do time"
+      "origem": "indicacao do time",
+      "termos_nome": [
+        "cor com amor"
+      ]
     },
     {
       "nome": "Lua Lua",
       "instagram": "lualuaoficial",
       "site": "lualua.com.br",
       "modelo_venda": "multimarcas + lojas proprias (BC, Sao Jose, Curitiba)",
-      "origem": "indicacao do time; LinkedIn da empresa"
+      "origem": "indicacao do time; LinkedIn da empresa",
+      "termos_nome": [
+        "lua lua"
+      ]
     },
     {
       "nome": "Mensageiro dos Sonhos",
@@ -21,21 +27,57 @@
       "instagram_atacado": "mds.atacado",
       "site": null,
       "modelo_venda": "atacado direto de fabrica (Brusque-SC) + lojas proprias",
-      "origem": "indicacao do time; bio do Instagram"
+      "origem": "indicacao do time; bio do Instagram",
+      "termos_nome": [
+        "mensageiro dos sonhos"
+      ]
     },
     {
       "nome": "Sensare",
       "instagram": "sensarehomewear",
       "site": null,
       "modelo_venda": "representantes",
-      "origem": "indicacao do time; bio do Instagram"
+      "origem": "indicacao do time; bio do Instagram",
+      "termos_nome": [
+        "sensare"
+      ]
     },
     {
       "nome": "Danka Pijamas",
       "instagram": null,
       "site": null,
       "modelo_venda": "a verificar",
-      "origem": "indicacao do time; Instagram nao encontrado"
+      "origem": "indicacao do time; Instagram nao encontrado",
+      "termos_nome": [
+        "danka"
+      ]
+    },
+    {
+      "nome": "Divina Noite",
+      "instagram": null,
+      "site": null,
+      "modelo_venda": "rede de lojas da propria marca (CNAE de confeccao)",
+      "origem": "CSV do time + base da Receita",
+      "termos_nome": [
+        "divina noite"
+      ]
     }
-  ]
+  ],
+  "marcas_proprias": [
+    {
+      "nome": "annakock sleepwear",
+      "termos_nome": [
+        "anna kock",
+        "annakock"
+      ]
+    },
+    {
+      "nome": "Aurora Joaquina",
+      "termos_nome": [
+        "aurora joaquina"
+      ],
+      "obs": "marca do grupo, informada pelo time em 2026-12-14"
+    }
+  ],
+  "_regra_cacador": "Loja cujo nome fantasia contem um termos_nome de 'marcas' = loja propria/franquia de concorrente (excluir). De 'marcas_proprias' = nossa marca (excluir)."
 }

@@ -59,6 +59,9 @@ def main(pasta, municipio, saida):
     genericos = set(sinais["email_dominio_proprio"]["dominios_genericos"])
     hoje = date.today()
     contadores = dominios_de_contador(pasta, municipio, genericos)
+    conc = json.loads((RAIZ / "config/concorrentes.json").read_text(encoding="utf-8"))
+    marcas_excl = [(norm(t), "loja de marca concorrente: " + m["nome"]) for m in conc["marcas"] for t in m.get("termos_nome", [])]
+    marcas_excl += [(norm(t), "nossa marca: " + m["nome"]) for m in conc["marcas_proprias"] for t in m["termos_nome"]]
 
     linhas, excluidos = [], {}
     for f in sorted(glob.glob(f"{pasta}/est*.csv")):
@@ -75,6 +78,8 @@ def main(pasta, municipio, saida):
                 if r[11].startswith(excl) or any(c.startswith(excl) for c in cnaes[1:]):
                     motivo_excl = "CNAE de atacado/confeccao (concorrente)"
                 nome_n = norm(r[4])
+                if not motivo_excl:
+                    motivo_excl = next((mot for t, mot in marcas_excl if tem_termo(nome_n, t)), None)
                 pts, sinais_txt = 0, []
                 varejo = r[11].startswith("47")   # palavra-chave so vale para comercio varejista
 

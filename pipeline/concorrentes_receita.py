@@ -19,6 +19,8 @@ def norm(t):
     t = unicodedata.normalize("NFKD", t or "").encode("ascii", "ignore").decode().lower()
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", t)).strip()
 
+CONC = json.load(open(os.path.join(RAIZ, "config", "concorrentes.json"), encoding="utf-8"))
+PROPRIAS = [re.compile(r"\b" + re.escape(norm(t)) + r"\b") for m in CONC["marcas_proprias"] for t in m["termos_nome"]]
 TERMOS = []
 for nivel in ("forte", "medio"):
     for t in ICP["palavras_chave_nome"][nivel]["termos"]:
@@ -39,6 +41,8 @@ def main(pasta, saida, tabela_mun=None):
                 if not conc:
                     continue
                 nome = norm(c[4])
+                if any(r.search(nome) for r in PROPRIAS):
+                    continue
                 achou = [(n, r.pattern) for n, r in TERMOS if r.search(nome)]
                 if not achou:
                     continue
