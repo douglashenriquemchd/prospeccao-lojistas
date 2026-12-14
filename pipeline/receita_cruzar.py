@@ -22,12 +22,32 @@ MUNICIPIOS = {"florianopolis": "8105", "sao jose": "8327", "itajai": "8161", "il
               "palhoca": "8233", "biguacu": "8045"}
 SITUACAO = {"01": "NULA", "02": "ATIVA", "03": "SUSPENSA", "04": "INAPTA", "08": "BAIXADA"}
 PALAVRAS_VAZIAS = {"ltda", "me", "epp", "eireli", "e", "de", "da", "do", "moda", "loja", "comercio"}
+# Palavras comuns do setor/regiao: sozinhas nao identificam uma loja
+GENERICAS = {"pijama", "pijamas", "lingerie", "lingeries", "intima", "intimas", "intimates", "praia",
+             "beach", "wear", "beachwear", "outlet", "multimarcas", "multimarca", "store", "fashion",
+             "boutique", "florianopolis", "floripa", "biquinis", "biquini", "atacado", "atacadao",
+             "confeccoes", "roupas", "vestuario", "cia", "sleepwear", "noite"}
 KW = re.compile(r"PIJAM|LINGER|INTIM|SLEEP|NOITE", re.I)
 
 
 def norm(s):
     s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
     return " ".join(w for w in re.sub(r"[^a-z0-9]+", " ", s).split() if w not in PALAVRAS_VAZIAS)
+
+
+def similaridade(a, b):
+    """0..1. Conta palavras inteiras em comum; nomes curtos ('ea', 'll') nao casam por substring."""
+    if not a or not b:
+        return 0.0
+    seq = difflib.SequenceMatcher(None, a, b).ratio()
+    if seq >= 0.92:                            # nome praticamente igual (ex.: 'pijamas pijamas')
+        return round(seq, 2)
+    ta = {t for t in a.split() if len(t) >= 3 and t not in GENERICAS}
+    tb = {t for t in b.split() if len(t) >= 3 and t not in GENERICAS}
+    if not ta or not tb or not (ta & tb):
+        return 0.0
+    cobertura = len(ta & tb) / min(len(ta), len(tb))   # palavras distintivas em comum
+    return round(max(seq, 0.9 * cobertura), 2)
 
 
 def fone(ddd, num):
@@ -73,9 +93,7 @@ def main(pasta, db, saida):
             score, motivo = 0.0, []
             if t_lead and t_lead in {ultimos8(e["tel1"]), ultimos8(e["tel2"])}:
                 score += 0.6; motivo.append("telefone igual")
-            sim = difflib.SequenceMatcher(None, n_lead, e["_n"]).ratio() if e["_n"] else 0
-            if n_lead and e["_n"] and (n_lead in e["_n"] or e["_n"] in n_lead):
-                sim = max(sim, 0.9)
+            sim = similaridade(n_lead, e["_n"])
             if sim >= 0.6:
                 score += 0.4 * sim; motivo.append(f"nome {sim:.2f}")
             if ld["bairro"] and norm(ld["bairro"]) == norm(e["bairro"]):
