@@ -32,7 +32,7 @@ def main(pasta, saida, tabela_mun=None):
             MUNIC.update({r[0]: r[1].title() for r in csv.reader(fh, delimiter=";") if len(r) > 1})
     linhas = []
     for f in sorted(glob.glob(os.path.join(pasta, "est*.csv"))):
-        with open(f, encoding="latin-1", newline="") as fh:
+        with open(f, encoding="utf-8", newline="") as fh:
             for c in csv.reader(fh, delimiter=";"):
                 if len(c) < 28 or c[5] != "02":
                     continue
