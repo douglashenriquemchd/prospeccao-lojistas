@@ -17,3 +17,9 @@ Limites: tamanho de lote em config/maestro.json (30 a 50). Faixas A e B, so com 
 - Nada pago (Google Places, WhatsApp) sem orcamento > 0 em config/maestro.json e aprovacao humana.
 - Banco: os scripts geram .sql; aplique com a ferramenta execute_sql do Supabase (projeto fuiiktaiqldpptojvquy) e confira o resultado.
 - Ao terminar: resuma o que fez, o que ficou "a verificar" e pare.
+
+## Ao terminar cada execucao
+Atualize o painel (tabela estado_agentes), com o situacao certo:
+insert into estado_agentes(agente,situacao,detalhe,atualizado_em) values ('cacador','<trabalhando|aguardando|pausado|bloqueado|ocioso>','<resumo curto: quantas lojas, o que falta>',now())
+on conflict (agente) do update set situacao=excluded.situacao, detalhe=excluded.detalhe, atualizado_em=now();
+Use 'pausado' quando um freio parou a etapa (ex.: bloqueio da Meta), 'bloqueado' quando falta algo do humano e 'aguardando' quando nao ha fila.
