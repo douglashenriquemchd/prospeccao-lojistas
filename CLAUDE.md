@@ -12,13 +12,23 @@ Industria de pijamas (marca annakocksleepwear), Santa Catarina. Vendemos EXCLUSI
 - Atacadistas e fabricantes (sao concorrentes).
 
 ## Pipeline (um agente por etapa)
-1. Cacador: busca lojas por cidade/UF (Google Places, diretorios). Saida: lista bruta.
-2. Validador de CNPJ: situacao ativa + CNAE compativel (comercio varejista de roupas, lingerie, moda praia). Fonte: BrasilAPI / base aberta da Receita.
-3. Analista de redes: Instagram e site. Vende pijama? Multimarca? Marca propria? Nota de fit 0-10.
-4. Cacador de WhatsApp: celular com WhatsApp (telefone do CNPJ, link no Instagram, botao do site).
+Fonte principal: base aberta de CNPJ da Receita Federal (gratuita, mensal). Google Maps/Places e busca na web sao apoio.
+0. Atualizador da base (mensal): baixa a base de CNPJ da Receita, filtra as UFs das ondas ativas e grava no banco. CNPJ que foi baixado -> lead descartado.
+1. Cacador: parte da base da Receita (CNPJs ativos com CNAE de varejo de vestuario 4781-4/00) e aplica o pre-filtro sem internet (config/icp.json): exclui CNAE secundario de atacado/confeccao; pontua palavras ligadas a pijama no nome, endereco comercial, e-mail com dominio proprio. Complemento: busca no Maps/web ("loja de pijamas" + cidade) para lojas com outro CNAE. Saida: lista bruta priorizada, sem duplicados.
+2. Validador de CNPJ: situacao ativa + CNAE compativel (comercio varejista de roupas, lingerie, moda praia). Fonte: base da Receita + BrasilAPI.
+3. Analista de redes: acha site e Instagram (nome, cidade, dominio do e-mail, telefone) e analisa bio e posts pela API oficial. Vende pijama? Multimarca? Marca propria? Nota de fit 0-10. Na mesma busca, registra WhatsApp publicado.
+4. Cacador de WhatsApp: celular com WhatsApp (telefone do CNPJ, link no Instagram, botao do site). "Confirmado" so com numero publicado pela loja; senao "provavel".
 5. Redator: mensagem personalizada (loja, cidade) + catalogo.
 6. Disparador/SDR: envia, registra resposta, follow-up em 2, 5 e 10 dias. Passa para humano quando houver interesse.
-7. Maestro: fila de lotes por cidade/regiao, sem duplicados, metricas do funil.
+7. Maestro: fila de lotes por cidade/regiao, sem duplicados, metricas do funil. Regras em config/maestro.json (ver abaixo).
+
+## Maestro: como decide
+- Segue regras escritas em config/maestro.json; a IA so explica e sugere. Sugestoes de mudanca de criterio so valem com aprovacao humana.
+- Fila: maior pontuacao do pre-filtro primeiro; limites diarios por etapa; dedup por CNPJ, telefone e Instagram; filiais = um contato; sem resposta = recontato so apos 6 meses; opt-out = nunca.
+- Abre novo lote so se: lote atual quase todo processado, no maximo 1 lote aguardando aprovacao, e nenhuma resposta sem atendimento ha mais de 2 dias.
+- Proxima cidade: nota por potencial, resultado de cidades parecidas, logistica e epoca do ano.
+- Proxima regiao: o Maestro PROPOE quando as metas da onda sao atingidas; o humano APROVA. Se o volume foi atingido mas o resultado nao, propoe ajustes em vez de avancar.
+- Freios (pausa e avisa, nunca retoma sozinho): opt-out alto no lote, qualidade do numero de WhatsApp rebaixada, gasto perto do teto, falhas seguidas numa etapa.
 
 ## Status de lead
 bruto > validado > qualificado > com_whatsapp > pronto_para_envio > enviado > respondeu > pedido
