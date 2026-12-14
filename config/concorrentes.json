@@ -9,6 +9,10 @@
       "origem": "indicacao do time",
       "termos_nome": [
         "cor com amor"
+      ],
+      "termos_post": [
+        "cor com amor",
+        "corcomamor"
       ]
     },
     {
@@ -19,6 +23,12 @@
       "origem": "indicacao do time; LinkedIn da empresa",
       "termos_nome": [
         "lua lua"
+      ],
+      "termos_post": [
+        "lua lua",
+        "lualua",
+        "lualuaoficial",
+        "lua luá"
       ]
     },
     {
@@ -30,6 +40,11 @@
       "origem": "indicacao do time; bio do Instagram",
       "termos_nome": [
         "mensageiro dos sonhos"
+      ],
+      "termos_post": [
+        "mensageiro dos sonhos",
+        "mds.atacado",
+        "mensageirodossonhos"
       ]
     },
     {
@@ -40,6 +55,10 @@
       "origem": "indicacao do time; bio do Instagram",
       "termos_nome": [
         "sensare"
+      ],
+      "termos_post": [
+        "sensare",
+        "sensarehomewear"
       ]
     },
     {
@@ -50,6 +69,11 @@
       "origem": "indicacao do time; Instagram nao encontrado",
       "termos_nome": [
         "danka"
+      ],
+      "termos_post": [
+        "danka",
+        "danka pijamas",
+        "dankapijamas"
       ]
     },
     {
@@ -60,6 +84,53 @@
       "origem": "CSV do time + base da Receita",
       "termos_nome": [
         "divina noite"
+      ],
+      "termos_post": [
+        "divina noite",
+        "divinanoite"
+      ]
+    },
+    {
+      "nome": "Sleep Homewear",
+      "instagram": "sleephomewear",
+      "site": null,
+      "modelo_venda": "atacado direto de fabrica (lojista, revenda, pedido minimo)",
+      "origem": "base da Receita (Brusque, CNAE atacado/confeccao) + bio e posts do Instagram",
+      "termos_nome": [
+        "sleep homewear"
+      ],
+      "termos_post": [
+        "sleep homewear",
+        "sleephomewear"
+      ]
+    },
+    {
+      "nome": "Robe Belle",
+      "instagram": "robe.belle",
+      "site": "linktr.ee/robe.belle",
+      "modelo_venda": "somente atacado para lojistas",
+      "origem": "base da Receita (Indaial/Lontras, CNAE atacado/confeccao) + bio do Instagram",
+      "termos_nome": [
+        "robe belle"
+      ],
+      "termos_post": [
+        "robe belle",
+        "robe.belle",
+        "robebelle"
+      ]
+    },
+    {
+      "nome": "Bite Sleepwear",
+      "instagram": "bitesleepwear",
+      "site": null,
+      "modelo_venda": "a verificar",
+      "origem": "base da Receita (Florianopolis, CNAE confeccao) + Instagram (cidade a verificar)",
+      "termos_nome": [
+        "bite sleepwear"
+      ],
+      "termos_post": [
+        "bite sleepwear",
+        "bitesleepwear"
       ]
     }
   ],
@@ -79,5 +150,6 @@
       "obs": "marca do grupo, informada pelo time em 2026-12-14"
     }
   ],
-  "_regra_cacador": "Loja cujo nome fantasia contem um termos_nome de 'marcas' = loja propria/franquia de concorrente (excluir). De 'marcas_proprias' = nossa marca (excluir)."
+  "_regra_cacador": "Loja cujo nome fantasia contem um termos_nome de 'marcas' = loja propria/franquia de concorrente (excluir). De 'marcas_proprias' = nossa marca (excluir).",
+  "_regra_analista_redes": "Loja (que nao e a propria marca) cujo bio/posts citam termos_post de uma marca = divulga marca de pijama de terceiros: +1 na nota (rubrica_fit) e evidencia de multimarca. A mensagem ao lojista nunca cita o concorrente."
 }

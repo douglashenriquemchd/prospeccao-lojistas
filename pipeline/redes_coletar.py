@@ -19,6 +19,9 @@ import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from marcas_citadas import detectar as marcas_citadas
 
 IG_ID = "17841402117354325"           # @annakocksleepwear (conta que faz a consulta)
 API = "https://graph.facebook.com/v27.0"
@@ -113,6 +116,7 @@ def main(entrada, saida):
             if achado is None:
                 achado = {**perfil, "sinais_cidade": [], "alerta": "cidade nao confirmada"}
         resultados.append({**loja, "instagram": achado, "tentativas": tentativas,
+                           "marcas_citadas": marcas_citadas(achado),
                            "fonte": "Instagram Graph API - Business Discovery"})
         st = (achado or {}).get("username", "-")
         print(f"{loja['nome'][:30]:30} -> @{st}  ({len(tentativas)} tentativas, uso {ultimo_uso}%)")

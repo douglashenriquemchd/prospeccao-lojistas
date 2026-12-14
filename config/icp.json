@@ -21,7 +21,9 @@
     },
     "segmento_lingerie_ou_praia_com_pijama": 1,
     "ativa_recente_60d_ou_site_no_ar": 1,
-    "cnpj_ativo_cnae_compativel": 1
+    "cnpj_ativo_cnae_compativel": 1,
+    "divulga_marca_de_pijama_de_terceiros": 1,
+    "_nota": "Nota maxima 10 (soma limitada). Marca de terceiros vem de config/concorrentes.json (termos_post); e tambem evidencia de multimarca."
   },
   "corte": {
     "qualificado_min": 6,
