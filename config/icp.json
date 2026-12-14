@@ -11,16 +11,130 @@
     "atacadista"
   ],
   "rubrica_fit": {
-    "vende_pijama":   {"sim": 4, "provavel": 2},
-    "multimarca":     {"sim": 3, "provavel": 1},
+    "vende_pijama": {
+      "sim": 4,
+      "provavel": 2
+    },
+    "multimarca": {
+      "sim": 3,
+      "provavel": 1
+    },
     "segmento_lingerie_ou_praia_com_pijama": 1,
     "ativa_recente_60d_ou_site_no_ar": 1,
     "cnpj_ativo_cnae_compativel": 1
   },
-  "corte": {"qualificado_min": 6, "a_verificar_min": 4},
+  "corte": {
+    "qualificado_min": 6,
+    "a_verificar_min": 4
+  },
   "cnae_compativel_prefixos": {
     "_nota": "Comercio varejista de vestuario e acessorios (4781-4/00). Revisar antes da etapa 2.",
-    "lista": ["4781"]
+    "lista": [
+      "4781"
+    ]
   },
-  "instagram": {"max_perfis_por_rodada": 5, "pausa_segundos": 60, "login": false}
+  "instagram": {
+    "max_perfis_por_rodada": 5,
+    "pausa_segundos": 60,
+    "login": false
+  },
+  "palavras_chave_nome": {
+    "_descricao": "Pontos no pre-filtro pela palavra no nome fantasia ou razao social. Comparacao sem acento e sem diferenca de maiusculas; aceita plural. Nivel 'fraco' so conta se o CNAE for de varejo de vestuario (4781400).",
+    "forte": {
+      "peso": 3,
+      "termos": [
+        "pijama",
+        "pijaminha",
+        "pyjama",
+        "pajama",
+        "sleepwear",
+        "sleep",
+        "nightwear",
+        "roupa de dormir",
+        "roupas de dormir",
+        "roupas para dormir",
+        "hora de dormir",
+        "camisola",
+        "baby doll",
+        "babydoll",
+        "robe",
+        "chambre"
+      ]
+    },
+    "medio": {
+      "peso": 2,
+      "termos": [
+        "lingerie",
+        "intima",
+        "intimas",
+        "intimates",
+        "homewear",
+        "loungewear",
+        "lounge",
+        "pantufa",
+        "conforto"
+      ]
+    },
+    "fraco": {
+      "peso": 1,
+      "so_com_cnae_vestuario": true,
+      "termos": [
+        "noite",
+        "boa noite",
+        "night",
+        "sono",
+        "sonho",
+        "dream"
+      ]
+    }
+  },
+  "sinais_cadastro": {
+    "_descricao": "Outros pontos do pre-filtro, so com dados da Receita.",
+    "endereco_comercial": {
+      "peso": 1,
+      "termos_complemento": [
+        "loja",
+        "sala",
+        "shopping",
+        "box",
+        "quiosque",
+        "galeria"
+      ]
+    },
+    "endereco_residencial": {
+      "peso": -1,
+      "termos_complemento": [
+        "casa",
+        "apto",
+        "apartamento",
+        "ap ",
+        "bloco"
+      ]
+    },
+    "email_dominio_proprio": {
+      "peso": 1,
+      "dominios_genericos": [
+        "gmail.com",
+        "hotmail.com",
+        "outlook.com",
+        "yahoo.com",
+        "yahoo.com.br",
+        "live.com",
+        "bol.com.br",
+        "uol.com.br",
+        "terra.com.br",
+        "icloud.com"
+      ]
+    },
+    "excluir_cnaes_secundarios": {
+      "_nota": "concorrentes: atacado e confeccao de vestuario",
+      "prefixos": [
+        "4642",
+        "1411",
+        "1412",
+        "1413",
+        "1414"
+      ]
+    }
+  }
 }
