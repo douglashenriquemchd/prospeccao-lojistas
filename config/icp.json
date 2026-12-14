@@ -303,5 +303,24 @@
       "dormir",
       "homewear"
     ]
+  },
+  "fora_do_ramo": {
+    "_nota": "Aprovado pelo usuario em 14/12/2026: lojas de colchoes, moveis e calcados nao sao ICP. Cacador pula (nome fantasia, e-mail, CNAE principal); Validador descarta (razao social).",
+    "palavras": [
+      "colchao",
+      "colchoes",
+      "colchoaria",
+      "moveis",
+      "movel",
+      "mobilia",
+      "calcado",
+      "calcados",
+      "sapataria",
+      "sapatos"
+    ],
+    "cnae_principal_prefixos": [
+      "4754",
+      "4782"
+    ]
   }
 }

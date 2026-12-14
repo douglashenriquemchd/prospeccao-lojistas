@@ -48,6 +48,11 @@ def main():
     pri = json.loads((RAIZ / "config/icp.json").read_text(encoding="utf-8")).get("prioridade_na_fila", {})
     termos, nao = set(pri.get("termos", [])), set(pri.get("nao_priorizar", []))
     fortes = set(pri.get("termos_fortes", []))
+    fora = json.loads((RAIZ / "config/icp.json").read_text(encoding="utf-8")).get("fora_do_ramo", {})
+    fora_pal, fora_cnae = set(fora.get("palavras", [])), tuple(fora.get("cnae_principal_prefixos", []))
+    def fora_do_ramo(r):  # colchoes, moveis, calcados (config/icp.json -> fora_do_ramo)
+        txt = normalizar_texto(r["nome_fantasia"] + " " + re.sub(r"[@._-]", " ", r.get("email", "")))
+        return bool(set(txt.split()) & fora_pal) or (bool(fora_cnae) and r.get("cnae_principal", "").startswith(fora_cnae))
     def prioridade(r):  # 0 = termo forte, 1 = outro termo do ICP, 2 = generica
         w = set(normalizar_texto(r["nome_fantasia"]).split())
         if w & nao: return 2
@@ -55,10 +60,11 @@ def main():
     # mesma faixa: nome com palavra do ICP primeiro (config/icp.json -> prioridade_na_fila), depois maior pontuacao
     linhas.sort(key=lambda r: (r["faixa"], prioridade(r), -int(r["pontos"]), r["abertura"]))
 
-    escolhidos, pulos = [], {"ja_no_banco": 0, "filial": 0, "telefone": 0, "nome": 0, "opt_out": 0}
+    escolhidos, pulos = [], {"fora_do_ramo": 0, "ja_no_banco": 0, "filial": 0, "telefone": 0, "nome": 0, "opt_out": 0}
     for r in linhas:
         if len(escolhidos) >= n:
             break
+        if fora_do_ramo(r): pulos["fora_do_ramo"] += 1; continue
         cnpj = r["cnpj"]; tel, _ = normalizar_telefone(r["telefone"]); nn = normalizar_texto(r["nome_fantasia"])
         if ("cnpj", cnpj) in opt or (tel and ("telefone", tel) in opt) or ("nome_cidade", f"{nn}|{cid_n}") in opt:
             pulos["opt_out"] += 1; continue
