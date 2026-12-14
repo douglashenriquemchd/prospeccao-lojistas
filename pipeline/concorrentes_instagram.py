@@ -5,7 +5,7 @@ Uso: python3 pipeline/concorrentes_instagram.py <marcas.json> <saida.json>
 Para cada marca testa @ conhecidos e variacoes do nome, le bio e 25 ultimos posts e
 registra: sinais de venda no atacado/revenda, @ citados (possiveis lojas), site,
 e se a bio confirma SC. So leitura de dados publicos. Para ao atingir o limite do
-config/maestro.json (perfis por execucao) ou uso da API acima de 60%.
+config/maestro.json (perfis por execucao) ou quando o meta_api.py manda parar.
 """
 import json, re, sys, time, unicodedata, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
@@ -33,27 +33,15 @@ def variacoes(nome):
     for h in out:
         if h and 3 <= len(h) <= 30 and h not in vist:
             vist.append(h)
-    return vist[:8]
+    return vist[:4]
 
-uso = 0
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from meta_api import business_discovery, LimiteAPI
+
+
 def consultar(h):
-    global uso
-    q = f"business_discovery.username({h}){{{CAMPOS}}}"
-    url = f"{API}/{IG}?fields={urllib.parse.quote(q, safe='(){},.')}"
-    try:
-        with urllib.request.urlopen(url, timeout=40) as r:
-            d = json.loads(r.read())
-            for v in json.loads(r.headers.get("X-Business-Use-Case-Usage") or "{}").values():
-                for x in v:
-                    uso = max(uso, x.get("call_count", 0), x.get("total_time", 0), x.get("total_cputime", 0))
-            return d.get("business_discovery")
-    except urllib.error.HTTPError as e:
-        err = json.loads(e.read() or b"{}").get("error", {})
-        if err.get("code") in (4, 17, 32, 613, 80002) or "limit" in (err.get("message") or "").lower():
-            raise RuntimeError("limite da API da Meta: " + err.get("message", ""))
-        return None
-    finally:
-        time.sleep(3)
+    perfil, _ = business_discovery(h, CAMPOS)
+    return perfil
 
 def analisar(p, cidade):
     posts = p.get("media", {}).get("data", [])
@@ -72,16 +60,19 @@ def analisar(p, cidade):
 
 def main(entrada, saida):
     marcas = json.load(open(entrada, encoding="utf-8"))
-    res, achados = [], 0
+    res, achados, parar = [], 0, False
     for m in marcas:
-        if achados >= LIM["perfis_instagram_por_execucao"] or uso > 60:
+        if achados >= LIM["perfis_instagram_por_execucao"] or parar:
             res.append({"marca": m["nome"], "status": "adiado (limite da execucao)"}); continue
         tentados, perfil = [], None
         for h in m.get("handles", []) + variacoes(m["nome"]):
             if h in tentados:
                 continue
             tentados.append(h)
-            perfil = consultar(h)
+            try:
+                perfil = consultar(h)
+            except LimiteAPI as e:
+                print(f"PARADO: {e}", file=sys.stderr); parar = True; break
             if perfil:
                 break
         if perfil:
@@ -92,7 +83,7 @@ def main(entrada, saida):
         else:
             r = {"marca": m["nome"], "status": "nao encontrado", "tentados": tentados}
         res.append(r)
-        print(f"{m['nome'][:30]:30} -> {r['status']} {('@' + r['username']) if perfil else ''} | uso {uso}%")
+        print(f"{m['nome'][:30]:30} -> {r['status']} {('@' + r['username']) if perfil else ''}")
     json.dump(res, open(saida, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 if __name__ == "__main__":

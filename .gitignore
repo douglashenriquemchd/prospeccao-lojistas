@@ -6,3 +6,4 @@ db/migrations/002_carga_piloto_florianopolis.sql
 *.zip
 __pycache__/
 .env
+.estado/

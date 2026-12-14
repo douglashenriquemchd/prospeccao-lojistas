@@ -8,7 +8,7 @@ Como funciona:
   injetado pela rede do ambiente (nao fica em codigo nem em variavel).
 - Testa @ conhecidos primeiro e depois variacoes do nome (moonlightpijamas, moonlight.pijamas,
   moonlightpijamasfloripa...). Para no primeiro perfil cuja cidade bate.
-- Pausa entre chamadas e para sozinho se o uso da API passar do limite configurado.
+- Toda chamada passa por pipeline/meta_api.py (orcamento, pausas, bloqueio apos aviso da Meta).
 - So coleta evidencias. A conclusao (vende pijama? multimarca? nota) e feita depois, com revisao.
 """
 import json
@@ -22,12 +22,9 @@ import urllib.request
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from marcas_citadas import detectar as marcas_citadas
+from meta_api import business_discovery, LimiteAPI, CFG as META_CFG
 
-IG_ID = "17841402117354325"           # @annakocksleepwear (conta que faz a consulta)
-API = "https://graph.facebook.com/v27.0"
-PAUSA_S = 3
-USO_MAX = 60                           # % do limite da Meta: acima disso, para
-MAX_VARIACOES = 8
+MAX_VARIACOES = META_CFG["max_tentativas_de_arroba_por_loja"]   # pausas e limites ficam no meta_api
 CAMPOS = ("username,name,biography,website,followers_count,media_count,"
           "media.limit(12){caption,timestamp,permalink,media_type}")
 GENERICAS = {"ltda", "me", "epp", "eireli", "comercio", "de", "e", "da", "do"}
@@ -60,38 +57,6 @@ def variacoes(nome, cidade):
     return out[:MAX_VARIACOES]
 
 
-ultimo_uso = 0
-CODIGOS_LIMITE = {4, 17, 32, 613, 80002}
-
-
-class LimiteAPI(Exception):
-    """A Meta recusou por limite de uso: nao e 'perfil nao encontrado'."""
-
-
-def consultar(handle):
-    global ultimo_uso
-    q = f"business_discovery.username({handle}){{{CAMPOS}}}"
-    url = f"{API}/{IG_ID}?fields={urllib.parse.quote(q, safe='(){},.')}"
-    try:
-        with urllib.request.urlopen(url, timeout=30) as r:
-            uso = r.headers.get("X-Business-Use-Case-Usage") or "{}"
-            corpo = json.loads(r.read())
-    except urllib.error.HTTPError as e:
-        uso = e.headers.get("X-Business-Use-Case-Usage") or "{}"
-        corpo = json.loads(e.read() or b"{}")
-    try:
-        ultimo_uso = max(max(i.get("call_count", 0), i.get("total_time", 0), i.get("total_cputime", 0))
-                         for lst in json.loads(uso).values() for i in lst)
-    except (ValueError, AttributeError):
-        pass
-    if "error" in corpo:
-        err = corpo["error"]
-        if err.get("code") in CODIGOS_LIMITE or "limit" in (err.get("message") or "").lower():
-            raise LimiteAPI(err.get("message", ""))
-        return None, err.get("message", "")
-    return corpo.get("business_discovery"), None
-
-
 def cidade_bate(perfil, cidade, bairro):
     texto = " ".join([perfil.get("biography") or "", perfil.get("website") or ""] +
                      [m.get("caption") or "" for m in perfil.get("media", {}).get("data", [])]).lower()
@@ -102,24 +67,20 @@ def cidade_bate(perfil, cidade, bairro):
 
 
 def main(entrada, saida):
-    global ultimo_uso
+    parar = False
     lojas = json.load(open(entrada, encoding="utf-8"))
     resultados = []
     for loja in lojas:
         tentativas, achado = [], None
         for h in loja.get("handles", []) + [v for v in variacoes(loja["nome"], loja["cidade"])
                                              if v not in loja.get("handles", [])]:
-            if ultimo_uso >= USO_MAX:
-                print(f"PARADO: uso da API em {ultimo_uso}% (limite {USO_MAX}%)", file=sys.stderr)
-                break
             try:
-                perfil, erro = consultar(h.lstrip("@"))
+                perfil, erro = business_discovery(h.lstrip("@"), CAMPOS)
             except LimiteAPI as e:
-                print(f"PARADO: limite da API da Meta ({e}). Rode de novo mais tarde.", file=sys.stderr)
-                ultimo_uso = 100
-                tentativas.append({"handle": h, "resultado": "nao consultado: limite da API"})
+                print(f"PARADO: {e}. Nada mais e consultado nesta execucao.", file=sys.stderr)
+                parar = True
+                tentativas.append({"handle": h, "resultado": "nao consultado: limite"})
                 break
-            time.sleep(PAUSA_S)
             if not perfil:
                 tentativas.append({"handle": h, "resultado": "nao encontrado/nao comercial"})
                 continue
@@ -134,8 +95,8 @@ def main(entrada, saida):
                            "marcas_citadas": marcas_citadas(achado),
                            "fonte": "Instagram Graph API - Business Discovery"})
         st = (achado or {}).get("username", "-")
-        print(f"{loja['nome'][:30]:30} -> @{st}  ({len(tentativas)} tentativas, uso {ultimo_uso}%)")
-        if ultimo_uso >= USO_MAX:
+        print(f"{loja['nome'][:30]:30} -> @{st}  ({len(tentativas)} tentativas)")
+        if parar:
             break
     json.dump(resultados, open(saida, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
