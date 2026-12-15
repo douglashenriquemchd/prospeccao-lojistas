@@ -116,8 +116,17 @@ body.sem-painel #linha{right:16px}
 .rv h4{margin:0;font-size:14px;font-weight:600}
 .rv .lc{color:var(--ink2);font-size:11.5px;margin:2px 0 6px}
 .rv .mt{font-size:12.5px;line-height:1.45;margin:0 0 6px}
-.rv ul.pv{margin:0 0 8px;padding:0}
-.rv ul.pv li{border:0;padding:2px 0;font-size:11.5px;color:var(--ink2);line-height:1.4}
+.rv .bl{margin:6px 0;font-size:12.5px;line-height:1.45}
+.rv .bl b{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--ink2);font-weight:600;margin-bottom:2px}
+.rv .bl p{margin:0}
+.rv .bl.sg{background:rgba(142,173,152,.14);border-left:3px solid #8ead98;padding:6px 8px;border-radius:3px}
+.rv details.pv{margin:4px 0 6px;font-size:11.5px;color:var(--ink2)} .rv details.pv summary{cursor:pointer}
+.rv details.pv ul{margin:4px 0 0;padding:0}
+.acoes button.sug{box-shadow:0 0 0 2px #8ead98}
+body.revisao #painel{width:440px}
+body.revisao #linha{right:496px}
+body.sem-painel.revisao #linha{right:16px}
+.rv details.pv li{border:0;padding:2px 0;font-size:11.5px;color:var(--ink2);line-height:1.4}
 .rv a{color:var(--azul2,#5f7fa6);font-size:12px}
 .acoes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .acoes button{border:1px solid var(--line);background:transparent;border-radius:4px;padding:6px 10px;font:500 12px Montserrat,sans-serif;cursor:pointer;color:var(--ink)}
@@ -137,6 +146,7 @@ body.so-numeros #fixo{display:flex}
 
 @media (max-width:980px){
   #painel{position:static;width:auto;margin:0 16px 16px;max-height:none}
+  body.revisao #painel{width:auto} body.revisao #linha{right:16px}
   #palco{height:80vh;min-height:560px}
   #linha{right:16px}
   .grid{grid-template-columns:1fr}
@@ -206,7 +216,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 
 const PROJ = "fuiiktaiqldpptojvquy";
-const SQL = "select json_build_object('funil',(select coalesce(json_object_agg(status,n),'{}') from (select status,count(*) n from leads group by 1) s),'humano',(select count(*) from leads where status in ('bruto','validado') and (proxima_acao ilike 'a verificar%' or proxima_acao ilike 'instagram%nao encontrado%' or proxima_acao ilike 'confirmar%')),'agentes',(select coalesce(json_agg(json_build_object('agente',agente,'situacao',situacao,'detalhe',detalhe,'em',atualizado_em)),'[]') from estado_agentes),'ultima',(select max(executado_em) from execucoes),'enviadas',(select count(*) from mensagens where status='enviada'),'execs',(select coalesce(json_agg(e),'[]') from (select etapa,lote_id lote,executado_em em,resumo from execucoes where executado_em > now()-interval '14 days' order by executado_em desc limit 60) e),'leads',(select coalesce(json_agg(l),'[]') from (select id,nome,status,left(proxima_acao,90) acao,nota_fit nota from leads where status<>'descartado' order by id limit 150) l),'descartes',(select coalesce(json_agg(d),'[]') from (select nome,left(motivo_descarte,110) motivo from leads where status='descartado' order by id desc limit 10) d),'revisao',(select coalesce(json_agg(r),'[]') from (select l.id,l.cidade,l.bairro,l.proxima_acao acao,l.nota_fit nota,(select c.valor from canais c where c.lead_id=l.id and c.tipo='instagram' limit 1) ig,(select c.valor from canais c where c.lead_id=l.id and c.tipo='site' limit 1) site,(select json_agg(left(e.campo||': '||e.valor,220)) from (select campo,valor from evidencias e2 where e2.lead_id=l.id and e2.campo not in ('nota_fit') order by e2.id desc limit 3) e) prova from leads l where l.status in ('bruto','validado','qualificado','com_whatsapp') and l.proxima_acao ~* '^(a verificar|confirmar)' order by l.id limit 40) r)) as x";
+const SQL = "select json_build_object('funil',(select coalesce(json_object_agg(status,n),'{}') from (select status,count(*) n from leads group by 1) s),'humano',(select count(*) from leads where status in ('bruto','validado') and (proxima_acao ilike 'a verificar%' or proxima_acao ilike 'instagram%nao encontrado%' or proxima_acao ilike 'confirmar%')),'agentes',(select coalesce(json_agg(json_build_object('agente',agente,'situacao',situacao,'detalhe',detalhe,'em',atualizado_em)),'[]') from estado_agentes),'ultima',(select max(executado_em) from execucoes),'enviadas',(select count(*) from mensagens where status='enviada'),'execs',(select coalesce(json_agg(e),'[]') from (select etapa,lote_id lote,executado_em em,resumo from execucoes where executado_em > now()-interval '14 days' order by executado_em desc limit 60) e),'leads',(select coalesce(json_agg(l),'[]') from (select id,nome,status,left(proxima_acao,90) acao,nota_fit nota from leads where status<>'descartado' order by id limit 150) l),'descartes',(select coalesce(json_agg(d),'[]') from (select nome,left(motivo_descarte,110) motivo from leads where status='descartado' order by id desc limit 10) d),'revisao',(select coalesce(json_agg(r),'[]') from (select l.id,l.cidade,l.bairro,l.proxima_acao acao,l.nota_fit nota,l.revisao_achado achado,l.revisao_sugestao sugestao,l.revisao_sugestao_acao sug,l.revisao_dados dados,(select c.valor from canais c where c.lead_id=l.id and c.tipo='instagram' limit 1) ig,(select c.valor from canais c where c.lead_id=l.id and c.tipo='site' limit 1) site,(select json_agg(left(e.campo||': '||e.valor,220)) from (select campo,valor from evidencias e2 where e2.lead_id=l.id and e2.campo not in ('nota_fit') order by e2.id desc limit 3) e) prova from leads l where l.status in ('bruto','validado','qualificado','com_whatsapp') and l.proxima_acao ~* '^(a verificar|confirmar)' order by l.id limit 40) r)) as x";
 
 // ---------- retrato usado quando a página não tem acesso ao banco (15/12/2026) ----------
 const SNAP = {"funil": {"bruto": 6, "validado": 66, "qualificado": 1, "com_whatsapp": 1, "descartado": 20}, "humano": 9, "enviadas": 0, "ultima": "2026-12-15T00:44:24Z", "agentes": [{"agente": "atualizador-base", "situacao": "ocioso", "detalhe": "Base da Receita de 12/2026 baixada (304 mil estabelecimentos de SC). Proxima: janeiro.", "em": "2026-12-14T22:16:58Z"}, {"agente": "cacador", "situacao": "aguardando", "detalhe": "Nao abre lote novo: ainda ha leads na fila de qualificacao.", "em": "2026-12-14T22:16:58Z"}, {"agente": "cacador-whatsapp", "situacao": "aguardando", "detalhe": "Espera lojas qualificadas.", "em": "2026-12-14T22:16:58Z"}, {"agente": "redator", "situacao": "aguardando", "detalhe": "Rascunhos so para lojas com WhatsApp confirmado.", "em": "2026-12-14T22:16:58Z"}, {"agente": "disparador", "situacao": "bloqueado", "detalhe": "Envio desligado: falta numero exclusivo, modelo aprovado pela Meta e aprovacao do lote.", "em": "2026-12-14T22:16:58Z"}, {"agente": "maestro", "situacao": "trabalhando", "detalhe": "Coordena a fila e propoe decisoes.", "em": "2026-12-14T22:16:58Z"}, {"agente": "analista-concorrentes", "situacao": "ocioso", "detalhe": "9 marcas no dicionario. Proxima rodada: mensal.", "em": "2026-12-14T22:16:58Z"}, {"agente": "validador-cnpj", "situacao": "ocioso", "detalhe": "Lote florianopolis-receita-02: 38 validados, 1 a verificar, 1 falha", "em": "2026-12-14T22:58:47Z"}, {"agente": "analista-redes", "situacao": "aguardando", "detalhe": "Lote 2: 36 de 37 lojas pesquisadas; falta 1 nova tentativa (Blue Men)", "em": "2026-12-15T00:17:56Z"}, {"agente": "localizador", "situacao": "bloqueado", "detalhe": "Pronto e testado. Falta a chave do Google Places (cota gratuita, 30 buscas/dia).", "em": "2026-12-15T01:02:39Z"}], "execs": [{"etapa": "analista_redes", "lote": "florianopolis-receita-02", "em": "2026-12-15T00:44:24Z", "resumo": {"lojas": 1, "encontradas": 0}}, {"etapa": "validador_cnpj", "lote": "grande-florianopolis-01", "em": "2026-12-15T00:28:03Z", "resumo": {"validado": 15}}, {"etapa": "1_cacador", "lote": "grande-florianopolis-01", "em": "2026-12-15T00:26:56Z", "resumo": {"escolhidos": 11}}, {"etapa": "analista_redes", "lote": "florianopolis-receita-02", "em": "2026-12-15T00:17:56Z", "resumo": {"a_verificar": 2, "nao_encontrado": 11, "instagram_confirmado": 1}}, {"etapa": "analista_redes", "lote": "florianopolis-receita-02", "em": "2026-12-14T23:46:28Z", "resumo": {"nao_encontrado": 5, "instagram_confirmado": 1}}, {"etapa": "analista_redes", "lote": "florianopolis-receita-02", "em": "2026-12-14T23:37:48Z", "resumo": {"a_verificar": 1, "nao_encontrado": 10, "instagram_confirmado": 2}}, {"etapa": "validador_cnpj", "lote": "florianopolis-receita-02", "em": "2026-12-14T22:58:47Z", "resumo": {"validado": 38, "a_verificar": 1}}, {"etapa": "1_cacador", "lote": "florianopolis-receita-02", "em": "2026-12-14T22:54:52Z", "resumo": {"escolhidos": 40}}, {"etapa": "analista_redes", "lote": "piloto-florianopolis", "em": "2026-12-14T22:25:19Z", "resumo": {"qualificado": 1}}, {"etapa": "validador_cnpj", "lote": "piloto-florianopolis", "em": "2026-12-14T22:25:19Z", "resumo": {"descartado": 1}}], "leads": [[1, "A Poderosa Multimarcas", "validado", "Etapa 3: achar Instagram e confirmar se vende pijama", null], [2, "Central do Pijama", "bruto", "Instagram certo nao encontrado: Google Maps ou busca manual", null], [3, "Outlet Lingerie Florianopolis", "validado", "A verificar (revisao humana): rede nacional, varias lojas", 5], [4, "B Bardot Lingeries e Pijamas", "validado", "Etapa 3: achar Instagram e checar se e marca propria", null], [5, "Cia Intima", "qualificado", "Etapa 4: ler o link de WhatsApp da bio (linktree) para pegar o numero", 8], [6, "Suie Lingerie", "validado", "A verificar (revisao humana): 4 lojas em Florianopolis", 5], [7, "Nuari", "bruto", "Abrir site", null], [10, "Arte Intima Pijamas e Lingerie", "bruto", "Confirmar qual dos 2 CNPJs do endereco e a loja; depois validar", null], [11, "Flame Moda Intima", "bruto", "Instagram certo nao encontrado: Google Maps ou busca manual", null], [12, "Sempre Amigas", "bruto", "Confirmar e descartar", null], [21, "Casa Intima", "com_whatsapp", "Etapa 5: preparar mensagem (envio so apos aprovacao do lote)", 7], [22, "Ame Sleep Wear", "validado", "A verificar (revisao humana): parece marca propria", 4], [23, "Chay Moda Intima", "validado", "A verificar (revisao humana): encerrou a loja fisica?", 4], [27, "Belissima Moda Intima", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [28, "Bhalu Moda Intima E Moda Fitness", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [29, "Dybelly Moda Intima", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [30, "Intima Lingerie", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [31, "Julie Lingerie", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [32, "Lingerie Royale", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [33, "Ms Moda Intima", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [34, "Petit Pois Moda Intima", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [35, "Petite Lune Moda Intima", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [36, "La Lingerie", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [37, "Nani Pazini Moda Intima", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [38, "Rotta Intima", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [39, "Veludo Azul Moda Intima", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [40, "Mc Villa Comercio De Lingerie", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [41, "La Belezza Moda Intima", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [43, "Armazem Da Lingerie", "bruto", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [44, "Bless Boutique", "validado", "Instagram certo nao encontrado (perfil com o mesmo nome e de outra loja)", null], [47, "Espaco Mulher", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [48, "Boutique Cor De Rosa", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [49, "Movie Boutique", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [50, "Belle Rose Boutique", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [51, "Amalia Artigos De Praia", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [52, "Cor Da Lua - A Loja Da Vera", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [53, "Santina Boutique", "validado", "Instagram certo nao encontrado (perfil com o mesmo nome e de outra loja)", null], [55, "Bella Roose", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [56, "Blue Men & Blue Lady", "validado", "localizar no Google Maps", null], [57, "Companhia Da Praia", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [58, "O'Luxury Boutique", "validado", "Instagram certo nao encontrado (perfil com o mesmo nome e de outra loja)", null], [59, "Coral Biquinis", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [61, "Lary Moda Praia", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [62, "Kai Store Fitness & Beachwear", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [63, "Bell Boutique", "validado", "Instagram certo nao encontrado (perfil com o mesmo nome e de outra loja)", null], [64, "Lore Bella", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [65, "Tag Boutique", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [66, "Santa Rosa Moda E Acessorios", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [68, "Ara Beach Concept", "validado", "A verificar: loja de moda feminina/fitness ativa, nenhum pijama nos ultimos posts", 4], [69, "Bikinis Beach", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [70, "Bela Lu Modas", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [71, "Donna Praia", "validado", "A verificar: Instagram parado desde 2021, loja pode estar inativa", null], [72, "Sea Salt Moda Praia E Acessorios", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [73, "Bl Moda Praia", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [74, "Rosa Trapo", "validado", "A verificar: multimarca ativa, nenhum pijama nos posts; cidade nao confirmada no perfil", 4], [75, "Gabi Losekann By Lua Nua", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [77, "Marro'S Boutique", "validado", "Instagram certo nao encontrado (perfil com o mesmo nome e de outra loja)", null], [78, "Zarabumba Boutique", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [79, "Rosa De Sarom", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [80, "Sono Suave Pijamas E Lingeries", "validado", null, null], [81, "Irmas Probst Moda Intima", "validado", null, null], [82, "Carmelinda Moda Intima, Praia E Fitness", "validado", null, null], [83, "Verona Moda Intima", "validado", null, null], [84, "Studio Ana Delfino Moda Intima", "validado", null, null], [85, "Moda Corpo Intima Praia E Fitness", "validado", null, null], [86, "Divino Rosa Lingerie", "validado", null, null], [87, "Studio Ad Moda Intima", "validado", null, null], [88, "Loviing Moda Intima", "validado", null, null], [89, "Clamar Moda Intima", "validado", null, null], [90, "L'Osceno Lingerie", "validado", null, null], [91, "N Lu Moda Intima", "validado", null, null], [92, "Rosa Purpura Moda Intima", "validado", null, null], [93, "Gouppel Lingeries E Cosmeticos", "validado", null, null], [94, "Encanto Moda Intima", "validado", null, null]], "descartes": [{"nome": "Conforto", "motivo": "Fora do perfil: loja de calcados."}, {"nome": "Noachy Estilo E Conforto", "motivo": "Fora do perfil: loja de moveis/utilidades."}, {"nome": "Pink Oak Store", "motivo": "Multimarca ativa, mas sem pijama nos posts."}, {"nome": "Lidy Moda Praia", "motivo": "Possivel atacadista: bio diz \"Atacado & Varejo\"."}, {"nome": "Morena Pink", "motivo": "Multimarca ativa, mas sem pijama nos posts."}, {"nome": "Solar Bikinis", "motivo": "Marca propria de moda praia."}, {"nome": "Sleep House", "motivo": "Fora do perfil: loja de colchoes."}, {"nome": "Sweet Angel Moda Intima", "motivo": "Posts com preco de atacado: concorrente."}, {"nome": "Cravo & Canela Lingerie", "motivo": "Loja virtual parada desde 2019."}, {"nome": "Moonlight Pijamas", "motivo": "Marca propria parada desde 2021."}]};
@@ -314,6 +324,7 @@ function painel(){
   const P = $("#painel");
   const XP = `<button class="xf" data-fecha="painel" aria-label="Fechar o painel" title="Fechar">×</button>`;
   if(selBin){
+    document.body.classList.remove("revisao");
     P.innerHTML = XP+`<div class="st"><span class="dot s-ocioso"></span>Arquivo</div><h2>Lojas descartadas</h2><div class="et">Cada uma com o motivo registrado</div>
       <div class="big"><b class="num">${esc(D.funil.descartado||0)}</b><span>descartadas no total</span></div>
       <h3>Últimas</h3><ul>${(D.descartes||[]).map(d=>`<li>${esc(d.nome)}<small>${esc(d.motivo)}</small></li>`).join("")}</ul>`;
@@ -323,6 +334,7 @@ function painel(){
   const fila = a.id==="maestro" ? [] : filaLista(a.id);
   if(selLead){ const i=fila.findIndex(l=>l.id===selLead); if(i>0) fila.unshift(...fila.splice(i,1)); }
   const ex = (D.execs||[]).filter(e=>a.ex.includes(e.etapa)).slice(0,4);
+  document.body.classList.toggle("revisao", a.id==="aprovacao");
   if(a.id==="aprovacao"){ P.innerHTML = XP+painelRevisao(a,s,fila); P.scrollTop = 0; return; }
   P.innerHTML = XP+`<div class="st"><span class="dot s-${esc(s.situacao)}"></span>${esc(SIT[s.situacao]||s.situacao)}${s.em?` <span style="color:var(--ink2);font-weight:400">· atualizado ${esc(haQuanto(s.em))}</span>`:""}</div>
     <h2>${esc(a.nome)}</h2><div class="et">${esc(a.et)}</div>
@@ -353,10 +365,11 @@ function painelRevisao(a,s,fila){
     return `<div class="rv${f?" feito":""}${l.id===selLead?" hl":""}" data-lead="${l.id}">
       <h4>${esc(l.nome)}${(r.nota??l.nota)!=null?` · nota ${esc(r.nota??l.nota)}`:""}</h4>
       <div class="lc">${esc([r.bairro,r.cidade].filter(Boolean).join(", "))}</div>
-      <p class="mt">${esc(r.acao||l.acao||"")}</p>
-      ${(r.prova||[]).length?`<ul class="pv">${r.prova.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+      ${r.achado?`<div class="bl"><b>O que encontrei</b><p>${esc(r.achado)}</p></div>`:`<p class="mt">${esc(r.acao||l.acao||"")}</p>`}
+      ${r.sugestao?`<div class="bl sg"><b>Minha sugestão</b><p>${esc(r.sugestao)}</p></div>`:""}
+      ${(r.prova||[]).length?`<details class="pv"><summary>Provas registradas</summary><ul>${r.prova.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>`:""}
       ${ig?`<a href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener">@${esc(ig)}</a> `:""}${site?`<a href="${esc(site)}" target="_blank" rel="noopener">site</a>`:""}
-      ${f?`<div class="res">${esc(f.msg)}</div>`:`<div class="acoes">${Object.entries(ACOES).map(([k,v])=>`<button data-acao="${k}" data-lead="${l.id}" class="${v.cls||""}">${esc(v.txt)}</button>`).join("")}</div>`}
+      ${f?`<div class="res">${esc(f.msg)}</div>`:`<div class="acoes">${Object.entries(ACOES).map(([k,v])=>`<button data-acao="${k}" data-lead="${l.id}" class="${v.cls||""}${r.sug===k?" sug":""}"${r.sug===k?' title="Sugestão do agente"':""}>${r.sug===k?"★ ":""}${esc(v.txt)}</button>`).join("")}</div>`}
     </div>`;}).join("");
   return `<div class="st"><span class="dot s-${esc(s.situacao)}"></span>${esc(SIT[s.situacao]||s.situacao)}</div>
     <h2>${esc(a.nome)}</h2><div class="et">Lojas que os agentes não decidem sozinhos</div>
@@ -370,6 +383,8 @@ function sqlDecisao(acao, id){
   const ev = txt => `insert into evidencias (lead_id, etapa, campo, valor, fonte) values (${id}, 'revisao_humana', 'decisao_humana', ${q(txt)}, 'Escritorio 3D: revisao do usuario em ${d}');`;
   const ini = "begin; set local pipeline.etapa = 'revisao_humana';";
   if(acao==="manter") return `${ini}
+    update leads set cnpj = coalesce(cnpj, revisao_dados->>'cnpj'), nota_fit = coalesce(nota_fit, (revisao_dados->>'nota_fit')::int)
+      where id = ${id} and revisao_dados is not null and status <> 'descartado';
     update leads set status = case when nota_fit is not null and status in ('bruto','validado') then 'qualificado' when status='bruto' then 'validado' else status end,
       proxima_acao = case when nota_fit is not null then ${q("Etapa 4: achar WhatsApp (mantida por voce na revisao em "+d+")")} else ${q("Etapa 3: analisar Instagram (mantida por voce na revisao em "+d+")")} end
       where id = ${id} and status <> 'descartado';
@@ -388,7 +403,7 @@ function sqlDecisao(acao, id){
 function aplicarLocal(id, f){
   const l = D.leads.find(x=>x.id===id); if(!l) return;
   if(f.acao==="descartar"){ D.leads = D.leads.filter(x=>x.id!==id); D.funil.descartado=(D.funil.descartado||0)+1; D.descartes=[{nome:l.nome,motivo:"Descartada por você na revisão"}].concat(D.descartes||[]).slice(0,10); }
-  else if(f.acao==="manter") { if(l.nota!=null && (l.status==="bruto"||l.status==="validado")) l.status="qualificado"; else if(l.status==="bruto") l.status="validado"; l.acao = l.nota!=null?"Etapa 4: achar WhatsApp":"Etapa 3: analisar Instagram"; }
+  else if(f.acao==="manter") { const dd=(D.revisao||[]).find(r=>r.id===id)?.dados; if(l.nota==null && dd?.nota_fit!=null) l.nota=dd.nota_fit; if(l.nota!=null && (l.status==="bruto"||l.status==="validado")) l.status="qualificado"; else if(l.status==="bruto") l.status="validado"; l.acao = l.nota!=null?"Etapa 4: achar WhatsApp":"Etapa 3: analisar Instagram"; }
   else if(f.acao==="chave") l.acao = "Conta-chave: abordagem direta sua";
   else if(f.acao==="maps") l.acao = "Localizar no Google Maps";
 }
@@ -929,14 +944,15 @@ function cena(){
     M3[a.id] = {G, p, mon, bandeja, sit:"ocioso"};
   }
 
-  // ---------- parede de vídeo do Maestro ----------
+  // ---------- monitor do Maestro (sobre a mesa redonda, virado para ele) ----------
   const [telaoC, telaoG] = tela(1536, 640); const telaoT = texDe(telaoC);
   {
-    const mz = AID.maestro.p[1]-3.05, mx = AID.maestro.p[0];
-    const fr = caixa(RB(5.4,2.3,.08,.02), mat.tela, mx,1.75,mz); fr.userData.agente="maestro";
-    const sc = new THREE.Mesh(new THREE.PlaneGeometry(5.28,2.2), new THREE.MeshStandardMaterial({map:telaoT, emissive:0xffffff, emissiveMap:telaoT, emissiveIntensity:.6, roughness:.25}));
-    sc.position.set(mx,1.75,mz+.045); S.add(sc); sc.userData.agente="maestro";
-    for(const dx of [-2.2,2.2]){ const o=caixa(RB(.06,.62,.06,.01), mat.metal, mx+dx,.31,mz); o.userData.agente="maestro"; const pe=caixa(RB(.5,.03,.5,.01), mat.metal, mx+dx,.015,mz); pe.userData.agente="maestro"; }
+    const mx = AID.maestro.p[0], mz = AID.maestro.p[1]-1.62;
+    const fr = caixa(RB(.98,.43,.03,.012), mat.tela, mx,1.06,mz); fr.userData.agente="maestro";
+    const sc = new THREE.Mesh(new THREE.PlaneGeometry(.94,.392), new THREE.MeshStandardMaterial({map:telaoT, emissive:0xffffff, emissiveMap:telaoT, emissiveIntensity:.6, roughness:.25}));
+    sc.position.set(mx,1.06,mz+.017); S.add(sc); sc.userData.agente="maestro";
+    const pe = caixa(RB(.04,.2,.04,.01), mat.metalClaro, mx,.89,mz-.02); pe.userData.agente="maestro";
+    const ba = caixa(RB(.26,.012,.16,.006), mat.metalClaro, mx,.792,mz-.02); ba.userData.agente="maestro";
   }
   function desenhaTelao(){
     const g = telaoG, Wd=1536, H=640;
@@ -1025,21 +1041,6 @@ function cena(){
     lixeira.traverse(o=>{ if(o.isMesh) o.userData.agente="lixeira"; });
   }
 
-  // ---------- caminho das pastas (faixa no piso) ----------
-  const ZP = Y0 + 1.95;
-  const ptsEst = Object.fromEntries(A.filter(a=>!a.redonda && a.id!=="analista-concorrentes").map(a=>[a.id, a.sala||a.id==="disparador" ? [a.p[0], 3.55] : [a.p[0], ZP]]));
-  const pts = [[-13.0,ZP],[-12.2,ZP],[-9.4,ZP],[-6.6,ZP],[-3.8,ZP],[-1.0,ZP],[1.8,ZP],[4.6,ZP],[7.4,ZP],[10.2,ZP+.3],[11.6,-.9],[11.0,1.8],[9.6,3.55],[7.2,3.6],[4.6,3.55],[2.4,3.55],[0.6,3.55]].map(([x,z])=>new THREE.Vector3(x,.01,z));
-  const curva = new THREE.CatmullRomCurve3(pts, false, "catmullrom", .3);
-  {
-    const [c,g]=tela(64,8); g.fillStyle="#e4dbd4"; g.fillRect(0,0,64,8); g.fillStyle="#bb706b"; g.fillRect(0,0,8,8);
-    const tx = texDe(c,[160,1]);
-    const faixa = new THREE.Mesh(new THREE.TubeGeometry(curva, 500, .045, 6, false), new THREE.MeshStandardMaterial({map:tx, roughness:.6}));
-    faixa.scale.y=.15; faixa.receiveShadow=true; S.add(faixa); W_faixa = tx;
-  }
-  const amostras = [...Array(900)].map((_,i)=>({t:i/899, p:curva.getPointAt(i/899)}));
-  const tDe = ([x,z]) => { let m=1e9,t=0; for(const a of amostras){ const d=(a.p.x-x)**2+(a.p.z-z)**2; if(d<m){m=d;t=a.t;} } return t; };
-  const T = Object.fromEntries(Object.entries(ptsEst).map(([k,v])=>[k,tDe(v)]));
-
   // ---------- pastas das lojas ----------
   const texCache = new Map();
   function texPasta(l){
@@ -1086,22 +1087,130 @@ function cena(){
         let c = pastas.get(l.id);
         const alvo = posFila(e,i);
         if(!c){ c={o:novaPasta(l), est:e}; c.o.position.copy(alvo.p); c.o.rotation.y=alvo.r; pastas.set(l.id,c); }
-        else if(c.est!==e && anim && mov && T[c.est]!=null && T[e]!=null){
-          c.anim = {de:T[c.est], para:T[e], ini:performance.now(), dur:2600};
+        else if(c.est!==e && anim && mov && podeLevar(c.est) && !c.pend){
+          c.pend = true; c.alvoFinal = alvo; pedirEntrega(c.est, c, e);
           if(e==="cacador-whatsapp") c.brilho = true;
         }
-        c.est=e; c.l=l; c.o.userData.lead=l; c.alvo=alvo;
+        c.est=e; c.l=l; c.o.userData.lead=l;
+        if(c.pend) c.alvoFinal=alvo; else c.alvo=alvo;
         const t=texPasta(l); c.o.children[0].material[2].map=t;
       });
       extras[e] = Math.max(0, lista.length-max);
     }
-    for(const e of Object.keys(ptsEst)) if(!porEst[e]) extras[e]=0;
+    for(const a of A) if(!porEst[a.id]) extras[a.id]=0;
     for(const [id,c] of [...pastas]){
       if(vistos.has(id)) continue;
       pastas.delete(id);
-      if(anim && mov){ c.anim={ini:performance.now(), dur:1500, de3:c.o.position.clone()}; saindo.push(c); }
+      if(anim && mov && podeLevar(c.est)){ c.pend = true; pedirEntrega(c.est, c, "lixo"); }
+      else if(anim && mov){ c.anim={ini:performance.now(), dur:1500, de3:c.o.position.clone()}; saindo.push(c); }
       else S.remove(c.o);
     }
+  }
+  // ---------- entregas: o agente se levanta e leva as pastas até a mesa do próximo ----------
+  const CORR = -3.55;                      // corredor atrás das cadeiras
+  const podeLevar = id => !!(id && M3[id] && !AID[id].redonda);
+  function saidaDe(id){
+    if(id==="aprovacao") return [[9.6,7.0],[7.2,7.0],[7.2,3.7],[7.2,2.2],[7.2,CORR]];
+    if(id==="disparador") return [[2.4,7.0],[3.8,7.0],[3.8,CORR]];
+    const x = AID[id].p[0]; return [[x,-4.45],[x,CORR]];
+  }
+  function chegadaEm(id){
+    if(id==="lixo") return {pts:[[0.0,CORR],[0.0,2.6],[0.9,2.6]], olha:[0.9,1.5]};
+    if(id==="aprovacao") return {pts:[[7.2,CORR],[7.2,2.2],[7.2,3.7],[8.3,4.15]], olha:[8.3,5.0]};
+    if(id==="disparador") return {pts:[[3.8,CORR],[3.8,4.4],[2.4,4.4]], olha:[2.4,5.4]};
+    const x = AID[id].p[0]; return {pts:[[x-1.3,CORR],[x-1.3,-5.75]], olha:[x-.62,-5.98]};
+  }
+  function rota(de, para){
+    const r = saidaDe(de).concat(chegadaEm(para).pts).map(([x,z])=>new THREE.Vector3(x,0,z));
+    return r.filter((p,i)=>i===0 || p.distanceTo(r[i-1])>.05);
+  }
+  function andarilho(roupaCor, crachaCor){
+    const g = new THREE.Group(); g.visible=false; S.add(g);
+    const roupa = M(roupaCor,{roughness:.8}), calca = M(0x4a4c50,{roughness:.85});
+    const corpo = new THREE.Mesh(new THREE.CapsuleGeometry(.19,.34,6,16), roupa); corpo.position.y=1.14; corpo.scale.set(1.15,1,.8); corpo.castShadow=true; g.add(corpo);
+    const cr = new THREE.Mesh(RB(.08,.11,.012,.01), M(crachaCor,{roughness:.4})); cr.position.set(.09,1.2,.16); g.add(cr);
+    const quad = new THREE.Mesh(RB(.36,.16,.26,.07), calca); quad.position.y=.88; quad.castShadow=true; g.add(quad);
+    const pesc = new THREE.Mesh(new THREE.CylinderGeometry(.055,.06,.1,12), mat.manequim); pesc.position.y=1.47; g.add(pesc);
+    const cab = new THREE.Mesh(new THREE.SphereGeometry(.15,24,18), mat.manequim); cab.scale.set(.92,1.08,1); cab.position.y=1.63; cab.castShadow=true; g.add(cab);
+    const cabelo = new THREE.Mesh(new THREE.SphereGeometry(.158,24,12,0,Math.PI*2,0,Math.PI*.55), mat.cabelo); cabelo.scale.set(.95,1.05,1.04); cabelo.rotation.x=-.45; cabelo.position.set(0,1.645,-.015); g.add(cabelo);
+    const pernas = [-1,1].map(l=>{ const q=new THREE.Group(); q.position.set(l*.1,.86,0); g.add(q);
+      const m=new THREE.Mesh(new THREE.CapsuleGeometry(.07,.64,4,10), calca); m.position.y=-.41; m.castShadow=true; q.add(m);
+      const pe=new THREE.Mesh(RB(.1,.07,.22,.03), M(0x2c2c2e,{roughness:.6})); pe.position.set(0,-.82,.05); q.add(pe); return q; });
+    const bracos = [-1,1].map(l=>{ const o=new THREE.Group(); o.position.set(l*.24,1.36,0); g.add(o);
+      const s=new THREE.Mesh(new THREE.CapsuleGeometry(.052,.25,4,10), roupa); s.position.y=-.15; s.castShadow=true; o.add(s);
+      const an=new THREE.Group(); an.position.y=-.3; o.add(an);
+      const f=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.2,4,10), mat.manequim); f.position.y=-.12; an.add(f);
+      o.rotation.set(-.45,0,l*.12); an.rotation.x=-1.05; return o; });
+    const maco = new THREE.Group(); maco.position.set(0,1.0,.36); g.add(maco);
+    const [bc,bg] = tela(96,96); const bt = texDe(bc);
+    const selo = new THREE.Sprite(new THREE.SpriteMaterial({map:bt, depthTest:false, transparent:true})); selo.scale.set(.22,.22,1); selo.position.set(0,.34,0); selo.renderOrder=5; maco.add(selo);
+    const conta = n => { bg.clearRect(0,0,96,96); if(n>1){ bg.fillStyle="#bb706b"; bg.beginPath(); bg.arc(48,48,44,0,7); bg.fill(); bg.fillStyle="#fff"; bg.font=`600 44px ${FONTE}`; bg.textAlign="center"; bg.textBaseline="middle"; bg.fillText(String(n),48,51); } bt.needsUpdate=true; selo.visible = n>1; };
+    const bl = blob(0,0,.9,.9,g);
+    return {g, pernas, bracos, maco, conta};
+  }
+  const AND = {};
+  const filaEntrega = {}, viagens = {};
+  function pedirEntrega(de, c, para){ (filaEntrega[de] ||= []).push({c, para}); }
+  const VEL = 2.1;
+  function iniciarViagem(id, agora){
+    const fila = filaEntrega[id]; if(!fila?.length) return;
+    const para = fila[0].para, leva = [];
+    for(let i=0;i<fila.length && leva.length<12;i++) if(fila[i].para===para){ leva.push(fila[i]); fila.splice(i--,1); }
+    const a = AID[id];
+    const w = AND[id] ||= andarilho(a.roupa, a.c);
+    const pts = rota(id, para), seg = [];
+    let tot = 0; for(let i=1;i<pts.length;i++){ const d=pts[i].distanceTo(pts[i-1]); seg.push(d); tot+=d; }
+    leva.forEach((it,k)=>{ it.c.carregando = true; w.maco.attach(it.c.o); it.c.o.position.set(0,k*.024,0); it.c.o.rotation.set(0,0,0); it.c.o.scale.setScalar(.9); });
+    w.conta(leva.length);
+    w.g.position.copy(pts[0]); w.g.visible = true; M3[id].p.g.visible = false;
+    viagens[id] = {w, pts, seg, tot, s:0, fase:"ida", para, leva, olha:chegadaEm(para).olha, ini:agora, pausa:0};
+  }
+  function posEm(v, s){
+    let r = s; for(let i=0;i<v.seg.length;i++){ if(r<=v.seg[i] || i===v.seg.length-1){ const k=v.seg[i]?Math.min(1,r/v.seg[i]):1; return {p:v.pts[i].clone().lerp(v.pts[i+1],k), dir:v.pts[i+1].clone().sub(v.pts[i])}; } r-=v.seg[i]; }
+    return {p:v.pts[v.pts.length-1].clone(), dir:new THREE.Vector3(0,0,1)};
+  }
+  const angDe = d => Math.atan2(d.x, d.z);
+  const girar = (g, alvo, k) => { let d = alvo-g.rotation.y; while(d>Math.PI) d-=Math.PI*2; while(d<-Math.PI) d+=Math.PI*2; g.rotation.y += d*Math.min(1,k); };
+  function entregar(v){
+    for(const it of v.leva){
+      const c = it.c; c.carregando = false; c.pend = false; c.o.scale.setScalar(1);
+      S.attach(c.o);
+      if(it.para==="lixo"){ S.remove(c.o); continue; }
+      if(c.alvoFinal){ c.alvo = c.alvoFinal; c.alvoFinal = null; }
+      if(c.brilho){ brilhar(c.o.position); c.brilho=false; }
+    }
+    v.w.conta(0);
+  }
+  function andar(dt, t, agora){
+    for(const a of A) if(!viagens[a.id] && filaEntrega[a.id]?.length) iniciarViagem(a.id, agora);
+    for(const [id,v] of Object.entries(viagens)){
+      const w = v.w;
+      if(v.fase==="entrega"){
+        v.pausa += dt; girar(w.g, angDe(new THREE.Vector3(v.olha[0],0,v.olha[1]).sub(w.g.position)), dt*8);
+        w.bracos.forEach(b=>b.rotation.x = -.45 - Math.sin(Math.min(1,v.pausa/.5)*Math.PI)*.35);
+        w.pernas.forEach(p=>p.rotation.x*=.8);
+        if(v.pausa>.45 && v.leva.length){ entregar(v); v.leva = []; }
+        if(v.pausa>.9){ v.fase="volta"; v.pts = v.pts.slice().reverse(); v.seg = v.seg.slice().reverse(); v.s = 0; }
+        continue;
+      }
+      v.s += dt*VEL;
+      const {p, dir} = posEm(v, v.s);
+      w.g.position.set(p.x, Math.abs(Math.sin(v.s*3.2))*.03, p.z);
+      if(dir.lengthSq()>1e-4) girar(w.g, angDe(dir), dt*10);
+      const fase = v.s*3.2;
+      w.pernas[0].rotation.x = Math.sin(fase)*.5; w.pernas[1].rotation.x = -Math.sin(fase)*.5;
+      if(v.fase==="volta"){ w.bracos[0].rotation.x = -Math.sin(fase)*.35; w.bracos[1].rotation.x = Math.sin(fase)*.35; }
+      else w.bracos.forEach(b=>b.rotation.x=-.45);
+      if(v.s >= v.tot){
+        if(v.fase==="ida"){ v.fase="entrega"; v.pausa=0; }
+        else { w.g.visible=false; M3[id].p.g.visible=true; w.bracos.forEach(b=>b.rotation.x=-.45); delete viagens[id]; }
+      }
+    }
+  }
+  // sem movimento: entrega na hora
+  function entregarTudo(){
+    for(const [id,v] of Object.entries(viagens)){ if(v.leva.length) entregar(v); v.w.g.visible=false; M3[id].p.g.visible=true; delete viagens[id]; }
+    for(const id in filaEntrega){ for(const it of filaEntrega[id]){ const c=it.c; c.pend=false; if(it.para==="lixo") S.remove(c.o); else if(c.alvoFinal){ c.alvo=c.alvoFinal; c.alvoFinal=null; } } filaEntrega[id]=[]; }
   }
   function encherArquivo(){
     const n = Math.min(8, D.funil.descartado||0);
@@ -1255,7 +1364,6 @@ function cena(){
     if(voo){ const k=Math.min(1,Math.max(0,(agora-voo.ini)/voo.dur)), e=ease(k); cam.position.lerpVectors(voo.p0,voo.p1,e); ctr.target.lerpVectors(voo.a0,voo.a1,e); if(k>=1) voo=null; }
     ctr.update();
     if(mov){
-      W_faixa.offset.x -= dt*.6;
       if(agua) agua.material.uniforms.time.value += dt*.35;
       for(const a of A){ const m=M3[a.id], s=m.sit, ph=a.p[0], P=m.p;
         const resp = Math.sin(t*1.5+ph)*.012;
@@ -1275,13 +1383,10 @@ function cena(){
       leds.forEach((l,i)=>{ l.material.emissiveIntensity = (Math.sin(t*5+i*1.3)>.2) ? 1.6 : .2; });
       if(agora-ultTela>420){ ultTela=agora; fTela++; for(const a of A){ const m=M3[a.id]; if(m.mon && m.sit==="trabalhando") desenhaMonitor(m.mon,a,fTela); } }
     }
+    if(mov) andar(dt, t, agora); else if(Object.keys(viagens).length || Object.values(filaEntrega).some(f=>f.length)) entregarTudo();
     pastas.forEach(c=>{
-      if(c.anim){
-        const k=Math.min(1,(agora-c.anim.ini)/c.anim.dur), e=ease(k), tt=c.anim.de+(c.anim.para-c.anim.de)*e;
-        c.o.position.copy(curva.getPointAt(Math.min(1,Math.max(0,tt)))).setY(.95+Math.sin(k*Math.PI)*.25);
-        c.o.rotation.y += dt*.6;
-        if(k>=1){ c.anim=null; if(c.brilho){ brilhar(c.o.position); c.brilho=false; } }
-      } else if(c.alvo){ c.o.position.lerp(c.alvo.p, mov?.1:1); c.o.rotation.y += ((c.alvo.r||0)-c.o.rotation.y)*(mov?.1:1); }
+      if(c.carregando) return;
+      if(c.alvo){ c.o.position.lerp(c.alvo.p, mov?.1:1); c.o.rotation.y += ((c.alvo.r||0)-c.o.rotation.y)*(mov?.1:1); }
       c.o.scale.setScalar(c.l && c.l.id===selLead ? 1.25+.05*Math.sin(t*5) : 1);
     });
     for(let i=saindo.length-1;i>=0;i--){ const c=saindo[i], k=Math.min(1,(agora-c.anim.ini)/c.anim.dur), e=ease(k);
@@ -1309,7 +1414,6 @@ function cena(){
   setInterval(luz, 60000);
   W = {aplicar, focar, vista, luz, rotulos};
 }
-let W_faixa = null;
 // no celular o padrão é "Só números"; o estúdio 3D abre quando você pedir
 if(innerWidth < 700){ vista("num"); } else iniciar3D();
 

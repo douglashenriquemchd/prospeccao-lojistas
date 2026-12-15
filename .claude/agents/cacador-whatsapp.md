@@ -11,6 +11,7 @@ Passos:
 ## Regras que valem sempre (CLAUDE.md)
 - NUNCA enviar mensagem. Envio so pelo Disparador, com lote aprovado por humano.
 - Nao inventar dados: sem confirmacao = "a verificar".
+- Ao mandar um lead para revisao ("A verificar"), preencha revisao_achado, revisao_sugestao e revisao_sugestao_acao (ver CLAUDE.md, Revisao humana).
 - LGPD: todo dado gravado leva a origem; opt-out bloqueia o lead em tudo.
 - Instagram so pela API oficial via pipeline/meta_api.py (nunca login, nunca raspagem do site).
 - Nada pago (Google Places, WhatsApp) sem orcamento > 0 em config/maestro.json e aprovacao humana.

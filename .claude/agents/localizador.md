@@ -16,6 +16,7 @@ Passos:
 ## Regras que valem sempre (CLAUDE.md)
 - NUNCA enviar mensagem. Envio so pelo Disparador, com lote aprovado por humano.
 - Nao inventar dados: sem confirmacao = "a verificar".
+- Ao mandar um lead para revisao ("A verificar"), preencha revisao_achado, revisao_sugestao e revisao_sugestao_acao (ver CLAUDE.md, Revisao humana).
 - LGPD: todo dado gravado leva a origem; opt-out bloqueia o lead em tudo.
 - Google Places so pela porta unica pipeline/places_api.py, dentro da cota gratuita (config/maestro.json -> google_places). Valor acima disso so com aprovacao humana (futuro Agente de orcamento).
 - Banco: os scripts geram .sql; aplique com a ferramenta execute_sql do Supabase (projeto fuiiktaiqldpptojvquy) e confira o resultado.
