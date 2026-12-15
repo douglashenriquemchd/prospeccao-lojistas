@@ -12,6 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from comum import RAIZ
 import meta_api
+import places_api
 
 SQL = """select json_build_object(
  'agora', now(),
@@ -27,7 +28,8 @@ SQL = """select json_build_object(
  'opt_out_por_lote', (select coalesce(json_object_agg(lote_id,n),'{}') from (select l.lote_id,count(*) n from opt_out o join leads l on l.cnpj=o.valor and o.tipo='cnpj' group by 1) s),
  'execucoes_recentes', (select coalesce(json_agg(e order by e.id desc),'[]') from (select id,etapa,lote_id,executado_em,resumo->>'erro' erro from execucoes order by id desc limit 30) e))"""
 
-ETAPAS = [("bruto", "2_cnpj (validar CNPJ)"), ("validado", "3_redes (Instagram/site e nota)"),
+ETAPAS = [("bruto", "2_cnpj (validar CNPJ)"),
+          ("validado", "localizador (Google Maps) e depois 3_redes (Instagram/site e nota)"),
           ("qualificado", "4_whatsapp"), ("com_whatsapp", "5_redator (rascunhos)"),
           ("pronto_para_envio", "AGUARDA APROVACAO HUMANA do lote")]
 
@@ -54,11 +56,19 @@ def decidir(e, cfg):
                     for l in e["lotes"] if l["id"] == lote), 0)
         if env and n / env > fr["opt_out_no_lote_acima_de"]:
             freios.append(f"lote {lote}: opt-out {n}/{env} acima do limite -> envios pausados")
-    expira = cfg["limites_por_etapa"]["meta_api"].get("token_expira_em")
+    mcfg = cfg["limites_por_etapa"]["meta_api"]
+    expira = mcfg.get("token_expira_em")
     if expira:
         dias = (datetime.fromisoformat(expira).date() - datetime.now(timezone.utc).date()).days
-        if dias <= 15:
-            freios.append(f"token da Meta expira em {dias} dias ({expira}): gerar token permanente")
+        if dias <= mcfg.get("token_freio_dias_antes", 7):
+            freios.append(f"token da Meta expira em {dias} dias ({expira}): Instagram vai parar. Gerar token novo/permanente JA (decisao humana)")
+        elif dias <= mcfg.get("token_aviso_dias_antes", 30):
+            propostas.append(f"token da Meta expira em {dias} dias ({expira}): gerar token permanente de usuario do sistema (decisao humana)")
+    pl = places_api.situacao()
+    if not pl["habilitado"]:
+        propostas.append("Localizador (Google Maps) desligado: falta a chave do Google Places ou aprovacao (decisao humana)")
+    elif pl["buscas_mes"] >= cfg["freios_automaticos"]["gasto_mensal_acima_de_fracao_do_orcamento"] * pl["max_mes"]:
+        freios.append(f"Google Places: {pl['buscas_mes']}/{pl['max_mes']} buscas no mes (perto do teto da cota gratuita) -> Localizador pausado")
     meta = meta_api.situacao()
     if meta.get("bloqueado_ate") and meta["bloqueado_ate"] > datetime.now(timezone.utc).isoformat():
         freios.append(f"Instagram (Meta API) em espera ate {meta['bloqueado_ate']} ({meta.get('motivo_bloqueio')})")

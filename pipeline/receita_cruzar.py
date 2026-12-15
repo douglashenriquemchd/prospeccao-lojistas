@@ -1,6 +1,9 @@
 """Cruza estabelecimentos filtrados da base aberta da Receita (CNPJ) com os leads do banco.
 
-Uso: python3 pipeline/receita_cruzar.py <pasta_com_est*.csv> <leads.db> <saida_dir>
+Uso: python3 pipeline/receita_cruzar.py <pasta_com_est*.csv> <leads.json> <saida_dir>
+  leads.json: exportado do Supabase com
+  select json_agg(json_build_object('id',l.id,'nome',l.nome,'cidade_normalizada',l.cidade_normalizada,'status',l.status,
+    'bairro',l.bairro,'tel',(select valor from canais where lead_id=l.id and tipo='telefone' limit 1))) from leads l where l.cnpj is null
 
 Entrada: CSVs gerados pelo filtro (layout oficial 'Estabelecimentos', ';', sem cabecalho),
          ja restritos a UF=SC e CNAE 4781400 ou nome com palavra-chave.
@@ -13,7 +16,7 @@ import csv
 import difflib
 import glob
 import re
-import sqlite3
+import json
 import sys
 import unicodedata
 from pathlib import Path
@@ -77,10 +80,7 @@ def main(pasta, db, saida):
                 })
     print(f"estabelecimentos filtrados: {len(estab)}")
 
-    con = sqlite3.connect(db); con.row_factory = sqlite3.Row
-    leads = con.execute("""SELECT l.id, l.nome, l.cidade_normalizada, l.status, l.bairro,
-                                  (SELECT valor FROM canais WHERE lead_id=l.id AND tipo='telefone') tel
-                           FROM leads l ORDER BY l.id""").fetchall()
+    leads = json.load(open(db, encoding="utf-8")) or []
 
     cand_rows, usados = [], set()
     for ld in leads:

@@ -1,7 +1,8 @@
 """Etapa 3 (coleta de evidencias): acha o Instagram de cada loja e guarda bio, site e posts.
 
 Uso: python3 pipeline/redes_coletar.py <entrada.json> <saida.json>
-  entrada: lista de {"cnpj", "nome", "cidade", "bairro", "handles": [opcional, @ ja conhecidos]}
+  entrada: lista de {"cnpj", "nome", "cidade", "bairro", "handles": [opcional, @ ja conhecidos],
+           "handle_do_maps": opcional, "confirmado" = so tenta esse @ (vem do Localizador)}
 
 Como funciona:
 - Usa so a API oficial (Business Discovery) pela conta comercial da annakock. O token e
@@ -108,6 +109,8 @@ def main(entrada, saida):
         tentativas, achado = [], None
         fixos = loja.get("handles", [])
         lista = fixos + [v for v in variacoes(loja["nome"], loja["cidade"]) if v not in fixos]
+        if loja.get("handle_do_maps") == "confirmado":
+            lista = fixos          # @ veio da ficha do Maps ligada ao CNPJ: 1 consulta, sem adivinhar
         for h in lista[:max(MAX_VARIACOES, len(fixos))]:      # nunca mais tentativas que o limite
             try:
                 perfil, erro = business_discovery(h.lstrip("@"), CAMPOS)
