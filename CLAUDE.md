@@ -45,6 +45,11 @@ O Disparador hoje so simula: nao tem codigo de envio e recusa enquanto faltar lo
 - Agentes nunca decidem esses leads sozinhos e pulam leads com proxima_acao "Conta-chave" (abordagem direta do humano, fora do lote comum).
 - Aprovacao de mensagens e lotes tambem e na sala: o Redator grava rascunhos (mensagens.status='rascunho'); o humano aprova cada mensagem (status 'aprovada') ou tira do lote (status 'cancelada', lead volta para com_whatsapp), e "Aprovar lote" grava lotes.aprovado_envio_em e aprovado_por. Aprovar nao envia: o Disparador so envia mensagem aprovada de lote aprovado e ainda continua bloqueado pelas outras travas.
 
+## Ficha da loja
+- Funcao ficha_loja(id) no banco junta tudo de uma loja (dados, contatos com origem, evidencias por etapa, citacoes de concorrentes, mensagens, opt-out); buscar_lojas(texto) busca por nome, cidade, CNPJ ou @. Telefones saem mascarados.
+- No escritorio: clicar numa pasta abre a ficha; a barra de cima tem busca, Pendentes e Lojas (em andamento e arquivo). Da ficha de uma descartada o humano pode reabrir para revisao.
+- Para a ficha ficar completa, todo agente registra o que achou em evidencias (etapa, campo, valor, fonte).
+
 ## Status de lead
 bruto > validado > qualificado > com_whatsapp > pronto_para_envio > enviado > respondeu > pedido
 Tambem: descartado (com motivo).
