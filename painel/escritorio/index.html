@@ -1809,7 +1809,7 @@ function textosDe(p){
 function linhasDe(s){
   s=String(s).trim();
   if(s.startsWith("{")){ try{ const o=JSON.parse(s); if(typeof o.result==="string") s=o.result; else if(Array.isArray(o.rows)) return o.rows; }catch(e){} }
-  const m=s.match(/<untrusted-data-[^>]+>\s*([\s\S]*?)\s*<\/untrusted-data/);
+  const m=s.match(/<untrusted-data-[^>]+>\s*(\[[\s\S]*\])\s*<\/untrusted-data/);
   if(m) return JSON.parse(m[1]);
   if(s.startsWith("[")) return JSON.parse(s);
   const i=s.indexOf("[{"), j=s.lastIndexOf("}]"); if(i>=0&&j>i) return JSON.parse(s.slice(i,j+2));
