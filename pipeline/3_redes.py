@@ -11,7 +11,7 @@ Duas fases (a analise do texto e feita pelo agente de IA; o calculo e fixo e aud
         "segmento_lingerie_ou_praia": true|false, "vende_atacado": true|false,
         "evidencias": ["trecho + link do post", ...]}
 
-  2) python3 pipeline/3_redes.py nota <respostas.json> <coleta.json> <saida.sql> [--lote LOTE]
+  2) python3 pipeline/3_redes.py nota <respostas.json> <fichas.json> <saida.sql> [--lote LOTE]
      Aplica a rubrica de config/icp.json e grava o SQL: nota, status (qualificado / a verificar /
      descartado com motivo), canal Instagram e evidencias com o link de cada post.
 """
