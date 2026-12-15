@@ -1,0 +1,25 @@
+{
+  "_fonte": "Lido em 15/12/2026 de annakock.com.br (CSS e logo) e do Instagram @annakocksleepwear (bio e 30 ultimos posts, via API oficial).",
+  "nome": "Anna Kock Sleepwear",
+  "cores": {
+    "grafite_logo": "#3c3c3c",
+    "grafite_texto": "#595b60",
+    "ardosia": "#656d78",
+    "nude_areia": "#e4dbd4",
+    "azul_nevoa": "#eaf1f9",
+    "azul_poeira": "#8ea8c5",
+    "salvia": "#8ead98",
+    "rosa_terroso": "#bb706b",
+    "rosa_terroso_escuro": "#a6524d",
+    "cinza_azulado": "#81959e",
+    "fundo": "#ffffff"
+  },
+  "tipografia": "Montserrat (pesos 300, 400 e 500)",
+  "logo": "Monocromatico em grafite (#3c3c3c), https://annakock.com.br/img/logo.svg",
+  "posicionamento": {
+    "site": "B2B: fabrica de pijamas no atacado, direto da fabrica, para lojistas; linhas feminino, plus size, infantil e masculino; orcamento e cadastro de lojista.",
+    "instagram": "Lifestyle: leveza, delicadeza, conforto, desacelerar, momentos em casa e em familia (mae e filha, pai e filho, pet). Materiais e detalhes: viscolycra, algodao, renda. Estampas assinatura: listras largas e xadrez.",
+    "tom_de_voz": "Acolhedor, calmo e delicado; frases curtas; convida a pausa; sem exageros nem urgencia."
+  },
+  "uso": "Visual do painel e do escritorio 3D; referencia de tom para o Redator (mensagem ao lojista e B2B, mas com a mesma delicadeza)."
+}
