@@ -308,12 +308,13 @@ function estacao(l){
     case "validado": return HUMANO.test(a) ? "aprovacao" : MAPS.test(a) ? "localizador" : "analista-redes";
     case "qualificado": return "cacador-whatsapp";
     case "com_whatsapp": return "redator";
-    case "pronto_para_envio": return "aprovacao";
+    // mensagem já aprovada por você: a loja segue para o Disparador (que só envia com o número oficial)
+    case "pronto_para_envio": return (D.mensagens||[]).some(m=>m.lead_id===l.id && m.status==="rascunho") ? "aprovacao" : "disparador";
     case "enviado": case "respondeu": case "pedido": return "disparador";
     default: return null;
   }
 }
-const filaDe = id => id==="maestro" ? D.leads.length : id==="disparador" ? (D.enviadas||0) : D.leads.filter(l=>estacao(l)===id).length;
+const filaDe = id => id==="maestro" ? D.leads.length : id==="disparador" ? (D.enviadas||0) + D.leads.filter(l=>l.status==="pronto_para_envio" && estacao(l)==="disparador").length : D.leads.filter(l=>estacao(l)===id).length;
 const filaLista = id => D.leads.filter(l=>estacao(l)===id);
 const temFila = a => !!a.fl;
 
@@ -652,13 +653,16 @@ const MSGF = {}; let MCONF = {};
 const emConf = k => MCONF.k===k && Date.now()<MCONF.ate;
 function sqlMsg(acao, ref){
   const d = hojeBR(), q = x => "'"+String(x).replace(/'/g,"''")+"'";
-  if(acao==="aprovar") return `update mensagens set status='aprovada', aprovada_em=now() where id=${ref} and status='rascunho'; select 1 as x;`;
+  const PROX = q("Mensagem aprovada por voce ("+d+"): aguardando o envio pelo numero oficial de WhatsApp");
+  if(acao==="aprovar") return `begin; update mensagens set status='aprovada', aprovada_em=now() where id=${ref} and status='rascunho';
+    update leads set proxima_acao=${PROX} where id=(select lead_id from mensagens where id=${ref}) and status='pronto_para_envio'; commit; select 1 as x;`;
   if(acao==="tirar") return `begin; set local pipeline.etapa = 'revisao_humana';
     update leads set status='com_whatsapp', proxima_acao=${q("Mensagem retirada por voce na aprovacao ("+d+"): decidir depois")} where id=(select lead_id from mensagens where id=${ref}) and status='pronto_para_envio';
     insert into evidencias (lead_id, etapa, campo, valor, fonte) select lead_id, 'revisao_humana', 'decisao_humana', 'mensagem retirada do lote', ${q("Escritorio 3D: aprovacao em "+d)} from mensagens where id=${ref};
     update mensagens set status='cancelada' where id=${ref} and status in ('rascunho','aprovada'); commit; select 1 as x;`;
   if(acao==="lote") return `begin;
     update mensagens set status='aprovada', aprovada_em=coalesce(aprovada_em, now()) where lote_id=${q(ref)} and status='rascunho';
+    update leads set proxima_acao=${PROX} where status='pronto_para_envio' and id in (select lead_id from mensagens where lote_id=${q(ref)} and status='aprovada');
     update lotes set aprovado_envio_em=now(), aprovado_por=${q("voce, no escritorio 3D ("+d+")")} where id=${q(ref)};
     commit; select 1 as x;`;
 }
