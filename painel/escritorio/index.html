@@ -377,7 +377,7 @@ function lerUmaVez(sql){
         if(fim) return;
         if(ev.type === "data" && ev.result?.cache?.revalidating) return;  // espera a versao fresca
         fim = true; clearTimeout(t); setTimeout(() => { try{un&&un();}catch(e){} }, 0);
-        if(ev.type === "data"){ try{ ok(ler(ev.result.payload ?? ev.result)); }catch(e){ falha({code:"leitura", message:String(e?.message||e)}); } }
+        if(ev.type === "data"){ try{ ok(ler(ev.result)); }catch(e){ falha({code:"leitura", message:String(e?.message||e)}); } }
         else falha(ev.error || {code:"desconhecido"});
       }, {cache:{staleTime:15000, gcTime:300000}});
     }catch(e){ fim = true; clearTimeout(t); falha(e); }
@@ -388,8 +388,11 @@ async function consulta(sql){
   try{ return await lerUmaVez(sql); }
   catch(e1){
     if(["needs_reauth","server_not_connected","not_in_manifest","blocked_by_policy","not_granted","capability_disabled","held_export"].includes(e1?.code)) throw e1;
-    const r = await MCP.callTool("Supabase","execute_sql",{project_id: PROJ, query: sql});
-    return ler(r?.payload ?? r);
+    let r;
+    try{ r = await MCP.callTool("Supabase","execute_sql",{project_id: PROJ, query: sql}); }
+    catch(e2){ throw {code: e2?.code||"chamada", message: (e2?.message||String(e2))+" | leitura ao vivo: "+(e1?.code||"")+" "+(e1?.message||"")}; }
+    try{ return ler(r); }
+    catch(e3){ throw {code:"leitura", message: e3.message+" | leitura ao vivo: "+(e1?.code||"")+" "+(e1?.message||"")}; }
   }
 }
 function textoErro(e){
@@ -405,7 +408,8 @@ function textoErro(e){
     timeout:"O banco demorou demais para responder. Tente de novo.",
     held_export: e?.message || "Conectores não podem rodar nesta página."
   };
-  return (M[c] || "Não consegui ler o banco.") + (c ? ` (código: ${c}${e?.message && !M[c] ? " – "+String(e.message).slice(0,140) : ""})` : "");
+  const det = String(e?.message || (typeof e==="string"?e:"") || "").slice(0,260);
+  return (M[c] || "Não consegui ler o banco.") + ` (código: ${c||"sem código"}${det && !M[c] ? " – "+det : ""})`;
 }
 const qs = x => "'"+String(x).replace(/'/g,"''")+"'";
 function abrirPainel(){ if(FECHADOS.delete("painel")) estadoCaixas(); }
@@ -1791,12 +1795,35 @@ function cena(){
 if(innerWidth < 700){ vista("num"); } else iniciar3D();
 
 // ---------- dados ao vivo (conector do Supabase de quem abre a página) ----------
+// Le a resposta do execute_sql em qualquer formato que o conector entregue
+// (payload objeto/texto, structuredContent ou blocos de texto) e devolve linhas[0].x.
+function textosDe(p){
+  const out=[], add=v=>{ if(v==null) return; if(typeof v==="string") out.push(v); else if(typeof v==="object"){
+      if(typeof v.result==="string") out.push(v.result); if(Array.isArray(v)) out.push(JSON.stringify(v));
+      if(Array.isArray(v.content)) v.content.forEach(c=>{ if(typeof c?.text==="string") add(c.text); });
+      if(v.payload!==undefined) add(v.payload); if(v.structuredContent!==undefined) add(v.structuredContent);
+      if(v.result && typeof v.result==="object") add(v.result);
+      if(!out.length) out.push(JSON.stringify(v)); } };
+  add(p); return out;
+}
+function linhasDe(s){
+  s=String(s).trim();
+  if(s.startsWith("{")){ try{ const o=JSON.parse(s); if(typeof o.result==="string") s=o.result; else if(Array.isArray(o.rows)) return o.rows; }catch(e){} }
+  const m=s.match(/<untrusted-data-[^>]+>\s*([\s\S]*?)\s*<\/untrusted-data/);
+  if(m) return JSON.parse(m[1]);
+  if(s.startsWith("[")) return JSON.parse(s);
+  const i=s.indexOf("[{"), j=s.lastIndexOf("}]"); if(i>=0&&j>i) return JSON.parse(s.slice(i,j+2));
+  throw new Error("resposta sem linhas");
+}
 function ler(p){
-  let s = typeof p === "string" ? p : (typeof p?.result === "string" ? p.result : p?.content?.[0]?.text ?? JSON.stringify(p));
-  if (s.trim().startsWith("{")) { try { const o = JSON.parse(s); if (typeof o.result === "string") s = o.result; } catch (e) {} }
-  const m = s.match(/<untrusted-data-[^>]+>\s*([\s\S]*?)\s*<\/untrusted-data/);
-  const linhas = JSON.parse(m ? m[1] : s);
-  const x = linhas[0].x; return typeof x === "string" ? JSON.parse(x) : x;
+  let ult=null;
+  for(const s of textosDe(p)){
+    try{ const linhas=linhasDe(s); if(!Array.isArray(linhas)||!linhas.length) throw new Error("nenhuma linha");
+      const x=linhas[0].x; return typeof x==="string" ? JSON.parse(x) : x; }
+    catch(e){ ult=e; }
+  }
+  const amostra=JSON.stringify(p)?.slice(0,160);
+  const err=new Error((ult?.message||"formato desconhecido")+" · início da resposta: "+amostra); err.code="leitura"; throw err;
 }
 (async () => {
   try {
@@ -1804,9 +1831,9 @@ function ler(p){
     if (!mcp) return;
     MCP = mcp;
     mcp.watchTool("Supabase", "execute_sql", {project_id: PROJ, query: SQL}, ev => {
-      if (ev.type !== "data") return;
+      if (ev.type !== "data"){ $("#fonte").textContent = "Painel ao vivo sem conexão ("+(ev.error?.code||"erro")+"); mostrando o retrato de 15/12/2026."; return; }
       try {
-        const n = ler(ev.result.payload);
+        const n = ler(ev.result);
         D = {funil:n.funil||{}, humano:n.humano||0, enviadas:n.enviadas||0, ultima:n.ultima, agentes:n.agentes?.length?n.agentes:D.agentes,
              execs:n.execs||[], leads:n.leads||[], descartes:n.descartes||[], revisao:n.revisao||[], mensagens:n.mensagens||[], lotes:n.lotes||[]};
         for(const id in MSGF) aplicarMsgLocal(MSGF[id]);
@@ -1814,7 +1841,7 @@ function ler(p){
         textos(); relogio(); W?.aplicar(true);
         const quando = ev.result.cache?.storedAt ? new Date(ev.result.cache.storedAt) : new Date();
         $("#fonte").textContent = `Dados ao vivo do Supabase, lidos às ${quando.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}. Atualiza a cada minuto. Nenhuma mensagem é enviada por esta página.`;
-      } catch (e) { $("#fonte").textContent = "Não consegui ler a resposta do banco; mostrando o retrato de 15/12/2026."; }
+      } catch (e) { $("#fonte").textContent = "Não consegui ler a resposta do banco ("+String(e?.message||e).slice(0,120)+"); mostrando o retrato de 15/12/2026."; }
     }, {refetchInterval: 60000});
   } catch (e) {}
 })();
