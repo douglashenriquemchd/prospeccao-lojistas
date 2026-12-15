@@ -1,29 +1,59 @@
 {
-  "_nota": "Modelos de mensagem. No WhatsApp oficial, a primeira mensagem para quem nao falou com a marca precisa ser um modelo aprovado pela Meta: este texto e o rascunho do modelo. Variaveis: {loja}, {cidade}. Nunca citar concorrente. Sempre com opcao de sair.",
+  "_nota": "Modelo UNICO de primeiro contato, aprovado pelo humano em 15/12/2026. Texto fixo, sem variaveis e sem botoes. No WhatsApp oficial vira o modelo (template) enviado para aprovacao da Meta. Sem follow-up: quem nao responde nao recebe outra mensagem. Resposta positiva = encaminhar ao vendedor. Nunca citar concorrente. Sempre com opcao de sair.",
   "modelos": {
-    "abertura-v1": {
+    "primeiro-contato-v1": {
       "sequencia": 0,
-      "texto": "Olá, {loja}! Tudo bem? Aqui é da Anna Kock Sleepwear, fábrica de pijamas de Santa Catarina. Atendemos lojistas no atacado e vimos que a loja de vocês em {cidade} trabalha com moda íntima e conforto. Posso enviar nosso catálogo de atacado com preços e condições para lojistas?\n\nSe preferir não receber nossas mensagens, é só responder SAIR."
-    },
-    "followup-1": {
-      "sequencia": 1,
-      "texto": "Olá, {loja}! Passando para saber se posso enviar o catálogo de atacado da Anna Kock Sleepwear. Se preferir não receber, responda SAIR."
-    },
-    "followup-2": {
-      "sequencia": 2,
-      "texto": "Olá, {loja}! Temos coleção nova de pijamas para lojistas. Quer receber o catálogo? Para não receber mais mensagens, responda SAIR."
-    },
-    "followup-3": {
-      "sequencia": 3,
-      "texto": "Olá, {loja}! Esta é nossa última mensagem. Se um dia quiser conhecer os pijamas da Anna Kock Sleepwear para a loja, é só chamar aqui. Obrigado!"
+      "aprovado_em": "2026-12-15",
+      "texto": "Olá!\n\nTudo bem?\n\nAqui é da Anna Kock Sleepwear, fábrica de pijamas de Santa Catarina.\n\nAtendemos lojistas no atacado e vimos que a loja de vocês trabalha com pijamas e moda conforto.\n\nPosso pedir para um dos nossos vendedores te enviar o catálogo de atacado, com preços e condições para lojistas?\n\nPara não receber mais mensagens, responda SAIR."
     }
   },
   "por_regiao": {
-    "_nota": "Opcional: modelo diferente por onda (clima, frete). Ex.: {\"nordeste-norte\": \"abertura-verao-v1\"}"
+    "_nota": "Desativado: modelo unico para todas as regioes (decisao de 15/12/2026)."
   },
   "palavras_proibidas": [
     "vimos que vocês vendem",
     "concorrente",
     "mais barato que"
-  ]
+  ],
+  "modelo_padrao": "primeiro-contato-v1",
+  "respostas": {
+    "_nota": "Classificacao da resposta ao primeiro contato (pipeline/6_respostas.py). Opt-out vem de config/maestro.json. Positiva = encaminhar ao vendedor. Negativa = sem interesse, nao contatar de novo. Ambigua ou mista = revisao humana.",
+    "positivas": [
+      "sim",
+      "quero",
+      "pode",
+      "pode sim",
+      "pode enviar",
+      "pode mandar",
+      "manda",
+      "mande",
+      "envia",
+      "envie",
+      "claro",
+      "com certeza",
+      "tenho interesse",
+      "gostaria",
+      "gostaria sim",
+      "quero conhecer",
+      "ok",
+      "okay",
+      "aceito",
+      "por favor",
+      "bora",
+      "vamos"
+    ],
+    "negativas": [
+      "nao tenho interesse",
+      "sem interesse",
+      "nao obrigad",
+      "nao, obrigad",
+      "agora nao",
+      "nao precisa",
+      "nao quero",
+      "nao trabalhamos",
+      "nao vendemos",
+      "ja temos fornecedor",
+      "nao e o momento"
+    ]
+  }
 }

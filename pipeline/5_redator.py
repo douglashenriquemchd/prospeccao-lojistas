@@ -1,9 +1,9 @@
-"""Etapa 5 - Redator: escreve o rascunho da primeira mensagem de cada loja do lote.
+"""Etapa 5 - Redator: monta o lote com o modelo UNICO de primeiro contato (texto fixo, sem variaveis).
 
-Uso: python3 pipeline/5_redator.py <leads.json> <saida.sql> --lote LOTE [--modelo abertura-v1]
+Uso: python3 pipeline/5_redator.py <leads.json> <saida.sql> --lote LOTE [--modelo primeiro-contato-v1]
 <leads.json>: exportado do Supabase com SQL_LEADS (leads 'com_whatsapp' do lote + WhatsApp confirmado).
-O agente acrescenta a cada loja "apelido" (nome como a loja se apresenta, com acentos) e "cidade_exibicao" (ex.: "Florianópolis").
-Gera rascunhos (mensagens.status='rascunho') e muda o lead para 'pronto_para_envio'.
+O texto vem de config/mensagens/padrao.json, aprovado pelo humano em 15/12/2026; o Redator nao escreve nem altera nada.
+Sem follow-up. Gera rascunhos (mensagens.status='rascunho') e muda o lead para 'pronto_para_envio'.
 NAO envia nada. O envio depende da aprovacao humana do lote (lotes.aprovado_envio_em) - etapa 6.
 Travas: so WhatsApp 'confirmado'; nenhum nome de marca concorrente no texto; frase de saida obrigatoria;
 lead com opt-out e pulado.
@@ -34,9 +34,10 @@ def termos_concorrentes():
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("leads"); a.add_argument("saida")
-    a.add_argument("--lote", required=True); a.add_argument("--modelo", default="abertura-v1")
+    a.add_argument("--lote", required=True); a.add_argument("--modelo", default=None)
     o = a.parse_args()
     cfg = json.load(open(RAIZ / "config/mensagens/padrao.json", encoding="utf-8"))
+    o.modelo = o.modelo or cfg["modelo_padrao"]
     modelo = cfg["modelos"][o.modelo]
     proibidas = termos_concorrentes() | {p.lower() for p in cfg["palavras_proibidas"]}
 
@@ -44,8 +45,7 @@ def main():
     for l in json.load(open(o.leads, encoding="utf-8")):
         if not l.get("whatsapp"):
             pulados.append((l["nome"], "sem whatsapp confirmado")); continue
-        # "apelido": como a loja se apresenta (bio/perfil), com acentos; o agente preenche. Sem apelido usa o nome do cadastro.
-        texto = modelo["texto"].format(loja=(l.get("apelido") or l["nome"]).strip(), cidade=l.get("cidade_exibicao") or l["cidade"])
+        texto = modelo["texto"]  # modelo unico, igual para todas as lojas
         achou = [p for p in proibidas if re.search(r"\b" + re.escape(p) + r"\b", texto.lower())]
         if achou:
             pulados.append((l["nome"], f"texto cita termo proibido: {achou}")); continue

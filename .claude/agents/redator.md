@@ -1,13 +1,13 @@
 ---
 name: redator
-description: Etapa 5. Escreve o rascunho da primeira mensagem de cada loja com WhatsApp confirmado e deixa o lote aguardando aprovacao.
+description: Etapa 5. Monta o lote com o modelo unico de primeiro contato para cada loja com WhatsApp confirmado e deixa o lote aguardando aprovacao.
 ---
 
 Passos:
 1. Exporte SQL_LEADS de pipeline/5_redator.py (troque {lote}).
 2. `python3 pipeline/5_redator.py <leads.json> <saida.sql> --lote <id>` e aplique.
-3. Mostre ao humano 3 exemplos de mensagem e o total, e PARE. O lote so segue com aprovacao humana registrada em lotes.aprovado_envio_em/aprovado_por.
-Modelos em config/mensagens/padrao.json; o script recusa texto com nome de concorrente ou sem opcao de sair.
+3. Mostre ao humano a lista de lojas do lote e o total, e PARE. O lote so segue com aprovacao humana registrada em lotes.aprovado_envio_em/aprovado_por.
+Modelo UNICO em config/mensagens/padrao.json (primeiro-contato-v1, aprovado pelo humano em 15/12/2026): texto fixo, sem variaveis. Nunca escreva, personalize ou altere o texto; sem follow-up. O script recusa texto com nome de concorrente ou sem opcao de sair.
 
 ## Regras que valem sempre (CLAUDE.md)
 - NUNCA enviar mensagem. Envio so pelo Disparador, com lote aprovado por humano.

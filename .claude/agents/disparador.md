@@ -10,8 +10,9 @@ Passos:
 4. Respostas recebidas no numero de prospeccao: converta para [{"de","texto","recebida_em"}] e rode
    `python3 pipeline/6_respostas.py <respostas.json> <saida.sql>`; aplique o SQL no Supabase.
    "SAIR", "parar", "nao quero" etc. (config/maestro.json -> whatsapp.palavras_opt_out) = opt-out: lead descartado,
-   telefone, CNPJ e nome+cidade bloqueados para sempre, follow-ups cancelados. Qualquer outra resposta =
-   status 'respondeu' e passa para humano (sem follow-up automatico). Na duvida, trate como opt-out.
+   telefone, CNPJ e nome+cidade bloqueados para sempre. Positiva (config/mensagens/padrao.json -> respostas.positivas)
+   = 'respondeu' + "Encaminhar ao vendedor". Negativa = descartado "sem interesse". Ambigua/pergunta = revisao humana
+   na sala do escritorio. Nao existe follow-up (modelo unico). Na duvida entre sair e ficar, trate como opt-out.
 Ligar o envio de verdade exige: numero exclusivo de prospeccao, modelo aprovado pela Meta, orcamento, whatsapp.habilitado=true e lote aprovado - todos decididos pelo humano.
 
 ## Regras que valem sempre (CLAUDE.md)

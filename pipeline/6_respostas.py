@@ -8,9 +8,12 @@ Para cada resposta, localiza a ultima mensagem enviada para aquele numero (tabel
   - pedido para sair (palavras de config/maestro.json -> whatsapp.palavras_opt_out, palavra inteira):
       lead -> 'descartado' (motivo "pediu para sair"), opt_out por telefone, CNPJ e nome+cidade,
       follow-ups pendentes -> 'cancelada'. Nunca mais e contatado, nem em lotes futuros.
-  - qualquer outra resposta:
-      lead -> 'respondeu', proxima_acao "Atender: passar para humano", follow-ups pendentes ->
-      'cancelada' (quem respondeu nao recebe follow-up automatico).
+  - resposta positiva (config/mensagens/padrao.json -> respostas.positivas): lead -> 'respondeu',
+      proxima_acao "Encaminhar ao vendedor" (o vendedor recebe a ficha da loja e continua a conversa).
+  - resposta negativa (respostas.negativas): lead -> 'descartado' (motivo "sem interesse"), sem novo contato.
+  - ambigua, mista ou pergunta: lead -> 'respondeu', proxima_acao "A verificar: classificar resposta",
+      vai para a sala de aprovacao do escritorio.
+  Nao ha follow-up: modelo unico de primeiro contato (decisao de 15/12/2026).
   - numero sem mensagem enviada: so registra na execucao (nao cria lead).
 Na duvida, trata como pedido para sair: e o lado seguro para a LGPD.
 Nao envia nada a ninguem. Gera SQL idempotente para o agente aplicar no Supabase.
@@ -20,6 +23,30 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from comum import normalizar_texto, normalizar_telefone, RAIZ
 from sql import q
+
+RESP = json.loads((RAIZ / "config/mensagens/padrao.json").read_text(encoding="utf-8"))["respostas"]
+
+
+def _rx(lista):
+    ps = sorted({normalizar_texto(p) for p in lista}, key=len, reverse=True)
+    return re.compile(r"(?<![a-z0-9])(" + "|".join(re.escape(p) for p in ps) + r")(?![a-z0-9])")
+
+
+POS, NEG = _rx(RESP["positivas"]), _rx(RESP["negativas"])
+
+
+def classificar(texto):
+    """'opt_out' | 'positiva' | 'negativa' | 'ambigua'. Negativa vence 'nao' + palavra positiva (ex.: "nao quero")."""
+    t = normalizar_texto(texto or "")
+    if e_opt_out(texto):
+        return "opt_out"
+    neg, pos = bool(NEG.search(t)), bool(POS.search(t.replace("nao quero", "").replace("nao obrigad", "")))
+    if neg and not pos:
+        return "negativa"
+    if pos and not neg and "?" not in (texto or ""):
+        return "positiva"
+    return "ambigua"
+
 
 CFG = json.loads((RAIZ / "config/maestro.json").read_text(encoding="utf-8"))["whatsapp"]
 PALAVRAS = sorted({normalizar_texto(p) for p in CFG["palavras_opt_out"]}, key=len, reverse=True)
@@ -33,7 +60,7 @@ def e_opt_out(texto):
 def main(entrada, saida):
     respostas = json.load(open(entrada, encoding="utf-8"))
     out = ["begin;", "set local pipeline.etapa = 'disparador';"]
-    resumo = {"respostas": 0, "opt_out": 0, "para_humano": 0, "numero_invalido": 0, "mensagens_enviadas": 0}
+    resumo = {"respostas": 0, "opt_out": 0, "vendedor": 0, "sem_interesse": 0, "revisao": 0, "numero_invalido": 0, "mensagens_enviadas": 0}
     for r in respostas:
         tel = normalizar_telefone(r.get("de") or "")
         tel = tel[0] if isinstance(tel, tuple) else tel
@@ -51,7 +78,8 @@ def main(entrada, saida):
                    f"where id = {msg};")
         out.append(f"update mensagens set status = 'cancelada', erro = 'cancelada: a loja respondeu' "
                    f"where lead_id = {lead} and status in ('rascunho','aprovada') and sequencia > 0;")
-        if e_opt_out(r.get("texto")):
+        tipo = classificar(r.get("texto"))
+        if tipo == "opt_out":
             resumo["opt_out"] += 1
             motivo = f"pediu para sair pelo WhatsApp em {quando[:10] if quando != 'now()' else 'hoje'}"
             out.append(f"update leads set status = 'descartado', motivo_descarte = {q('Pediu para sair (opt-out): nunca contatar')}, "
@@ -66,10 +94,20 @@ def main(entrada, saida):
             out.append(f"insert into evidencias (lead_id, etapa, campo, valor, fonte) select {lead}, 'disparador', 'opt_out', "
                        f"{q((r.get('texto') or '')[:300])}, {q('WhatsApp, resposta recebida de ' + tel)} where {lead} is not null;")
         else:
-            resumo["para_humano"] += 1
-            out.append(f"update leads set status = 'respondeu', proxima_acao = {q('Atender: a loja respondeu, passar para humano')} "
-                       f"where id = {lead} and status in ('enviado','respondeu');")
-            out.append(f"insert into evidencias (lead_id, etapa, campo, valor, fonte) select {lead}, 'disparador', 'resposta', "
+            if tipo == "positiva":
+                resumo["vendedor"] += 1
+                upd = f"status = 'respondeu', proxima_acao = {q('Encaminhar ao vendedor: a loja quer receber o catalogo')}"
+            elif tipo == "negativa":
+                resumo["sem_interesse"] += 1
+                upd = (f"status = 'descartado', motivo_descarte = {q('Sem interesse (respondeu ao primeiro contato)')}, "
+                       "proxima_acao = null")
+            else:
+                resumo["revisao"] += 1
+                upd = (f"status = 'respondeu', proxima_acao = {q('A verificar: classificar resposta')}, "
+                       f"revisao_achado = {q('Resposta da loja: ' + (r.get('texto') or '')[:300])}, "
+                       f"revisao_sugestao = {q('Ler a resposta e decidir: encaminhar ao vendedor ou descartar')}")
+            out.append(f"update leads set {upd} where id = {lead} and status in ('enviado','respondeu');")
+            out.append(f"insert into evidencias (lead_id, etapa, campo, valor, fonte) select {lead}, 'disparador', {q('resposta_' + tipo)}, "
                        f"{q((r.get('texto') or '')[:300])}, {q('WhatsApp, resposta recebida de ' + tel)} where {lead} is not null;")
     out.append(f"insert into execucoes (etapa, lote_id, resumo) values ('disparador', null, {q(json.dumps(resumo, ensure_ascii=False))}::jsonb);")
     out.append("commit;")

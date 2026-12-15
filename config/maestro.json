@@ -25,11 +25,8 @@
       "envios_por_dia_inicial": 20,
       "aumento_semanal_max": 10,
       "envios_por_dia_teto": 80,
-      "follow_up_dias": [
-        2,
-        5,
-        10
-      ]
+      "follow_up_dias": [],
+      "_nota_follow_up": "Sem follow-up (decisao de 15/12/2026): mensagem unica de primeiro contato; quem nao responde nao recebe outra."
     },
     "analista_concorrentes": {
       "frequencia": "diaria (vigia de posts) + semanal (sites e marcas novas) + mensal (Receita)",

@@ -10,7 +10,7 @@ Antes de qualquer envio, TODAS as travas abaixo precisam passar. Enquanto config
   3. numero/CNPJ sem opt-out
   4. limite diario (envios_por_dia_inicial ... teto) e freios do Maestro
   5. numero exclusivo de prospeccao + modelo aprovado pela Meta + orcamento > 0
-Respostas: SAIR/PARAR/... -> opt-out imediato. Interesse -> passa para humano. Follow-up: 2, 5 e 10 dias.
+Respostas: SAIR/PARAR/... -> opt-out imediato. Positiva -> encaminhar ao vendedor; negativa -> sem interesse; ambigua -> revisao humana. Sem follow-up (modelo unico).
 """
 import argparse, json, sys
 from pathlib import Path
