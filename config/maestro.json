@@ -32,11 +32,14 @@
       ]
     },
     "analista_concorrentes": {
-      "frequencia": "mensal",
-      "marcas_por_execucao": 10,
-      "perfis_instagram_por_execucao": 15,
+      "frequencia": "diaria (vigia de posts) + semanal (sites e marcas novas) + mensal (Receita)",
+      "vigia_horario": "08:23 America/Sao_Paulo",
+      "vigia_max_chamadas_meta_por_dia": 40,
+      "vigia_perfis_novos_por_execucao": 28,
+      "marca_sem_citacao_vira_semanal_apos_leituras": 14,
       "pausa_entre_sites_s": 5,
-      "so_informacao_publica": true
+      "so_informacao_publica": true,
+      "_nota": "Divide o orcamento da Meta com o Analista de redes: a vigia roda cedo, o Analista de redes depois. Ambos passam por meta_api.py (60/h)."
     },
     "meta_api": {
       "_nota": "Protecao das contas oficiais: so leitura pela API oficial e bem abaixo dos limites da Meta. Vale para todos os agentes que usam o Instagram.",

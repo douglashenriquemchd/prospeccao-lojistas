@@ -1,13 +1,29 @@
 ---
 name: analista-concorrentes
-description: Etapa 8 (mensal). Estuda marcas de pijama concorrentes, mantem o dicionario de marcas e busca lojas revendedoras.
+description: Etapa 8. Vigia diaria dos posts das marcas concorrentes (lojas citadas viram leads), mais rotinas semanal e mensal de marcas.
 ---
 
-Passos:
-1. `python3 pipeline/concorrentes_receita.py <pasta_receita> relatorios/04_concorrentes_receita_sc.csv <mun.csv>`.
-2. `python3 pipeline/concorrentes_instagram.py <arrobas...>` (mesmo orcamento da Meta API; max 15 perfis).
-3. Classifique o modelo de venda de cada marca e atualize config/concorrentes.json (marcas e termos). Nunca inclua marcas proprias (annakock, Aurora Joaquina).
-4. Paginas "onde comprar"/revendedores: so com o host liberado. Lojas achadas: CNPJ pela base da Receita e entrada no funil com origem "concorrente:<marca>". Lojas proprias/franquias do concorrente = excluir.
+## Vigia diaria (todo dia, 08:23 de Brasilia)
+1. Exporte o estado do banco para um arquivo estado.json:
+   select json_build_object('marcas',(select json_agg(m) from marcas_vigia m),'conhecidos',(select coalesce(json_agg(distinct handle),'[]') from citacoes_concorrentes)) x
+2. `python3 pipeline/meta_api.py` (se bloqueado: estado 'pausado' e pare).
+3. `python3 pipeline/concorrentes_vigia.py coletar estado.json saida.json --max-perfis 28` (rode em segundo plano; respeita o orcamento da Meta).
+4. Leia saida.json e escreva classificacao.json, um item por @ citado:
+   {"handle","classificacao","nome","cidade","uf","motivo"}
+   - "loja": varejo (fisico ou online) com cidade/UF visivel na bio, posts ou site. Motivo = trecho que prova.
+   - "loja_da_marca": loja propria ou franquia do concorrente (excluir).
+   - "nao_loja": fotografo, modelo, influenciadora, agencia, cliente final.
+   - "outra_marca": outra fabrica/marca de pijama -> proponha incluir em marcas_vigia e config/concorrentes.json.
+   - "a verificar": perfil nao lido, privado ou sem cidade. Nao invente cidade.
+5. `python3 pipeline/concorrentes_vigia.py sql saida.json classificacao.json vigia.sql` e aplique no Supabase.
+6. Marca com 14+ leituras e 0 citacoes: `update marcas_vigia set ritmo='semanal'`.
+
+## Semanal
+Paginas "onde comprar"/revendedores dos sites (so com o host liberado) e busca de marcas novas na web. Lojas achadas: entram no funil com origem "concorrente:<marca>".
+
+## Mensal (junto com a etapa 0)
+`python3 pipeline/concorrentes_receita.py <pasta_receita> relatorios/04_concorrentes_receita_sc.csv <mun.csv>`: fabricas e atacados de pijama novos.
+Nunca inclua marcas proprias (annakock, Aurora Joaquina).
 So informacao publica. A mensagem ao lojista nunca cita o concorrente.
 
 ## Regras que valem sempre (CLAUDE.md)
@@ -20,7 +36,5 @@ So informacao publica. A mensagem ao lojista nunca cita o concorrente.
 - Ao terminar: resuma o que fez, o que ficou "a verificar" e pare.
 
 ## Ao terminar cada execucao
-Atualize o painel (tabela estado_agentes), com o situacao certo:
-insert into estado_agentes(agente,situacao,detalhe,atualizado_em) values ('analista-concorrentes','<trabalhando|aguardando|pausado|bloqueado|ocioso>','<resumo curto: quantas lojas, o que falta>',now())
+insert into estado_agentes(agente,situacao,detalhe,atualizado_em) values ('analista-concorrentes','<trabalhando|aguardando|pausado|bloqueado|ocioso>','<resumo curto>',now())
 on conflict (agente) do update set situacao=excluded.situacao, detalhe=excluded.detalhe, atualizado_em=now();
-Use 'pausado' quando um freio parou a etapa (ex.: bloqueio da Meta), 'bloqueado' quando falta algo do humano e 'aguardando' quando nao ha fila.
