@@ -10,7 +10,7 @@ returns jsonb language sql stable security invoker set search_path = public as $
         'valor', case when c.tipo in ('whatsapp','telefone','celular','fixo') then '••• ' || right(regexp_replace(c.valor,'\D','','g'),4) else c.valor end,
         'detalhe', c.detalhe, 'origem', c.origem, 'verificado', c.verificado, 'em', c.coletado_em) order by c.id)
       from canais c where c.lead_id = l.id), '[]'),
-    'evidencias', coalesce((select jsonb_agg(jsonb_build_object('etapa', e.etapa, 'campo', e.campo, 'valor', left(e.valor, 600), 'fonte', e.fonte, 'em', e.registrado_em) order by e.id)
+    'evidencias', coalesce((select jsonb_agg(jsonb_build_object('etapa', e.etapa, 'campo', e.campo, 'valor', case when e.campo = 'cnpj' then left(e.valor, 600) else regexp_replace(left(e.valor, 600), '\+?\d{4,}(\d{4})', '•••\1', 'g') end, 'fonte', e.fonte, 'em', e.registrado_em) order by e.id)
       from evidencias e where e.lead_id = l.id), '[]'),
     'citacoes', coalesce((select jsonb_agg(jsonb_build_object('marca', ci.marca_instagram, 'trecho', left(ci.trecho,300), 'link', ci.link, 'em', ci.post_em) order by ci.id)
       from citacoes_concorrentes ci where ci.lead_id = l.id), '[]'),
@@ -38,3 +38,5 @@ $$;
 
 revoke all on function public.ficha_loja(bigint) from public, anon;
 revoke all on function public.buscar_lojas(text, int) from public, anon;
+
+-- 008b (aplicada no banco): telefones dentro das evidencias aparecem so com os 4 ultimos digitos.

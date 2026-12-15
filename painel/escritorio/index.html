@@ -142,6 +142,7 @@ body.sem-painel.revisao #linha{right:16px}
 .acoes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .acoes button{border:1px solid var(--line);background:transparent;border-radius:4px;padding:6px 10px;font:500 12px Montserrat,sans-serif;cursor:pointer;color:var(--ink)}
 .acoes button:hover{border-color:var(--ink2)}
+#painel .bt{border:1px solid var(--line);background:transparent;border-radius:4px;padding:6px 10px;font:500 12px Montserrat,sans-serif;cursor:pointer;color:var(--ink);margin-top:6px}
 .acoes button.ok{background:var(--salvia,#8ead98);border-color:transparent;color:#fff}
 .acoes button.no{color:var(--rosa)}
 .acoes button.no.conf{background:var(--rosa);color:#fff;border-color:transparent}
@@ -365,10 +366,46 @@ const ETAPAS = [["coleta","Coleta (lista inicial)"],["cacador","Caçador"],["val
 const ROTSTATUS = {bruto:"Sem CNPJ validado",validado:"Validada",qualificado:"Qualificada",com_whatsapp:"Com WhatsApp",pronto_para_envio:"Pronta, esperando aprovação",enviado:"Enviada",respondeu:"Respondeu",pedido:"Pedido",descartado:"Descartada"};
 const CAMPO = {cnpj:"CNPJ",instagram:"Instagram",analise:"Análise",nota_fit:"Nota de fit",evidencias:"Provas",fit:"Fit",atividade:"Atividade",multimarca:"Multimarca",vende_pijama:"Vende pijama",whatsapp:"WhatsApp",
   marca_propria:"Marca própria",marca_terceiros:"Marcas de terceiros",uf:"UF",nota_coleta:"Nota da coleta",decisao_humana:"Decisão"};
+// Leitura pelo mesmo caminho do painel ao vivo (watchTool), que nao depende de nova autorizacao;
+// se falhar, tenta callTool. Erros guardam o codigo para mostrar ao usuario.
+function lerUmaVez(sql){
+  return new Promise((ok, falha) => {
+    let un = null, fim = false;
+    const t = setTimeout(() => { if(!fim){ fim = true; try{un&&un();}catch(e){} falha({code:"timeout", message:"o banco não respondeu em 40 s"}); } }, 40000);
+    try{
+      un = MCP.watchTool("Supabase","execute_sql",{project_id: PROJ, query: sql}, ev => {
+        if(fim) return;
+        if(ev.type === "data" && ev.result?.cache?.revalidating) return;  // espera a versao fresca
+        fim = true; clearTimeout(t); setTimeout(() => { try{un&&un();}catch(e){} }, 0);
+        if(ev.type === "data"){ try{ ok(ler(ev.result.payload ?? ev.result)); }catch(e){ falha({code:"leitura", message:String(e?.message||e)}); } }
+        else falha(ev.error || {code:"desconhecido"});
+      }, {cache:{staleTime:15000, gcTime:300000}});
+    }catch(e){ fim = true; clearTimeout(t); falha(e); }
+  });
+}
 async function consulta(sql){
-  if(!MCP) throw new Error("sem banco");
-  const r = await MCP.callTool("Supabase","execute_sql",{project_id: PROJ, query: sql});
-  return ler(r?.payload ?? r?.result?.payload ?? r);
+  if(!MCP) throw {code:"sem_mcp", message:"a conexão com o Supabase ainda não foi liberada nesta página"};
+  try{ return await lerUmaVez(sql); }
+  catch(e1){
+    if(["needs_reauth","server_not_connected","not_in_manifest","blocked_by_policy","not_granted","capability_disabled","held_export"].includes(e1?.code)) throw e1;
+    const r = await MCP.callTool("Supabase","execute_sql",{project_id: PROJ, query: sql});
+    return ler(r?.payload ?? r);
+  }
+}
+function textoErro(e){
+  const c = e?.code || "";
+  const M = {
+    sem_mcp:"A página ainda não tem acesso ao Supabase. Recarregue a página e, se o Claude perguntar, permita o conector Supabase.",
+    needs_reauth:"A conexão com o Supabase expirou. Reconecte em claude.ai → Configurações → Conectores.",
+    server_not_connected:"O conector Supabase não está conectado na sua conta. Confira em claude.ai → Configurações → Conectores.",
+    not_in_manifest:"O acesso ao Supabase foi recusado para esta página. Recarregue e permita o conector quando o Claude perguntar.",
+    approval_required:"Esta leitura precisa da sua autorização. Clique em “Tentar de novo” e permita quando o Claude perguntar.",
+    blocked_by_policy:"Esta ferramenta do Supabase não está disponível para páginas na sua conta.",
+    server_unavailable:"O Supabase não respondeu agora. Tente de novo em alguns segundos.",
+    timeout:"O banco demorou demais para responder. Tente de novo.",
+    held_export: e?.message || "Conectores não podem rodar nesta página."
+  };
+  return (M[c] || "Não consegui ler o banco.") + (c ? ` (código: ${c}${e?.message && !M[c] ? " – "+String(e.message).slice(0,140) : ""})` : "");
 }
 const qs = x => "'"+String(x).replace(/'/g,"''")+"'";
 function abrirPainel(){ if(FECHADOS.delete("painel")) estadoCaixas(); }
@@ -376,21 +413,21 @@ async function abrirFicha(id){
   if(!Number.isInteger(id)) return;
   abrirPainel(); MODO = {tipo:"ficha", id, de: MODO && MODO.tipo==="lojas" ? MODO : null}; selLead = id; textos(); $("#painel").scrollTop = 0;
   try{ FICHAS[id] = await consulta(`select ficha_loja(${id}) as x`) || {erro:"Loja não encontrada."}; }
-  catch(e){ FICHAS[id] = FICHAS[id] || {erro:"Não consegui ler a ficha agora (sem conexão com o banco)."}; }
+  catch(e){ console.warn("ficha", e); FICHAS[id] = (FICHAS[id] && !FICHAS[id].erro) ? FICHAS[id] : {erro: textoErro(e), tentar:id}; }
   if(MODO?.tipo==="ficha" && MODO.id===id) textos();
 }
 async function abrirLojas(aba){
   abrirPainel(); MODO = {tipo:"lojas", aba}; textos();
   if(aba==="arquivo"){
     try{ LISTAS.arquivo = await consulta(`select coalesce(json_agg(d),'[]') as x from (select id,nome,cidade,left(motivo_descarte,160) motivo,atualizado_em em from leads where status='descartado' order by atualizado_em desc nulls last limit 150) d`); }
-    catch(e){ LISTAS.arquivo = LISTAS.arquivo || "erro"; }
+    catch(e){ console.warn("arquivo",e); if(!Array.isArray(LISTAS.arquivo)) LISTAS.arquivo = {erro:textoErro(e)}; }
     if(MODO?.aba==="arquivo") textos();
   }
 }
 async function buscar(q){
   abrirPainel(); MODO = {tipo:"lojas", aba:"busca", q}; LISTAS.busca = null; textos();
   try{ const r = await consulta(`select buscar_lojas(${qs(q)}, 30) as x`); if(MODO?.q===q){ LISTAS.busca = r; textos(); } }
-  catch(e){ if(MODO?.q===q){ LISTAS.busca = "erro"; textos(); } }
+  catch(e){ console.warn("busca",e); if(MODO?.q===q){ LISTAS.busca = {erro:textoErro(e)}; textos(); } }
 }
 const linhaLoja = l => `<li><button class="lk" data-ficha="${esc(l.id)}">${esc(l.nome)}</button>${l.nota!=null?` · nota ${esc(l.nota)}`:""}<small>${esc([l.cidade, ROTSTATUS[l.status]||l.status, l.acao||l.motivo].filter(Boolean).join(" · "))}${l.em?` · ${esc(haQuanto(l.em))}`:""}</small></li>`;
 function painelLojas(){
@@ -399,10 +436,10 @@ function painelLojas(){
   let corpo = "";
   if(aba==="busca"){
     const r = LISTAS.busca;
-    corpo = `<h3>Busca: “${esc(MODO.q)}”</h3>` + (r===null ? `<p>Procurando…</p>` : r==="erro" ? `<p>Não consegui buscar agora.</p>` : !r.length ? `<p>Nenhuma loja encontrada.</p>` : `<ul>${r.map(linhaLoja).join("")}</ul>`);
+    corpo = `<h3>Busca: “${esc(MODO.q)}”</h3>` + (r===null ? `<p>Procurando…</p>` : r?.erro ? `<p>${esc(r.erro)}</p><button class="bt" data-tentar-busca="1">Tentar de novo</button>` : !r.length ? `<p>Nenhuma loja encontrada.</p>` : `<ul>${r.map(linhaLoja).join("")}</ul>`);
   } else if(aba==="arquivo"){
     const r = LISTAS.arquivo;
-    corpo = `<p class="mt">Lojas descartadas, com o motivo. Abra a ficha para ver tudo ou reabrir.</p>` + (!r ? `<p>Carregando…</p>` : r==="erro" ? `<p>Não consegui ler o arquivo agora.</p>` : `<ul>${r.map(linhaLoja).join("")}</ul>`);
+    corpo = `<p class="mt">Lojas descartadas, com o motivo. Abra a ficha para ver tudo ou reabrir.</p>` + (!r ? `<p>Carregando…</p>` : r?.erro ? `<p>${esc(r.erro)}</p><button class="bt" data-tentar-arq="1">Tentar de novo</button>` : `<ul>${r.map(linhaLoja).join("")}</ul>`);
   } else {
     const por = {}; for(const l of D.leads){ const e = estacao(l); if(e) (por[e] ||= []).push(l); }
     corpo = `<p class="mt">Onde cada loja está agora e há quanto tempo foi mexida pela última vez.</p>` + A.filter(a=>por[a.id]?.length).map(a=>{
@@ -416,7 +453,7 @@ function painelFicha(){
   const f = FICHAS[MODO.id], volta = MODO.de ? `<button class="lk vt" data-voltar="1">← voltar à lista</button>` : "";
   const base = D.leads.find(l=>l.id===MODO.id);
   if(!f) return `${volta}<div class="st"><span class="dot s-trabalhando"></span>Ficha da loja</div><h2>${esc(base?.nome||"Carregando…")}</h2><p>Lendo tudo o que os agentes coletaram…</p>`;
-  if(f.erro) return `${volta}<h2>${esc(base?.nome||"Ficha")}</h2><p>${esc(f.erro)}</p>`;
+  if(f.erro) return `${volta}<h2>${esc(base?.nome||"Ficha")}</h2><p>${esc(f.erro)}</p><button class="bt" data-tentar-ficha="${esc(MODO.id)}">Tentar de novo</button>`;
   const l = f.loja, rv = (D.revisao||[]).find(r=>r.id===l.id), fd = FEITO[l.id];
   const est = l.status==="descartado" ? null : estacao({status:l.status, acao:l.proxima_acao});
   const selos = [];
@@ -640,6 +677,9 @@ document.addEventListener("click", e=>{
   const bf = e.target.closest("[data-ficha]"); if(bf){ e.stopPropagation(); abrirFicha(+bf.dataset.ficha); return; }
   const ba = e.target.closest("[data-aba]"); if(ba){ e.stopPropagation(); abrirLojas(ba.dataset.aba); return; }
   const br = e.target.closest("button[data-reabrir]"); if(br){ e.stopPropagation(); reabrir(br); return; }
+  const bt1 = e.target.closest("button[data-tentar-ficha]"); if(bt1){ e.stopPropagation(); const id=+bt1.dataset.tentarFicha; delete FICHAS[id]; abrirFicha(id); return; }
+  const bt2 = e.target.closest("button[data-tentar-busca]"); if(bt2){ e.stopPropagation(); buscar(MODO.q); return; }
+  const bt3 = e.target.closest("button[data-tentar-arq]"); if(bt3){ e.stopPropagation(); LISTAS.arquivo = null; abrirLojas("arquivo"); return; }
   const bv = e.target.closest("button[data-voltar]"); if(bv){ e.stopPropagation(); MODO = MODO?.de || null; textos(); return; }
   const b = e.target.closest(".acoes button"); if(b){ e.stopPropagation(); decidir(b); return; }
   const x = e.target.closest(".xf"); if(x){ fechar(x.dataset.fecha); }
