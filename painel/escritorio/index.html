@@ -233,17 +233,17 @@ details.grp summary svg{width:14px;height:14px;stroke:currentColor;fill:none;str
     <div id="kpis"></div>
     <div id="ctl" class="glass" role="group" aria-label="Vista">
       <input id="busca" type="search" placeholder="Buscar loja, CNPJ ou @" aria-label="Buscar loja por nome, cidade, CNPJ ou Instagram" autocomplete="off">
-      <span class="sep" aria-hidden="true"></span>
-      <button id="v3d" aria-pressed="true">3D</button>
-      <button id="vplan" aria-pressed="false">Planta</button>
+      <button id="v3d" class="fechado" aria-pressed="true">3D</button>
+      <button id="vplan" class="fechado" aria-pressed="false">Planta</button>
       <button id="vmais" aria-expanded="false" aria-controls="mais" title="Mais opções">Mais ▾</button>
       <div id="mais" class="glass" hidden>
-        <button id="vlojas" title="Cada loja na mesa do agente que cuida dela">Lojas por agente</button>
+        <button id="vcid" title="Cidades em captação e as ondas de expansão">Onde estamos captando</button>
+        <button id="vlojas" title="O que cada agente tem na fila agora">Atividades por agente</button>
         <button id="varq" title="Lojas descartadas, com o motivo">Arquivo de descartadas</button>
         <span class="sepm" aria-hidden="true"></span>
         <button id="vpred" aria-pressed="false" title="Ver o prédio de fora, com a cidade e o mar">Ver o prédio</button>
-        <button id="v360" aria-pressed="false" title="Olhar em volta de dentro do andar">Olhar em 360°</button>
-        <button id="vmov" aria-pressed="true">Movimento</button>
+        <button id="v360" class="fechado" aria-pressed="false">Olhar em 360°</button>
+        <button id="vmov" class="fechado" aria-pressed="true">Movimento</button>
         <button id="vluz" aria-pressed="false" title="Luz do andar">Luz: automática</button>
       </div>
     </div>
@@ -265,6 +265,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
 
 const PROJ = "fuiiktaiqldpptojvquy";
 const SQL = "select json_build_object('funil',(select coalesce(json_object_agg(status,n),'{}') from (select status,count(*) n from leads group by 1) s),'humano',(select count(*) from leads where status in ('bruto','validado') and (proxima_acao ilike 'a verificar%' or proxima_acao ilike 'instagram%nao encontrado%' or proxima_acao ilike 'confirmar%')),'agentes',(select coalesce(json_agg(json_build_object('agente',agente,'situacao',situacao,'detalhe',detalhe,'em',atualizado_em)),'[]') from estado_agentes),'ultima',(select max(executado_em) from execucoes),'enviadas',(select count(*) from mensagens where status='enviada'),'execs',(select coalesce(json_agg(e),'[]') from (select etapa,lote_id lote,executado_em em,resumo from execucoes where executado_em > now()-interval '14 days' order by executado_em desc limit 60) e),'leads',(select coalesce(json_agg(l),'[]') from (select id,nome,status,left(proxima_acao,90) acao,nota_fit nota,cidade,atualizado_em em from leads where status<>'descartado' order by id limit 300) l),'descartes',(select coalesce(json_agg(d),'[]') from (select nome,left(motivo_descarte,110) motivo from leads where status='descartado' order by id desc limit 10) d),'revisao',(select coalesce(json_agg(r),'[]') from (select l.id,l.cidade,l.bairro,l.proxima_acao acao,l.nota_fit nota,l.revisao_achado achado,l.revisao_sugestao sugestao,l.revisao_sugestao_acao sug,l.revisao_dados dados,(select c.valor from canais c where c.lead_id=l.id and c.tipo='instagram' limit 1) ig,(select c.valor from canais c where c.lead_id=l.id and c.tipo='site' limit 1) site,(select json_agg(left(e.campo||': '||e.valor,220)) from (select campo,valor from evidencias e2 where e2.lead_id=l.id and e2.campo not in ('nota_fit') order by e2.id desc limit 3) e) prova from leads l where l.status in ('bruto','validado','qualificado','com_whatsapp') and l.proxima_acao ~* '^(a verificar|confirmar)' order by l.id limit 40) r),'mensagens',(select coalesce(json_agg(m),'[]') from (select m.id,m.lead_id,l.nome,m.lote_id lote,m.texto,right(m.para,4) fim,m.status from mensagens m join leads l on l.id=m.lead_id where m.status in ('rascunho','aprovada') and m.enviada_em is null order by m.lote_id,m.id limit 60) m),'lotes',(select coalesce(json_agg(json_build_object('id',id,'desc',descricao,'aprovado',aprovado_envio_em)),'[]') from lotes)) as x";
@@ -451,7 +452,7 @@ async function buscar(q){
 const linhaLoja = l => `<li><button class="lk" data-ficha="${esc(l.id)}">${esc(l.nome)}</button>${l.nota!=null?` · nota ${esc(l.nota)}`:""}<small>${esc([l.cidade, ROTSTATUS[l.status]||l.status, l.acao||l.motivo].filter(Boolean).join(" · "))}${l.em?` · ${esc(haQuanto(l.em))}`:""}</small></li>`;
 function painelLojas(){
   const aba = MODO.aba;
-  const abas = `<div class="abas">${[["andamento","Em andamento"],["arquivo","Arquivo"]].map(([k,v])=>`<button data-aba="${k}" class="${aba===k?"on":""}">${v}</button>`).join("")}</div>`;
+  const abas = `<div class="abas">${[["andamento","Atividades por agente"],["arquivo","Arquivo"]].map(([k,v])=>`<button data-aba="${k}" class="${aba===k?"on":""}">${v}</button>`).join("")}</div>`;
   let corpo = "";
   if(aba==="busca"){
     const r = LISTAS.busca;
@@ -465,7 +466,7 @@ function painelLojas(){
       const lista = por[a.id].slice().sort((x,y)=>String(x.em||"").localeCompare(String(y.em||"")));
       return `<details class="grp"${a.id==="aprovacao"?" open":""}><summary>${ICONE[a.id]||""}<span>${esc(a.nome)}</span><b>${esc(lista.length)}</b></summary><ul>${lista.slice(0,60).map(linhaLoja).join("")}${lista.length>60?`<li><small>e mais ${lista.length-60}</small></li>`:""}</ul></details>`; }).join("");
   }
-  return `<div class="st"><span class="dot s-ocioso"></span>Lojas</div><h2>${aba==="arquivo"?"Arquivo":aba==="busca"?"Busca":"Em andamento"}</h2>${abas}${corpo}`;
+  return `<div class="st"><span class="dot s-ocioso"></span>Agentes</div><h2>${aba==="arquivo"?"Arquivo":aba==="busca"?"Busca":"Atividades por agente"}</h2>${abas}${corpo}`;
 }
 // ---------- etapas clicaveis (numeros do topo e funil) ----------
 const ETAPA_INFO = {
@@ -808,6 +809,8 @@ function vista(v){
 }
 $("#vlojas").onclick = ()=>abrirLojas("andamento");
 $("#varq").onclick = ()=>abrirLojas("arquivo");
+$("#vcid").onclick = ()=>escolher("cidades");
+document.querySelectorAll("#mais button").forEach(b=>b.addEventListener("click", ()=>{ $("#mais").hidden=true; $("#vmais").setAttribute("aria-expanded", false); }));
 $("#andar").onclick = e=>{ e.stopPropagation(); const m=$("#andares"); m.hidden=!m.hidden; $("#andar").setAttribute("aria-expanded", !m.hidden); };
 document.addEventListener("click", e=>{ const bA=e.target.closest("[data-andar]"); if(bA){ $("#andares").hidden=true; $("#andar").setAttribute("aria-expanded",false);
     if(bA.dataset.andar!=="1"){ abrirPainel(); MODO={tipo:"andar", n:bA.dataset.andar}; textos(); } return; }
@@ -815,7 +818,7 @@ document.addEventListener("click", e=>{ const bA=e.target.closest("[data-andar]"
 $("#vmais").onclick = e=>{ e.stopPropagation(); const m=$("#mais"); m.hidden=!m.hidden; $("#vmais").setAttribute("aria-expanded", !m.hidden); };
 document.addEventListener("click", e=>{ if(!e.target.closest("#mais") && !$("#mais").hidden){ $("#mais").hidden=true; $("#vmais").setAttribute("aria-expanded", false); } });
 let tBusca=null; $("#busca").addEventListener("input", e=>{ clearTimeout(tBusca); const q=e.target.value.trim(); tBusca=setTimeout(()=>{ if(q.length>=2) buscar(q); else if(MODO?.aba==="busca") abrirLojas("andamento"); },350); });
-$("#v3d").onclick = ()=>vista("3d"); $("#vplan").onclick = ()=>vista("plan"); $("#v360").onclick = ()=>vista("360"); $("#vpred").onclick = ()=>vista("pred");
+$("#v3d").onclick = ()=>vista("3d"); $("#vplan").onclick = ()=>vista("plan"); $("#v360").onclick = ()=>vista("360"); $("#vpred").onclick = ()=>{ const fora = $("#vpred").getAttribute("aria-pressed")==="true"; vista(fora ? "3d" : "pred"); $("#vpred").textContent = fora ? "Ver o prédio" : "Voltar ao andar"; };
 $("#vmov").setAttribute("aria-pressed", mov);
 $("#vmov").onclick = ()=>{ mov = !mov; $("#vmov").setAttribute("aria-pressed", mov); };
 $("#vluz").onclick = ()=>{ luzModo = {auto:"dia",dia:"entardecer",entardecer:"noite",noite:"auto"}[luzModo]; $("#vluz").textContent = "Luz: " + {auto:"automática",dia:"dia",entardecer:"pôr do sol",noite:"noite"}[luzModo]; $("#vluz").setAttribute("aria-pressed", luzModo!=="auto"); W?.luz(); };
@@ -862,7 +865,7 @@ function cena(){
   const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 7000);
   const ctr = new OrbitControls(cam, R.domElement);
   ctr.enableDamping = true; ctr.dampingFactor = 0.08; ctr.maxPolarAngle = 1.48; ctr.minDistance = 4; ctr.maxDistance = 190;
-  const CASA = {pos:new THREE.Vector3(-1.2,21.0,22.4), alvo:new THREE.Vector3(-1.0,-0.6,-0.3)};
+  const CASA = {pos:new THREE.Vector3(-6.5,16.5,23.5), alvo:new THREE.Vector3(-1.6,-0.6,-1.4)};
   const PLANTA = {pos:new THREE.Vector3(0.01,44,4.5), alvo:new THREE.Vector3(0,0,0.2)};
   const PORTA = {pos:new THREE.Vector3(92,30,128), alvo:new THREE.Vector3(0,-8,0)};
 
@@ -908,11 +911,11 @@ function cena(){
   }
   // ---------- materiais ----------
   const M = (c,o={}) => new THREE.MeshStandardMaterial({color:c, roughness:.7, metalness:0, ...o});
-  const texPiso = texDe(madeira("#d9c4a6","#b89a74"), [3,3]);
+  const texPiso = texDe(madeira("#c8a882","#a27e58"), [3,3]);
   const texTampo = texDe(madeira("#d6bf9c","#b0916a",false), [1,1]);
   const texConc = texDe(concreto(), [3,1]);
   const mat = {
-    piso:M(0xffffff,{map:texPiso, roughness:.55}),
+    piso:M(0xffffff,{map:texPiso, roughness:.38, envMapIntensity:.6}),
     tampo:M(0xffffff,{map:texTampo, roughness:.45}),
     parede:M(0xffffff,{map:texConc, roughness:.92}),
     rodape:M(0xd8d2ca,{roughness:.8}),
@@ -1030,7 +1033,7 @@ function cena(){
     const t=texDe(c), te=texDe(ce); return [t,te];
   }
   const [vizT, vizE] = fachadaTex(6, 10, .45);
-  const matViz = new THREE.MeshStandardMaterial({map:vizT, emissive:0xffffff, emissiveMap:vizE, emissiveIntensity:0, roughness:.35, metalness:.2});
+  const matViz = new THREE.MeshStandardMaterial({map:vizT, emissive:0xffffff, emissiveMap:vizE, emissiveIntensity:0, roughness:.16, metalness:.55, envMapIntensity:1.1});
   const matTopo = M(0xd8d2c8,{roughness:.9});
   function cidade(n, gerar){
     const geo = new THREE.BoxGeometry(1,1,1); geo.translate(0,.5,0);
@@ -1209,11 +1212,31 @@ function cena(){
     const AND = 6, H = -CHAO - .4, W = XR-XL+.6, D = ZF-ZB+.6;
     caixa(new THREE.BoxGeometry(W+.8,.5,D+.8), M(0xd9d4cc,{roughness:.85}), 0,-.45,0, true);
     const [ft, fe] = fachadaTex(9, AND, .6);
-    fachadaMat = new THREE.MeshStandardMaterial({map:ft, emissive:0xffffff, emissiveMap:fe, emissiveIntensity:0, roughness:.25, metalness:.35});
+    fachadaMat = new THREE.MeshStandardMaterial({map:ft, emissive:0xffffff, emissiveMap:fe, emissiveIntensity:0, roughness:.07, metalness:.8, envMapIntensity:1.25});
     const corpo = new THREE.Mesh(new THREE.BoxGeometry(W,H,D), [fachadaMat,fachadaMat,matTopo,matTopo,fachadaMat,fachadaMat]);
     corpo.position.set(0,-.7-H/2+.0,0); corpo.receiveShadow=true; S.add(corpo);
-    for(let i=1;i<AND;i++){ const lj=new THREE.Mesh(new THREE.BoxGeometry(W+.5,.28,D+.5), M(0xdcd7cf,{roughness:.85})); lj.position.set(0,-.7-i*H/AND,0); S.add(lj); }
-    const praca = new THREE.Mesh(new THREE.BoxGeometry(70,.4,52), M(0xcfc8bd,{roughness:.95})); praca.position.set(0,CHAO+.0,4); S.add(praca);
+    for(let i=1;i<AND;i++){ const lj=new THREE.Mesh(new THREE.BoxGeometry(W+.24,.22,D+.24), M(0xe9e6e1,{roughness:.6})); lj.position.set(0,-.7-i*H/AND,0); S.add(lj); }
+    // montantes verticais de alumínio (pele de vidro contínua)
+    {
+      const alu = M(0xc8ccd0,{roughness:.32,metalness:.85}); const pas=1.45; const lista=[];
+      for(let x=-W/2; x<=W/2+.01; x+=pas){ lista.push([x,D/2+.05,0]); lista.push([x,-D/2-.05,0]); }
+      for(let z=-D/2; z<=D/2+.01; z+=pas){ lista.push([W/2+.05,z,1]); lista.push([-W/2-.05,z,1]); }
+      const im = new THREE.InstancedMesh(new THREE.BoxGeometry(.08,H,.14), alu, lista.length); const o=new THREE.Object3D();
+      lista.forEach(([a,b,rot],i)=>{ if(rot){ o.position.set(a,-.7-H/2,b); o.rotation.y=Math.PI/2; } else { o.position.set(a,-.7-H/2,b); o.rotation.y=0; } o.updateMatrix(); im.setMatrixAt(i,o.matrix); });
+      S.add(im);
+      // térreo recuado com saguão de vidro
+      const sag = new THREE.Mesh(new THREE.BoxGeometry(W-1.2,3.2,D-1.2), new THREE.MeshPhysicalMaterial({color:0x2c3a44, roughness:.05, metalness:.3, envMapIntensity:1.4, emissive:0xffe3b8, emissiveIntensity:.0}));
+      sag.position.set(0,CHAO+1.8,0); S.add(sag);
+    }
+    const texPraca = (()=>{ const [c,g]=tela(512,512); g.fillStyle="#d6d0c6"; g.fillRect(0,0,512,512);
+      for(let y=0;y<512;y+=32) for(let x=0;x<512;x+=64){ const o=(y/32)%2?32:0; g.fillStyle=`hsl(36,${8+rnd()*6}%,${78+rnd()*6}%)`; g.fillRect(x+o+1,y+1,62,30); }
+      const tx=texDe(c); tx.wrapS=tx.wrapT=THREE.RepeatWrapping; tx.repeat.set(9,7); return tx; })();
+    const praca = new THREE.Mesh(new THREE.BoxGeometry(70,.4,52), M(0xffffff,{map:texPraca, roughness:.85})); praca.position.set(0,CHAO+.0,4); S.add(praca);
+    const grama = M(0x7f9a6a,{roughness:1});
+    for(const [x,z,w,d] of [[-24,18,14,10],[24,18,14,10],[-24,-12,14,12],[24,-12,14,12]]){
+      caixa(new THREE.BoxGeometry(w,.5,d), M(0xbfb8ad,{roughness:.8}), x,CHAO+.25,z, false);
+      caixa(new THREE.BoxGeometry(w-.4,.52,d-.4), grama, x,CHAO+.27,z, false); }
+    for(const x of [-8,-4,8,12]) caixa(RB(2.4,.45,.6,.08), M(0xb59672,{roughness:.6}), x,CHAO+.45,ZF+7, false);
     const marq = new THREE.Mesh(new THREE.BoxGeometry(8,.25,4), M(0x3c3c3c,{roughness:.4,metalness:.5})); marq.position.set(4,CHAO+3.6,ZF+2.4); S.add(marq);
     const copa=M(0x5f7d5a,{roughness:.95, flatShading:true}), tr=M(0x6b5644,{roughness:1});
     for(const [x,z] of [[-30,22],[30,22],[-30,-14],[30,-14],[-16,26],[16,26],[-30,4],[30,4]]){
@@ -1315,22 +1338,26 @@ function cena(){
     m.t.needsUpdate=true;
   }
   // manequim sentado ("boneco de design")
+  const PELES = [0xe9c6aa,0xc9946f,0xf0d2bd,0x9a6648,0xd8ad8c,0x7a4b33].map(c=>M(c,{roughness:.62}));
+  const CABELOS = [0x2a211d,0x6b4a33,0x15130f,0xa47a52,0x3b2a20].map(c=>M(c,{roughness:.8}));
+  let nPes = 0;
   function pessoa(roupaCor, crachaCor){
     const g = new THREE.Group();
+    const pele = PELES[nPes%PELES.length], cabeloM = CABELOS[(nPes*2+1)%CABELOS.length]; nPes++;
     const roupa = M(roupaCor,{roughness:.8}), calca = M(0x4a4c50,{roughness:.85});
     const quadril = caixa(RB(.38,.16,.3,.07), calca, 0,.6,0,true,g);
     const tronco = new THREE.Group(); tronco.position.set(0,.66,.02); g.add(tronco);
     const peito = new THREE.Mesh(new THREE.CapsuleGeometry(.19,.32,6,16), roupa); peito.position.y=.3; peito.scale.set(1.15,1,.82); peito.castShadow=true; tronco.add(peito);
     const cracha = new THREE.Mesh(RB(.08,.11,.012,.01), M(crachaCor,{roughness:.4})); cracha.position.set(.09,.36,-.17); tronco.add(cracha);
-    const pesc = new THREE.Mesh(new THREE.CylinderGeometry(.055,.06,.1,12), mat.manequim); pesc.position.y=.62; tronco.add(pesc);
+    const pesc = new THREE.Mesh(new THREE.CylinderGeometry(.055,.06,.1,12), pele); pesc.position.y=.62; tronco.add(pesc);
     const cab = new THREE.Group(); cab.position.y=.79; tronco.add(cab);
-    const crânio = new THREE.Mesh(new THREE.SphereGeometry(.15,28,20), mat.manequim); crânio.scale.set(.92,1.08,1); crânio.castShadow=true; cab.add(crânio);
-    const cabelo = new THREE.Mesh(new THREE.SphereGeometry(.158,28,14,0,Math.PI*2,0,Math.PI*.55), mat.cabelo); cabelo.scale.set(.95,1.05,1.04); cabelo.rotation.x=.45; cabelo.position.set(0,.015,.015); cab.add(cabelo);
+    const crânio = new THREE.Mesh(new THREE.SphereGeometry(.15,28,20), pele); crânio.scale.set(.92,1.08,1); crânio.castShadow=true; cab.add(crânio);
+    const cabelo = new THREE.Mesh(new THREE.SphereGeometry(.158,28,14,0,Math.PI*2,0,Math.PI*.55), cabeloM); cabelo.scale.set(.95,1.05,1.04); cabelo.rotation.x=.45; cabelo.position.set(0,.015,.015); cab.add(cabelo);
     const braco = lado => {
       const om = new THREE.Group(); om.position.set(lado*.25,.5,0); tronco.add(om);
       const sup = new THREE.Mesh(new THREE.CapsuleGeometry(.055,.24,4,10), roupa); sup.position.y=-.15; sup.castShadow=true; om.add(sup);
       const cot = new THREE.Group(); cot.position.y=-.3; om.add(cot);
-      const ant = new THREE.Mesh(new THREE.CapsuleGeometry(.045,.22,4,10), mat.manequim); ant.position.y=-.13; ant.castShadow=true; cot.add(ant);
+      const ant = new THREE.Mesh(new THREE.CapsuleGeometry(.045,.22,4,10), pele); ant.position.y=-.13; ant.castShadow=true; cot.add(ant);
       om.rotation.set(.35,0,lado*-.08); cot.rotation.x=1.25; return {om,cot};
     };
     const bE=braco(-1), bD=braco(1);
@@ -1783,6 +1810,9 @@ function cena(){
     const rt = new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType, samples:4});
     comp2 = new EffectComposer(R, rt);
     comp2.addPass(new RenderPass(S, cam));
+    // oclusão de ambiente: sombras de contato reais entre móveis, pessoas e piso
+    try{ const ao = new GTAOPass(S, cam, innerWidth, innerHeight); ao.updateGtaoMaterial({radius:.45, distanceExponent:1.4, thickness:.6, scale:1.1, samples:12});
+      ao.updatePdMaterial({lumaPhi:10, depthPhi:2, normalPhi:3, radius:6, rings:2, samples:12}); ao.blendIntensity=.85; comp2.addPass(ao); }catch(e){ console.warn("AO", e); }
     bloom = new UnrealBloomPass(new THREE.Vector2(512,512), .12, .5, .9); comp2.addPass(bloom);
     comp2.addPass(new OutputPass());
   }
