@@ -45,10 +45,14 @@ body.noite #marca img{filter:invert(1) brightness(1.6)}
 .kpi.voce b{color:var(--rosa)}
 #ctl{margin-left:auto;display:flex;gap:2px;padding:5px;border-radius:6px;flex-wrap:wrap}
 #ctl button{border:0;background:transparent;padding:8px 12px;border-radius:4px;cursor:pointer;font-weight:500;font-size:12.5px}
+#ctl button.atalho{color:var(--rosa)}
 #ctl button[aria-pressed=true]{background:var(--acc);color:var(--bg1)}
 button:focus-visible,.lab:focus-visible{outline:2px solid var(--rosa);outline-offset:2px}
 
 #labels{position:absolute;inset:0;pointer-events:none;z-index:3}
+.lab svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.lab .nm{display:none}
+.lab:hover .nm,.lab:focus .nm,.lab.perto .nm,.lab.sel .nm,.lab.voce .nm{display:inline}
 .lab{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:5px;padding:3px 5px 3px 8px;border-radius:4px;font-size:11px;font-weight:500;white-space:nowrap;cursor:pointer;pointer-events:auto;transition:opacity .2s,box-shadow .2s}
 .lab .q{background:var(--acc);color:var(--bg1);border-radius:3px;padding:0 6px;font-size:10.5px;line-height:17px;min-width:20px;text-align:center}
 .lab .q.z{background:var(--line);color:var(--ink2)}
@@ -188,6 +192,8 @@ body.so-numeros #fixo{display:flex}
       <button id="vpred" aria-pressed="false" title="Ver o prédio de fora, com a cidade e o mar">Prédio</button>
       <button id="v360" aria-pressed="false" title="Olhar em volta de dentro do estúdio">360°</button>
       <button id="vnum" aria-pressed="false">Só números</button>
+      <button id="irAprov" class="atalho" title="Ir até a sala de aprovação">Sala de aprovação</button>
+      <button id="irMaestro" class="atalho" title="Ir até o Maestro">Maestro</button>
       <button id="vmov" aria-pressed="true">Movimento</button>
       <button id="vluz" aria-pressed="false" title="Luz do estúdio">Luz: automática</button>
       <button id="vpain" class="fechado" title="Reabrir as caixas de informação que você fechou">Mostrar informações</button>
@@ -235,22 +241,23 @@ const FONTE = "Montserrat, sans-serif";
 // ---------- equipe ----------
 const SIT = {trabalhando:"Trabalhando",aguardando:"Aguardando",pausado:"Em pausa",bloqueado:"Bloqueado",ocioso:"Ocioso"};
 const SCOL = {trabalhando:"#6f9a7d",aguardando:"#c49a5a",pausado:"#8ea8c5",bloqueado:"#bb706b",ocioso:"#9a9ea4"};
-// p: posição (x,z) da cadeira; r: giro (0 = olhando para a janela, de costas para a câmera)
+// p: posição (x,z) da cadeira; r: giro (0 = olhando para a janela). Ilhas em U: Descoberta (esquerda), Qualificação (fundo), Contato (direita); Maestro no centro
 const Y0 = -5.2;
 const A = [
- {id:"atualizador-base",nome:"Atualizador da base",curto:"Atualizador",et:"Etapa 0 · mensal",p:[-12.2,Y0],c:C.ardosia,roupa:0x6b7078,faz:"Baixa a base aberta de CNPJ da Receita e descarta leads com CNPJ baixado.",sc:"0_atualizar_base.py",ex:["atualizador_base"]},
- {id:"cacador",nome:"Caçador",curto:"Caçador",et:"Etapa 1",p:[-6.6,Y0],c:C.salvia,roupa:0x8ead98,faz:"Monta lotes de 30 a 50 lojas a partir do pré-filtro da Receita, sem repetir CNPJ, filial, telefone ou nome.",sc:"1_cacador.py",ex:["1_cacador","cacador","coleta"]},
- {id:"analista-concorrentes",nome:"Analista de concorrentes",curto:"Concorrentes",et:"Etapa 8 · mensal",p:[-9.4,Y0],c:C.azul,roupa:0x8ea8c5,faz:"Estuda marcas de pijama concorrentes. Senta ao lado do Caçador: as revendedoras que encontra entram no funil pela mesa dele, e o dicionário de marcas vai para o Analista de redes.",sc:"concorrentes_*.py",ex:["analista_concorrentes","concorrentes"]},
- {id:"validador-cnpj",nome:"Validador de CNPJ",curto:"Validador",et:"Etapa 2",p:[-3.8,Y0],c:C.azul,roupa:0x5d6470,faz:"Confere situação ativa e CNAE. Descarta atacado, confecção e lojas fora do ramo.",sc:"2_cnpj.py",ex:["validador_cnpj"],fl:"lojas sem CNPJ validado"},
- {id:"localizador",nome:"Localizador",curto:"Localizador",et:"Etapa 2b · Google Maps",p:[-1.0,Y0],c:C.ardosia,roupa:0xd9cfc6,faz:"Procura a loja no Google Maps: confirma que está aberta, pega site, Instagram e telefone e liga ao CNPJ pelo telefone ou endereço. Só usa a cota gratuita.",sc:"localizador.py + places_api.py",ex:["localizador"],fl:"lojas sem Instagram achado"},
- {id:"analista-redes",nome:"Analista de redes",curto:"Analista de redes",et:"Etapa 3",p:[1.8,Y0],c:C.rosa,roupa:0xbb706b,faz:"Lê bio e posts pela API oficial do Instagram e dá a nota de fit com provas.",sc:"redes_coletar.py + 3_redes.py",ex:["analista_redes"],fl:"lojas para analisar"},
- {id:"cacador-whatsapp",nome:"Caçador de WhatsApp",curto:"WhatsApp",et:"Etapa 4",p:[4.6,Y0],c:C.salvia,roupa:0x7d9a86,faz:"Registra o WhatsApp publicado pela loja (confirmado) ou o celular provável. Nunca testa por envio.",sc:"4_whatsapp.py",ex:["cacador_whatsapp"],fl:"lojas qualificadas"},
- {id:"redator",nome:"Redator",curto:"Redator",et:"Etapa 5",p:[7.4,Y0],c:C.nude,roupa:0xc9b8aa,faz:"Escreve o rascunho da primeira mensagem, no tom da marca, sem citar concorrente e sempre com a opção de sair.",sc:"5_redator.py",ex:["redator"],fl:"lojas com WhatsApp"},
- {id:"aprovacao",nome:"Sala de aprovação (você)",curto:"Você",et:"Decisão humana",p:[9.6,6.3],c:C.rosa,roupa:0x3c3c3c,faz:"Você revisa as lojas a verificar e aprova cada lote antes de qualquer envio.",sc:"lotes.aprovado_envio_em",ex:[],fl:"esperando você",sala:1},
- {id:"disparador",nome:"Disparador",curto:"Disparador",et:"Etapa 6",p:[2.4,6.3],c:C.rosa2,roupa:0x8a5a57,faz:"Hoje só simula. Enviaria pela API oficial do WhatsApp, com limite diário e opção de sair.",sc:"6_disparador.py",ex:["disparador"],fl:"mensagens enviadas"},
- {id:"maestro",nome:"Maestro",curto:"Maestro",et:"Etapa 7 · coordena",p:[-4.2,1.6],c:C.grafite,roupa:0x3c3c3c,faz:"Lê o banco, aplica as regras de config/maestro.json, decide a fila e propõe o que exige aprovação.",sc:"maestro.py",ex:["maestro"],fl:"leads ativos",redonda:1},
+ {id:"atualizador-base",nome:"Atualizador da base",curto:"Atualizador",et:"Etapa 0 · mensal",p:[-9.6,2.6],r:Math.PI/2,ilha:"desc",c:C.ardosia,roupa:0x6b7078,faz:"Baixa a base aberta de CNPJ da Receita e descarta leads com CNPJ baixado.",sc:"0_atualizar_base.py",ex:["atualizador_base"]},
+ {id:"cacador",nome:"Caçador",curto:"Caçador",et:"Etapa 1",p:[-9.6,-2.6],r:Math.PI/2,ilha:"desc",c:C.salvia,roupa:0x8ead98,faz:"Monta lotes de 30 a 50 lojas a partir do pré-filtro da Receita, sem repetir CNPJ, filial, telefone ou nome.",sc:"1_cacador.py",ex:["1_cacador","cacador","coleta"]},
+ {id:"analista-concorrentes",nome:"Analista de concorrentes",curto:"Concorrentes",et:"Etapa 8 · mensal",p:[-9.6,0.0],r:Math.PI/2,ilha:"desc",c:C.azul,roupa:0x8ea8c5,faz:"Estuda marcas de pijama concorrentes. Senta ao lado do Caçador: as revendedoras que encontra entram no funil pela mesa dele, e o dicionário de marcas vai para o Analista de redes.",sc:"concorrentes_*.py",ex:["analista_concorrentes","concorrentes"]},
+ {id:"validador-cnpj",nome:"Validador de CNPJ",curto:"Validador",et:"Etapa 2",p:[-5.0,-5.6],ilha:"qual",c:C.azul,roupa:0x5d6470,faz:"Confere situação ativa e CNAE. Descarta atacado, confecção e lojas fora do ramo.",sc:"2_cnpj.py",ex:["validador_cnpj"],fl:"lojas sem CNPJ validado"},
+ {id:"localizador",nome:"Localizador",curto:"Localizador",et:"Etapa 2b · Google Maps",p:[-1.8,-5.6],ilha:"qual",c:C.ardosia,roupa:0xd9cfc6,faz:"Procura a loja no Google Maps: confirma que está aberta, pega site, Instagram e telefone e liga ao CNPJ pelo telefone ou endereço. Só usa a cota gratuita.",sc:"localizador.py + places_api.py",ex:["localizador"],fl:"lojas sem Instagram achado"},
+ {id:"analista-redes",nome:"Analista de redes",curto:"Analista de redes",et:"Etapa 3",p:[1.4,-5.6],ilha:"qual",c:C.rosa,roupa:0xbb706b,faz:"Lê bio e posts pela API oficial do Instagram e dá a nota de fit com provas.",sc:"redes_coletar.py + 3_redes.py",ex:["analista_redes"],fl:"lojas para analisar"},
+ {id:"cacador-whatsapp",nome:"Caçador de WhatsApp",curto:"WhatsApp",et:"Etapa 4",p:[9.2,-4.2],r:-Math.PI/2,ilha:"cont",c:C.salvia,roupa:0x7d9a86,faz:"Registra o WhatsApp publicado pela loja (confirmado) ou o celular provável. Nunca testa por envio.",sc:"4_whatsapp.py",ex:["cacador_whatsapp"],fl:"lojas qualificadas"},
+ {id:"redator",nome:"Redator",curto:"Redator",et:"Etapa 5",p:[9.2,-1.4],r:-Math.PI/2,ilha:"cont",c:C.nude,roupa:0xc9b8aa,faz:"Escreve o rascunho da primeira mensagem, no tom da marca, sem citar concorrente e sempre com a opção de sair.",sc:"5_redator.py",ex:["redator"],fl:"lojas com WhatsApp"},
+ {id:"aprovacao",nome:"Sala de aprovação (você)",curto:"Você",et:"Decisão humana",p:[10.5,6.3],c:C.rosa,roupa:0x3c3c3c,faz:"Você revisa as lojas a verificar e aprova cada lote antes de qualquer envio.",sc:"lotes.aprovado_envio_em",ex:[],fl:"esperando você",sala:1},
+ {id:"disparador",nome:"Disparador",curto:"Disparador",et:"Etapa 6",p:[2.6,6.0],ilha:"cont",c:C.rosa2,roupa:0x8a5a57,faz:"Hoje só simula. Enviaria pela API oficial do WhatsApp, com limite diário e opção de sair.",sc:"6_disparador.py",ex:["disparador"],fl:"mensagens enviadas"},
+ {id:"maestro",nome:"Maestro",curto:"Maestro",et:"Etapa 7 · coordena",p:[-0.6,1.9],c:C.grafite,roupa:0x3c3c3c,faz:"Lê o banco, aplica as regras de config/maestro.json, decide a fila e propõe o que exige aprovação.",sc:"maestro.py",ex:["maestro"],fl:"leads ativos",redonda:1},
 ];
 const AID = Object.fromEntries(A.map(a=>[a.id,a]));
+const ICONE = {"atualizador-base": "<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><ellipse cx=\"8\" cy=\"4\" rx=\"5\" ry=\"2\"/><path d=\"M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2\"/></svg>", "analista-concorrentes": "<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"4.5\" cy=\"10\" r=\"3\"/><circle cx=\"11.5\" cy=\"10\" r=\"3\"/><path d=\"M6 4h4M4.5 7V4M11.5 7V4\"/></svg>", "cacador": "<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"4.5\"/><path d=\"M10.4 10.4 14 14\"/></svg>", "validador-cnpj": "<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M6 2h4v5H6zM3 9h10v3H3zM2 14h12\"/></svg>", "localizador": "<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M8 14s-4.5-4.6-4.5-8a4.5 4.5 0 0 1 9 0c0 3.4-4.5 8-4.5 8z\"/><circle cx=\"8\" cy=\"6\" r=\"1.6\"/></svg>", "analista-redes": "<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><rect x=\"4.5\" y=\"1.5\" width=\"7\" height=\"13\" rx=\"1.5\"/><path d=\"M7 12.5h2\"/></svg>", "cacador-whatsapp": "<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M2.5 13.5 3.5 10A5.5 5.5 0 1 1 6 12.6z\"/></svg>", "redator": "<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M3 13h3l7-7-3-3-7 7zM9 4l3 3\"/></svg>", "aprovacao": "<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M3 8.5 6.5 12 13 4\"/></svg>", "disparador": "<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><rect x=\"2\" y=\"4\" width=\"12\" height=\"8.5\" rx=\"1\"/><path d=\"m2.5 4.5 5.5 4.5 5.5-4.5\"/></svg>", "maestro": "<svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M3 3v10M8 3v10M13 3v10\"/><circle cx=\"3\" cy=\"6\" r=\"1.4\"/><circle cx=\"8\" cy=\"10\" r=\"1.4\"/><circle cx=\"13\" cy=\"5\" r=\"1.4\"/></svg>"};
 const FUNIL = [["bruto","Sem CNPJ validado"],["validado","Validadas"],["qualificado","Qualificadas"],["com_whatsapp","Com WhatsApp"],["pronto_para_envio","Prontas, esperando aprovação"],["enviado","Enviadas"],["respondeu","Responderam"],["pedido","Pedido"],["descartado","Descartadas"]];
 const HUMANO = /^(a verificar|confirmar)/i;
 const MAPS = /(instagram.*nao encontrado|localizar no google maps)/i;
@@ -522,6 +529,7 @@ function vista(v){
   $("#v3d").setAttribute("aria-pressed", v==="3d"); $("#vplan").setAttribute("aria-pressed", v==="plan"); $("#v360").setAttribute("aria-pressed", v==="360"); $("#vpred").setAttribute("aria-pressed", v==="pred"); $("#vnum").setAttribute("aria-pressed", v==="num");
   if(v==="num") scrollTo({top:0}); else W?.vista(v);
 }
+$("#irAprov").onclick = ()=>escolher("aprovacao"); $("#irMaestro").onclick = ()=>escolher("maestro");
 $("#v3d").onclick = ()=>vista("3d"); $("#vplan").onclick = ()=>vista("plan"); $("#v360").onclick = ()=>vista("360"); $("#vpred").onclick = ()=>vista("pred"); $("#vnum").onclick = ()=>vista("num");
 $("#voltar3d").onclick = ()=>vista("3d");
 $("#vmov").setAttribute("aria-pressed", mov);
@@ -566,7 +574,7 @@ function cena(){
   const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 7000);
   const ctr = new OrbitControls(cam, R.domElement);
   ctr.enableDamping = true; ctr.dampingFactor = 0.08; ctr.maxPolarAngle = 1.48; ctr.minDistance = 4; ctr.maxDistance = 190;
-  const CASA = {pos:new THREE.Vector3(13.5,14.5,21.5), alvo:new THREE.Vector3(-0.8,0.6,-0.4)};
+  const CASA = {pos:new THREE.Vector3(-1.2,21.0,22.4), alvo:new THREE.Vector3(-1.0,-0.6,-0.3)};
   const PLANTA = {pos:new THREE.Vector3(0.01,44,4.5), alvo:new THREE.Vector3(0,0,0.2)};
   const PORTA = {pos:new THREE.Vector3(92,30,128), alvo:new THREE.Vector3(0,-8,0)};
 
@@ -822,7 +830,30 @@ function cena(){
     const [c,g]=tela(1024,580); const t=texDe(c);
     const img = new Image(); img.onload=()=>{ g.clearRect(0,0,1024,580); g.drawImage(img,72,0,880,494); t.needsUpdate=true; }; img.src = $("#marca img").src;
     placa = new THREE.Mesh(new THREE.PlaneGeometry(3.0,1.7), new THREE.MeshStandardMaterial({map:t, transparent:true, roughness:.6}));
-    placa.position.set(-10.8,2.55,ZB+.02); pF.add(placa);
+    placa.position.set(-11.4,2.55,ZB+.02); pF.add(placa);
+  }
+  // mapa da onda atual (esquema da Grande Florianópolis)
+  {
+    const [c,g]=tela(900,720); const t=texDe(c);
+    const lon0=-48.78, lon1=-48.33, lat0=-27.33, lat1=-27.88, X=v=>60+(v-lon0)/(lon1-lon0)*780, Y=v=>150+(v-lat0)/(lat1-lat0)*520;
+    const poli=(pts,cor)=>{ g.fillStyle=cor; g.beginPath(); pts.forEach(([a,b],i)=>i?g.lineTo(X(a),Y(b)):g.moveTo(X(a),Y(b))); g.closePath(); g.fill(); };
+    const desenha=()=>{
+      g.fillStyle="#f7f5f2"; g.fillRect(0,0,900,720);
+      g.fillStyle="#3c3c3c"; g.font=`400 46px ${FONTE}`; g.textBaseline="alphabetic"; g.fillText("Onda atual",60,78);
+      g.fillStyle="#8a8d92"; g.font=`400 26px ${FONTE}`; g.fillText("Piloto: Grande Florianópolis · próxima: Sul, com a sua aprovação",62,118);
+      g.fillStyle="#dfe9ef"; g.fillRect(60,150,780,520);
+      poli([[-48.78,-27.33],[-48.62,-27.33],[-48.60,-27.45],[-48.615,-27.55],[-48.60,-27.60],[-48.635,-27.66],[-48.62,-27.75],[-48.645,-27.88],[-48.78,-27.88]],"#e4dbd4");
+      poli([[-48.52,-27.38],[-48.40,-27.42],[-48.375,-27.50],[-48.42,-27.58],[-48.40,-27.66],[-48.45,-27.75],[-48.52,-27.84],[-48.575,-27.78],[-48.56,-27.65],[-48.535,-27.60],[-48.565,-27.56],[-48.55,-27.47]],"#eadfd8");
+      for(const [n,lo,la,dx] of [["Florianópolis",-48.548,-27.595,16],["São José",-48.635,-27.60,-150],["Palhoça",-48.67,-27.645,-130],["Biguaçu",-48.665,-27.495,-130]]){
+        g.fillStyle="rgba(187,112,107,.25)"; g.beginPath(); g.arc(X(lo),Y(la),20,0,7); g.fill();
+        g.fillStyle="#bb706b"; g.beginPath(); g.arc(X(lo),Y(la),9,0,7); g.fill();
+        g.fillStyle="#3c3c3c"; g.font=`500 26px ${FONTE}`; g.fillText(n, X(lo)+dx, Y(la)+9); }
+      g.fillStyle="#8a8d92"; g.font=`400 20px ${FONTE}`; g.fillText("esquema, sem escala",640,660);
+      t.needsUpdate=true; };
+    desenha(); document.fonts?.ready.then(desenha);
+    const mold = caixa(RB(2.7,2.18,.05,.01), mat.tela, -7.75,2.25,ZB+.04, false, pF);
+    const mp = new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.08), new THREE.MeshStandardMaterial({map:t, roughness:.7})); mp.position.set(-7.75,2.25,ZB+.07); pF.add(mp);
+    mp.userData.agente="maestro"; mold.userData.agente="maestro";
   }
   // teto (só aparece quando você está dentro, no modo 360°)
   const teto = new THREE.Group(); S.add(teto); teto.visible=false;
@@ -848,15 +879,15 @@ function cena(){
   const texBlob = (()=>{ const [c,g]=tela(128,128); const gr=g.createRadialGradient(64,64,4,64,64,62); gr.addColorStop(0,"rgba(0,0,0,.42)"); gr.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle=gr; g.fillRect(0,0,128,128); return new THREE.CanvasTexture(c); })();
   const matBlob = new THREE.MeshBasicMaterial({map:texBlob, transparent:true, depthWrite:false, toneMapped:false});
   function blob(x,z,w,d,pai=S){ const b=new THREE.Mesh(new THREE.PlaneGeometry(w,d), matBlob); b.rotation.x=-Math.PI/2; b.position.set(x,.006,z); b.renderOrder=1; pai.add(b); return b; }
-  // café (onde ficava o Analista de concorrentes)
+  // café, encostado na parede da frente (fora do caminho dos agentes)
   {
-    const cx=-10.4, cz=2.4;
+    const cx=-4.6, cz=8.0;
     caixa(RB(2.6,.92,.8,.03), M(0x3f4145,{roughness:.5,metalness:.2}), cx,.46,cz);
     caixa(RB(2.75,.05,.92,.015), M(0xece7e1,{roughness:.25}), cx,.945,cz);
-    for(const dx of [-.8,0,.8]){ caixa(new THREE.CylinderGeometry(.19,.19,.05,24), mat.estofado, cx+dx,.72,cz+.75); caixa(new THREE.CylinderGeometry(.025,.025,.7,8), mat.metal, cx+dx,.36,cz+.75); caixa(new THREE.TorusGeometry(.16,.012,6,20), mat.metal, cx+dx,.25,cz+.75).rotation.x=Math.PI/2; }
-    caixa(RB(.42,.46,.38,.03), M(0xc9c5bf,{roughness:.3,metalness:.7}), cx-.8,1.2,cz-.12);
-    for(const dx of [.2,.38,.56]) caixa(new THREE.CylinderGeometry(.04,.035,.09,14), mat.caneca, cx+dx,1.015,cz+.05);
-    planta(cx+1.15,cz-.15,.42).position.y=.97;
+    for(const dx of [-.8,0,.8]){ caixa(new THREE.CylinderGeometry(.19,.19,.05,24), mat.estofado, cx+dx,.72,cz-.75); caixa(new THREE.CylinderGeometry(.025,.025,.7,8), mat.metal, cx+dx,.36,cz-.75); caixa(new THREE.TorusGeometry(.16,.012,6,20), mat.metal, cx+dx,.25,cz-.75).rotation.x=Math.PI/2; }
+    caixa(RB(.42,.46,.38,.03), M(0xc9c5bf,{roughness:.3,metalness:.7}), cx-.8,1.2,cz+.12);
+    for(const dx of [.2,.38,.56]) caixa(new THREE.CylinderGeometry(.04,.035,.09,14), mat.caneca, cx+dx,1.015,cz-.05);
+    planta(cx+1.15,cz+.15,.42).position.y=.97;
     blob(cx,cz,3.4,1.6);
   }
   function cortes(dt){
@@ -878,10 +909,12 @@ function cena(){
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(.07,12,12), new THREE.MeshStandardMaterial({color:0xfff3df, emissive:0xffd9a0, emissiveIntensity:0}));
     lamp.position.set(x,alt-.12,z); S.add(lamp);
     let luz=null; if(!fraco){ luz = new THREE.PointLight(0xffd9a8, 0, 6.5, 1.8); luz.position.set(x,alt-.25,z); S.add(luz); }
-    pendentes.push({lamp,luz}); cabo.userData.semSombra=true;
+    pendentes.push({lamp,luz,cup,cabo}); cabo.userData.semSombra=true;
   }
-  for(const x of [-10.8,-5.2,0.4,6.0]) pendente(x,-4.6);
-  pendente(-4.2,2.2,2.6); pendente(-10.4,6.6,2.5); pendente(-10.4,2.4,2.35);
+  for(const x of [-5.0,-1.8,1.4]) pendente(x,-6.3);          // Qualificação
+  for(const z of [1.3,-1.3]) pendente(-10.3,z);               // Descoberta
+  pendente(10.0,-2.8);                                        // Contato
+  pendente(-0.6,0.65,3.0); pendente(-11.0,6.9,2.5);          // Maestro e descanso
 
   // ---------- luzes ----------
   const hemi = new THREE.HemisphereLight(0xf6f1ea, 0xcbbfb2, .8); S.add(hemi);
@@ -892,7 +925,7 @@ function cena(){
   sol.shadow.radius = 5; sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.03;
   S.add(sol);
   const preench = new THREE.DirectionalLight(0xe8eef8, .5); preench.position.set(10,8,16); S.add(preench);
-  const salaLuz = new THREE.PointLight(0xffc7b8, 0, 7, 1.6); salaLuz.position.set(9.6,2.4,5.6); S.add(salaLuz);
+  const salaLuz = new THREE.PointLight(0xffc7b8, 0, 7, 1.6); salaLuz.position.set(10.5,2.4,5.6); S.add(salaLuz);
 
   // ---------- móveis ----------
   function planta(x,z,s=1,pai=S){
@@ -963,8 +996,59 @@ function cena(){
     return {g,tronco,cab,bE,bD};
   }
 
+  // ---------- objetos que dizem o que cada agente faz ----------
+  function objeto(id, G){
+    const o = new THREE.Group(); o.position.set(.5,.785,-.86); o.rotation.y = -.35; G.add(o);
+    const p = (geo, m, x,y,z, rx=0,ry=0,rz=0)=>{ const k=new THREE.Mesh(geo, m); k.position.set(x,y,z); k.rotation.set(rx,ry,rz); k.castShadow=true; o.add(k); return k; };
+    const esc = M(0x3a3b3f,{roughness:.4,metalness:.4}), latao = M(0xc9a66b,{roughness:.35,metalness:.7}), pap = M(0xf4efe8,{roughness:.9});
+    switch(id){
+      case "cacador": p(new THREE.TorusGeometry(.065,.012,10,28), latao, 0,.013,0, Math.PI/2); p(new THREE.CylinderGeometry(.06,.06,.004,28), M(0xdfeef4,{roughness:.05,transparent:true,opacity:.55}), 0,.013,0);
+        p(new THREE.CylinderGeometry(.014,.014,.11,10), esc, .1,.013,.08, Math.PI/2,0,Math.PI/4+Math.PI/2); break;
+      case "validador-cnpj": p(new THREE.CylinderGeometry(.045,.05,.03,20), esc, 0,.015,0); p(new THREE.CylinderGeometry(.016,.02,.07,12), M(0x8a6b4e,{roughness:.6}), 0,.065,0); p(new THREE.SphereGeometry(.03,14,10), M(C.rosa,{roughness:.5}), 0,.11,0);
+        p(RB(.12,.004,.09,.002), pap, .11,.002,.05); p(RB(.05,.0045,.05,.002), M(0x8ea8c5,{roughness:.8}), .12,.003,.05); break;
+      case "localizador": { const mm = M(0xffffff,{map:texDe(mapinha()), roughness:.9});
+        p(RB(.13,.004,.19,.002), mm, -.064,.006,0, 0,0,.08); p(RB(.13,.004,.19,.002), mm, .064,.006,0, 0,0,-.08);
+        p(new THREE.SphereGeometry(.018,12,10), M(C.rosa,{roughness:.4}), .03,.05,-.02); p(new THREE.ConeGeometry(.012,.035,10), M(C.rosa,{roughness:.4}), .03,.025,-.02, Math.PI); break; }
+      case "analista-redes": p(RB(.075,.012,.15,.01), esc, 0,.006,0); p(new THREE.PlaneGeometry(.064,.13), new THREE.MeshStandardMaterial({color:0xffffff, emissive:0xe8b7b0, emissiveIntensity:.6, roughness:.2}), 0,.0125,0, -Math.PI/2); break;
+      case "cacador-whatsapp": p(RB(.16,.045,.12,.02), M(0xe9e6e2,{roughness:.5}), 0,.022,0); p(new THREE.CapsuleGeometry(.022,.12,4,10), M(0x6f9a7d,{roughness:.45}), 0,.06,0, 0,0,Math.PI/2);
+        for(let i=0;i<6;i++) p(RB(.018,.006,.014,.002), esc, -.03+(i%3)*.03,.047,.035+Math.floor(i/3)*.022); break;
+      case "redator": p(RB(.12,.01,.17,.004), pap, -.062,.005,0, 0,0,.04); p(RB(.12,.01,.17,.004), pap, .062,.005,0, 0,0,-.04);
+        for(let i=0;i<4;i++) p(RB(.08,.001,.004,.001), M(0xbdb4aa), -.062,.0115,-.05+i*.03);
+        p(new THREE.CylinderGeometry(.006,.006,.14,8), M(C.rosa,{roughness:.4}), .07,.014,.02, Math.PI/2,0,.5); break;
+      case "disparador": p(RB(.18,.012,.12,.004), pap, 0,.006,0); p(new THREE.PlaneGeometry(.18,.08), M(0xe6dfd6,{roughness:.9,side:THREE.DoubleSide}), 0,.0125,-.02, -Math.PI/2+.02);
+        p(RB(.05,.045,.022,.006), latao, 0,.04,.03); p(new THREE.TorusGeometry(.016,.005,8,16,Math.PI), latao, 0,.062,.03); break;
+      case "analista-concorrentes": for(const s of [-1,1]){ p(new THREE.CylinderGeometry(.028,.032,.1,16), esc, s*.035,.03,0, Math.PI/2); p(new THREE.CylinderGeometry(.03,.03,.012,16), M(0x8ea8c5,{roughness:.1,metalness:.5}), s*.035,.03,-.055, Math.PI/2); }
+        p(RB(.05,.016,.03,.006), esc, 0,.03,.01); break;
+      case "atualizador-base": [0x81959e,0xe4dbd4,0x8ead98].forEach((c,i)=>p(new THREE.CylinderGeometry(.055,.055,.032,24), M(c,{roughness:.6}), 0,.017+i*.034,0)); break;
+    }
+    o.traverse(k=>{ if(k.isMesh) k.userData.agente = id; });
+  }
+  function mapinha(){ const [c,g]=tela(128,128); g.fillStyle="#dce8ee"; g.fillRect(0,0,128,128); g.fillStyle="#cfe0c8"; g.beginPath(); g.moveTo(0,0); g.lineTo(70,0); g.bezierCurveTo(50,40,80,70,60,128); g.lineTo(0,128); g.fill();
+    g.strokeStyle="#d9b4ad"; g.lineWidth=3; g.beginPath(); g.moveTo(10,20); g.lineTo(50,60); g.lineTo(30,110); g.stroke(); return c; }
+  // luminária de mesa: a cor da cúpula diz a situação do agente
+  function luminaria(G){
+    const L = new THREE.Group(); L.position.set(.8,.785,-1.16); G.add(L);
+    const metal = M(0x3c3c3c,{roughness:.4,metalness:.5});
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.02,20), metal); b.position.y=.01; L.add(b);
+    const h1 = new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.34,8), metal); h1.position.set(0,.18,.04); h1.rotation.x=.25; L.add(h1);
+    const h2 = new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.24,8), metal); h2.position.set(-.07,.38,.12); h2.rotation.set(0,0,1.1); L.add(h2);
+    const cup = new THREE.Mesh(new THREE.ConeGeometry(.09,.13,24,1,true), new THREE.MeshStandardMaterial({color:0x9a9ea4, roughness:.5, side:THREE.DoubleSide, emissive:0x9a9ea4, emissiveIntensity:.25}));
+    cup.position.set(-.17,.38,.12); cup.rotation.z=.5; L.add(cup);
+    const bulbo = new THREE.Mesh(new THREE.SphereGeometry(.03,12,10), new THREE.MeshStandardMaterial({color:0xffffff, emissive:0x9a9ea4, emissiveIntensity:.4}));
+    bulbo.position.set(-.185,.345,.12); L.add(bulbo);
+    L.traverse(k=>{ if(k.isMesh) k.castShadow=true; });
+    return {cup, bulbo};
+  }
+  function acenderLuminarias(noite){
+    for(const a of A){ const l = lampadas[a.id]; if(!l) continue; const s = M3[a.id]?.sit || "ocioso", cor = new THREE.Color(SCOL[s]||SCOL.ocioso);
+      l.cup.material.color.copy(cor); l.cup.material.emissive.copy(cor); l.bulbo.material.emissive.copy(cor);
+      const trab = s==="trabalhando";
+      l.cup.material.emissiveIntensity = noite ? (trab?1.4:.55) : (trab?.6:.35);
+      l.bulbo.material.emissiveIntensity = noite ? (trab?5:1.4) : (trab?2.4:.9); }
+  }
+
   // ---------- estações ----------
-  const M3 = {};
+  const M3 = {}, ALT_M = .14, lampadas = {};
   for(const a of A){
     const G = new THREE.Group(); G.position.set(a.p[0],0,a.p[1]); G.rotation.y = a.r||0; S.add(G);
     const add = (o,x,y,z,sombra=true)=>{o.position.set(x,y,z); o.castShadow=sombra; o.receiveShadow=true; G.add(o); return o;};
@@ -979,7 +1063,10 @@ function cena(){
       for(const [x,z,r] of [[-1.35,-1.6,-1.2],[1.35,-1.6,1.2]]){ const c2=cadeira(G); c2.position.set(x,0,z); c2.rotation.y=r; }
       add(new THREE.Mesh(RB(.32,.02,.23,.01), mat.papel), .35,.795,-.95);
       add(new THREE.Mesh(new THREE.CylinderGeometry(.045,.04,.1,16), mat.caneca), -.4,.83,-1.0);
-      const tap = add(new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,.012,64), mat.tapete2), 0,.006,-.8,false);
+      G.position.y = ALT_M;   // tablado: o Maestro enxerga todas as ilhas
+      const tab = add(new THREE.Mesh(new THREE.CylinderGeometry(2.7,2.78,ALT_M,64), M(0xcbb79b,{roughness:.75})), 0,-ALT_M/2,-1.0,false); tab.receiveShadow=true;
+      add(new THREE.Mesh(new THREE.TorusGeometry(2.74,.012,6,96), mat.metalClaro), 0,-.004,-1.0,false).rotation.x=Math.PI/2;
+      add(new THREE.Mesh(new THREE.CylinderGeometry(2.3,2.3,.01,64), mat.tapete2), 0,.006,-1.0,false);
     } else {
       const w = a.sala ? 4.0 : 1.9;
       add(new THREE.Mesh(RB(w,.045,.9,.015), mat.tampo), 0,.76,-.82);
@@ -997,11 +1084,12 @@ function cena(){
       mon.mesh = add(new THREE.Mesh(new THREE.PlaneGeometry(.88,.52), new THREE.MeshStandardMaterial({map:mon.t, emissive:0xffffff, emissiveMap:mon.t, emissiveIntensity:.55, roughness:.3})), mx,1.18,-1.105,false);
       add(new THREE.Mesh(RB(.42,.012,.14,.006), M(0xe9e6e2,{roughness:.5})), mx,.79,-.62);    // teclado
       add(new THREE.Mesh(RB(.06,.02,.1,.01), M(0xe9e6e2,{roughness:.5})), mx+.36,.79,-.62);  // mouse
-      add(new THREE.Mesh(new THREE.CylinderGeometry(.045,.04,.1,16), mat.caneca), (a.sala?-1.6:.72),.83,-.55);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.045,.04,.1,16), mat.caneca), (a.sala?-1.6:.86),.83,-.42);
       if(!a.sala){ // bandeja de entrada (pastas na fila)
         bandeja = new THREE.Group(); bandeja.position.set(-.62,.785,-.78); G.add(bandeja);
         const b = new THREE.Mesh(RB(.56,.04,.42,.01), mat.metal); b.position.y=.02; b.castShadow=true; bandeja.add(b);
-        if(rnd()>.4){ const pl=planta(.78,-1.05,.32,G); pl.position.y=.78; }
+        objeto(a.id, G);
+        lampadas[a.id] = luminaria(G);
       }
       p.g.position.z=.02;
     }
@@ -1013,12 +1101,12 @@ function cena(){
   // ---------- monitor do Maestro (sobre a mesa redonda, virado para ele) ----------
   const [telaoC, telaoG] = tela(1536, 640); const telaoT = texDe(telaoC);
   {
-    const mx = AID.maestro.p[0], mz = AID.maestro.p[1]-1.62;
-    const fr = caixa(RB(.98,.43,.03,.012), mat.tela, mx,1.06,mz); fr.userData.agente="maestro";
+    const mx = AID.maestro.p[0], mz = AID.maestro.p[1]-1.62, my = .14;
+    const fr = caixa(RB(.98,.43,.03,.012), mat.tela, mx,1.06+my,mz); fr.userData.agente="maestro";
     const sc = new THREE.Mesh(new THREE.PlaneGeometry(.94,.392), new THREE.MeshStandardMaterial({map:telaoT, emissive:0xffffff, emissiveMap:telaoT, emissiveIntensity:.6, roughness:.25}));
-    sc.position.set(mx,1.06,mz+.017); S.add(sc); sc.userData.agente="maestro";
-    const pe = caixa(RB(.04,.2,.04,.01), mat.metalClaro, mx,.89,mz-.02); pe.userData.agente="maestro";
-    const ba = caixa(RB(.26,.012,.16,.006), mat.metalClaro, mx,.792,mz-.02); ba.userData.agente="maestro";
+    sc.position.set(mx,1.06+my,mz+.017); S.add(sc); sc.userData.agente="maestro";
+    const pe = caixa(RB(.04,.2,.04,.01), mat.metalClaro, mx,.89+my,mz-.02); pe.userData.agente="maestro";
+    const ba = caixa(RB(.26,.012,.16,.006), mat.metalClaro, mx,.792+my,mz-.02); ba.userData.agente="maestro";
   }
   function desenhaTelao(){
     const g = telaoG, Wd=1536, H=640;
@@ -1044,7 +1132,7 @@ function cena(){
   // ---------- sala de aprovação (vidro) ----------
   {
     const v = (w,h,d,x,y,z)=>{ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat.vidro); o.position.set(x,y,z); S.add(o); o.userData.agente="aprovacao"; return o; };
-    const x0=6.7, x1=12.6, z0=3.0, z1=8.6, h=2.6;
+    const x0=7.6, x1=13.5, z0=3.0, z1=8.6, h=2.6;
     v(x1-x0-1.2,h,.05, (x0+1.2+x1)/2,h/2,z0);         // frente, com porta à esquerda
     v(.05,h,z1-z0, x0,h/2,(z0+z1)/2);
     for(const [x,z,w,d] of [[x0,z0,.06,.06],[x1,z0,.06,.06],[x0+1.2,z0,.06,.06],[x0,z1,.06,.06]]){ const o=caixa(new THREE.BoxGeometry(w,h,d), mat.caixilho, x,h/2,z,false); o.userData.agente="aprovacao"; }
@@ -1055,13 +1143,13 @@ function cena(){
     const desenha=()=>{ g.clearRect(0,0,512,96); g.fillStyle="#3c3c3c"; g.font=`400 44px ${FONTE}`; g.textBaseline="middle"; g.fillText("aprovação",16,50); t.needsUpdate=true; };
     desenha(); document.fonts?.ready.then(desenha);
     const pl=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.32), new THREE.MeshBasicMaterial({map:t, transparent:true}));
-    pl.position.set(9.4,2.2,z0+.04); pl.userData.agente="aprovacao"; S.add(pl);
-    planta(12.15,3.5,1.0);
+    pl.position.set(10.3,2.2,z0+.04); pl.userData.agente="aprovacao"; S.add(pl);
+    planta(13.05,3.5,1.0);
   }
 
   // ---------- canto de descanso, araras de pijamas, prateleiras ----------
   {
-    const bx=-10.4, bz=6.6;
+    const bx=-11.0, bz=6.9;
     caixa(new THREE.BoxGeometry(4.6,.012,3.2), mat.tapete, bx,.006,bz,false);
     caixa(RB(2.9,.42,.95,.12), mat.sofa, bx,.32,bz+.9); caixa(RB(2.9,.62,.26,.12), mat.sofa, bx,.66,bz+1.28);
     caixa(RB(.26,.52,.95,.1), mat.sofa, bx-1.35,.4,bz+.9); caixa(RB(.26,.52,.95,.1), mat.sofa, bx+1.35,.4,bz+.9);
@@ -1094,10 +1182,10 @@ function cena(){
   }
   const leds=[];
   for(let i=0;i<8;i++){ const m=new THREE.MeshStandardMaterial({color:0x8ead98,emissive:0x8ead98,emissiveIntensity:1.4}); leds.push(caixa(new THREE.SphereGeometry(.03,8,8), m, -13.04,.4+i*.2,-3.4+((i%2)?.18:-.18),false)); }
-  planta(-6.9,-8.3,1.25); planta(13.3,-8.3,1.3); planta(13.3,1.6,1.0); planta(-1.1,1.8,.85);
+  planta(-6.6,-8.4,1.25); planta(13.3,-8.3,1.3); planta(13.3,1.6,1.0); planta(6.0,8.3,.9);
 
   // ---------- arquivo das descartadas ----------
-  const LIXO = new THREE.Vector3(.9,0,1.5);
+  const LIXO = new THREE.Vector3(-8.9,0,-7.7);
   const lixeira = new THREE.Group(); lixeira.position.copy(LIXO); S.add(lixeira);
   {
     const corpo = new THREE.Mesh(RB(.75,.95,.62,.02), mat.arquivo); corpo.position.y=.475; corpo.castShadow=true; lixeira.add(corpo);
@@ -1105,6 +1193,24 @@ function cena(){
     const fundo = new THREE.Mesh(new THREE.BoxGeometry(.6,.02,.44), M(0x2b2c2f)); fundo.position.set(0,.6,.36); lixeira.add(fundo);
     for(const y of [.3]){ const pux=new THREE.Mesh(RB(.18,.025,.03,.01), mat.metalClaro); pux.position.set(0,y,.32); lixeira.add(pux); }
     lixeira.traverse(o=>{ if(o.isMesh) o.userData.agente="lixeira"; });
+  }
+
+  // ---------- trilha no piso, tapetes e placas das ilhas ----------
+  {
+    const matT = M(0xffffff,{map:(()=>{ const tx=texDe(madeira("#c9ae8a","#b3946e",false)); tx.wrapS=tx.wrapT=THREE.RepeatWrapping; tx.repeat.set(1,6); return tx; })(), roughness:.7});
+    const TR = [[-8.2,4.2],[-8.2,-4.0],[7.0,-4.0],[7.0,6.6]];
+    for(let i=1;i<TR.length;i++){ const [ax,az]=TR[i-1],[bx,bz]=TR[i], L=Math.hypot(bx-ax,bz-az);
+      const s=new THREE.Mesh(new THREE.PlaneGeometry(.9, L+.9), matT); s.rotation.x=-Math.PI/2; s.rotation.z=Math.atan2(bx-ax, bz-az); s.position.set((ax+bx)/2,.004,(az+bz)/2); s.receiveShadow=true; S.add(s); }
+    const ILHAS = {desc:{nome:"Descoberta",cor:"#6f9a7d",tap:0xdfe6dc,c:[-10.0,0.0],w:2.8,d:8.4,pl:[-5.9,0.2]},
+                   qual:{nome:"Qualificação",cor:"#6f87a6",tap:0xdde4ec,c:[-1.8,-6.0],w:9.8,d:2.8,pl:[-3.6,-3.0]},
+                   cont:{nome:"Contato",cor:"#bb706b",tap:0xefdfdb,c:[9.5,-2.8],w:2.6,d:6.2,pl:[4.7,-1.4]}};
+    for(const k in ILHAS){ const I=ILHAS[k];
+      const tp=new THREE.Mesh(new THREE.BoxGeometry(I.w,.012,I.d), M(I.tap,{roughness:1})); tp.position.set(I.c[0],.006,I.c[1]); tp.receiveShadow=true; S.add(tp);
+      const [c,g]=tela(640,150); const tx=texDe(c);
+      const dz=()=>{ g.clearRect(0,0,640,150); g.fillStyle=I.cor; g.fillRect(0,62,16,64); g.font=`600 62px ${FONTE}`; g.textBaseline="middle"; g.fillText(I.nome.toUpperCase(),34,96); g.globalAlpha=.6; g.font=`400 26px ${FONTE}`; g.fillStyle="#6b6e73";
+        g.fillText({desc:"etapas 0, 8 e 1",qual:"etapas 2, 2b e 3",cont:"etapas 4, 5 e 6"}[k],36,30); g.globalAlpha=1; tx.needsUpdate=true; };
+      dz(); document.fonts?.ready.then(dz);
+      const pl=new THREE.Mesh(new THREE.PlaneGeometry(3.9,.92), new THREE.MeshBasicMaterial({map:tx, transparent:true, depthWrite:false})); pl.rotation.x=-Math.PI/2; pl.position.set(I.pl[0],.012,I.pl[1]); pl.renderOrder=2; S.add(pl); }
   }
 
   // ---------- pastas das lojas ----------
@@ -1133,8 +1239,8 @@ function cena(){
   const extras = {};
   const v3=new THREE.Vector3();
   const posFila = (est,i) => {
-    if(est==="aprovacao"){ const col=i%6, lin=Math.floor(i/6); return {p:new THREE.Vector3(8.0+col*.54, .8+Math.floor(i/18)*.025, 4.62+(lin%3)*.36), r:Math.PI+(rnd()-.5)*.12}; }
-    if(est==="disparador"){ return {p:new THREE.Vector3(1.6+(i%3)*.5, .8, 5.5), r:0}; }
+    if(est==="aprovacao"){ const col=i%6, lin=Math.floor(i/6); return {p:new THREE.Vector3(8.9+col*.54, .8+Math.floor(i/18)*.025, 4.62+(lin%3)*.36), r:Math.PI+(rnd()-.5)*.12}; }
+    if(est==="disparador"){ return {p:new THREE.Vector3(AID.disparador.p[0]-.9+(i%3)*.5, .8, AID.disparador.p[1]-.75), r:0}; }
     const m = M3[est]; m.bandeja.updateMatrixWorld(true);
     const lp = new THREE.Vector3((i%2?.03:-.03), .06+i*.026, (i%3-1)*.015); m.bandeja.localToWorld(lp);
     return {p:lp, r:(m.G.rotation.y||0)+((i*37)%7-3)*.02};
@@ -1173,21 +1279,34 @@ function cena(){
     }
   }
   // ---------- entregas: o agente se levanta e leva as pastas até a mesa do próximo ----------
-  const CORR = -3.55;                      // corredor atrás das cadeiras
+  // trilha em U por onde os agentes andam (corredor de dentro das ilhas)
+  const TRILHA = [[-8.2,4.2],[-8.2,-4.0],[7.0,-4.0],[7.0,6.6]];
+  const TS = [0]; for(let i=1;i<TRILHA.length;i++) TS.push(TS[i-1]+Math.hypot(TRILHA[i][0]-TRILHA[i-1][0], TRILHA[i][1]-TRILHA[i-1][1]));
   const podeLevar = id => !!(id && M3[id] && !AID[id].redonda);
+  const loc = (a,[lx,lz]) => { const r=a.r||0, c=Math.cos(r), s=Math.sin(r); return [a.p[0]+lx*c+lz*s, a.p[1]-lx*s+lz*c]; };
+  function naTrilha([x,z]){
+    let melhor=null;
+    for(let i=1;i<TRILHA.length;i++){ const [ax,az]=TRILHA[i-1], [bx,bz]=TRILHA[i], dx=bx-ax, dz=bz-az, L=Math.hypot(dx,dz);
+      const k=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(L*L))), px=ax+dx*k, pz=az+dz*k, d=Math.hypot(x-px,z-pz);
+      if(!melhor || d<melhor.d) melhor={d, p:[px,pz], s:TS[i-1]+k*L}; }
+    return melhor;
+  }
+  function pelaTrilha(s1, s2){ const v=[]; for(let i=0;i<TRILHA.length;i++){ if(s1<s2 ? (TS[i]>s1 && TS[i]<s2) : (TS[i]<s1 && TS[i]>s2)) v.push(TRILHA[i]); } return s1<s2 ? v : v.reverse(); }
   function saidaDe(id){
-    if(id==="aprovacao") return [[9.6,7.0],[7.2,7.0],[7.2,3.7],[7.2,2.2],[7.2,CORR]];
-    if(id==="disparador") return [[2.4,7.0],[3.8,7.0],[3.8,CORR]];
-    const x = AID[id].p[0]; return [[x,-4.45],[x,CORR]];
+    if(id==="aprovacao") return [[10.5,7.0],[8.2,7.0],[8.2,3.7],[8.2,2.2]];
+    return [loc(AID[id],[0,.75])];
   }
   function chegadaEm(id){
-    if(id==="lixo") return {pts:[[0.0,CORR],[0.0,2.6],[0.9,2.6]], olha:[0.9,1.5]};
-    if(id==="aprovacao") return {pts:[[7.2,CORR],[7.2,2.2],[7.2,3.7],[8.3,4.15]], olha:[8.3,5.0]};
-    if(id==="disparador") return {pts:[[3.8,CORR],[3.8,4.4],[2.4,4.4]], olha:[2.4,5.4]};
-    const x = AID[id].p[0]; return {pts:[[x-1.3,CORR],[x-1.3,-5.75]], olha:[x-.62,-5.98]};
+    if(id==="lixo") return {pts:[[LIXO.x,LIXO.z+1.0]], olha:[LIXO.x,LIXO.z]};
+    if(id==="aprovacao") return {pts:[[8.2,2.2],[8.2,3.7],[9.2,4.15]], olha:[9.2,5.0]};
+    const a = AID[id];
+    if(id==="disparador") return {pts:[loc(a,[-1.3,-2.4]), loc(a,[-1.3,-.55])], olha:loc(a,[-.62,-.78])};
+    return {pts:[loc(a,[-1.3,.75]), loc(a,[-1.3,-.55])], olha:loc(a,[-.62,-.78])};
   }
   function rota(de, para){
-    const r = saidaDe(de).concat(chegadaEm(para).pts).map(([x,z])=>new THREE.Vector3(x,0,z));
+    const ida = saidaDe(de), ch = chegadaEm(para).pts;
+    const a = naTrilha(ida[ida.length-1]), b = naTrilha(ch[0]);
+    const r = ida.concat([a.p], pelaTrilha(a.s, b.s), [b.p], ch).map(([x,z])=>new THREE.Vector3(x,0,z));
     return r.filter((p,i)=>i===0 || p.distanceTo(r[i-1])>.05);
   }
   function andarilho(roupaCor, crachaCor){
@@ -1303,7 +1422,7 @@ function cena(){
     for(const a of A){
       const s=sitDe(a.id), n = temFila(a) ? filaDe(a.id) : null, ex = extras[a.id]||0;
       labs[a.id].className = "lab glass" + (a.id===sel && !selBin ? " sel":"") + (a.sala?" voce":"");
-      labs[a.id].innerHTML = `<span class="dot s-${esc(s.situacao)}"></span>${esc(a.curto)}${n!=null?`<span class="q ${n?"":"z"}">${esc(n)}</span>`:""}`;
+      labs[a.id].innerHTML = `<span class="dot s-${esc(s.situacao)}"></span>${ICONE[a.id]||""}<span class="nm">${esc(a.curto)}</span>${n!=null?`<span class="q ${n?"":"z"}">${esc(n)}</span>`:""}`;
       labs[a.id].title = `${a.nome}: ${SIT[s.situacao]||s.situacao}${ex?` · ${ex} pastas não cabem na mesa`:""}`;
       labs[a.id].setAttribute("aria-label", `${a.nome}, ${SIT[s.situacao]||s.situacao}${n!=null?`, ${n} ${a.fl}`:""}`);
     }
@@ -1330,13 +1449,14 @@ function cena(){
     if(fase!==faseAtual){ ceuFase(fase); faseAtual=fase; }
     const cfg = {dia:{hemi:.35,sol:2.3,solC:0xfff3e4,fill:.2,exp:.62,env:.55},
                  entardecer:{hemi:.3,sol:2.4,solC:0xffb27a,fill:.15,exp:.8,env:.6},
-                 noite:{hemi:.1,sol:.25,solC:0x9fb2e0,fill:.06,exp:1.0,env:1.0}}[fase];
+                 noite:{hemi:.05,sol:.15,solC:0x9fb2e0,fill:.03,exp:.95,env:.7}}[fase];
     hemi.intensity=cfg.hemi; sol.intensity=cfg.sol; sol.color.setHex(cfg.solC); preench.intensity=cfg.fill; R.toneMappingExposure=cfg.exp;
     if(noite) sol.position.set(9,14,-14); else sol.position.copy(solDir).multiplyScalar(40);
     mundoNoite(fase);
     S.traverse(o=>{ if(o.material) [].concat(o.material).forEach(m=>{ if(m.isMeshStandardMaterial) m.envMapIntensity = cfg.env; }); });
-    for(const p of pendentes){ p.lamp.material.emissiveIntensity = noite?2.4:fase==="entardecer"?1.2:0; if(p.luz) p.luz.intensity = noite?5.5:fase==="entardecer"?2.2:0; }
-    for(const a of A){ const m=M3[a.id]; if(m.mon) m.mon.mesh.material.emissiveIntensity = noite ? .95 : .55; }
+    for(const p of pendentes){ p.lamp.material.emissiveIntensity = noite?1.4:fase==="entardecer"?1.0:0; if(p.luz) p.luz.intensity = noite?2.6:fase==="entardecer"?1.8:0; }
+    for(const a of A){ const m=M3[a.id]; if(m.mon) m.mon.mesh.material.emissiveIntensity = noite ? (m.sit==="trabalhando"?1.1:.12) : .55; }
+    acenderLuminarias(noite);
     salaLuz.intensity = filaDe("aprovacao") ? (noite?6:2) : 0;
     if(bloom) bloom.strength = noite ? .45 : .12;
   }
@@ -1375,7 +1495,7 @@ function cena(){
     const frente = new THREE.Vector3(0,0,1).applyAxisAngle(new THREE.Vector3(0,1,0), a.r||0);
     irPara(b.clone().add(frente.multiplyScalar(4.4)).add(new THREE.Vector3(1.8,3.1,0)), new THREE.Vector3(b.x, 1.0, b.z).sub(new THREE.Vector3(0,0,1).applyAxisAngle(new THREE.Vector3(0,1,0), a.r||0).multiplyScalar(.9)));
   }
-  const OLHO = new THREE.Vector3(0.4,1.62,-0.6);
+  const OLHO = new THREE.Vector3(3.2,1.62,2.6);
   let em360 = false;
   function modo360(on){
     if(on===em360) return; em360 = on;
@@ -1466,8 +1586,9 @@ function cena(){
       el.style.opacity = fora?0:1; el.style.pointerEvents = fora?"none":"auto"; el.style.left=((p.x+1)/2*r.width)+"px"; el.style.top=((1-p.y)/2*r.height)+"px"; };
     const longe = cam.position.distanceTo(ctr.target) > 48 || cam.position.y < -1;
     $("#labels").style.visibility = longe ? "hidden" : "visible";
-    for(const a of A){ const g=M3[a.id].G.position; v3.set(g.x, a.redonda?2.15:1.95, g.z+(a.redonda?.1:0)); pos(labs[a.id], v3); }
+    for(const a of A){ const g=M3[a.id].G.position; v3.set(g.x, a.redonda?2.3:1.95, g.z+(a.redonda?.1:0)); labs[a.id].classList.toggle("perto", em360 || cam.position.distanceTo(g) < 16); pos(labs[a.id], v3); }
     v3.copy(LIXO).setY(1.35); pos(labLixo, v3);
+    { const alto = cam.position.y > 26 && cam.position.distanceTo(ctr.target) < 60; for(const pd of pendentes){ pd.cup.visible = pd.cabo.visible = pd.lamp.visible = !alto; } }
     cortes(dt);
     if(comp2) comp2.render(); else R.render(S,cam);
     requestAnimationFrame(quadro);
