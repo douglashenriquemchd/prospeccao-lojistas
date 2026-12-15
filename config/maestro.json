@@ -51,7 +51,9 @@
       "max_chamadas_por_execucao": 40,
       "token_expira_em": "2027-02-12",
       "token_aviso_dias_antes": 30,
-      "token_freio_dias_antes": 7
+      "token_freio_dias_antes": 7,
+      "tentativas_extras_se_perfil_sem_cidade": 2,
+      "_nota_tentativas": "Revisado em 15/12 (caso Outlet Lingerie): a ordem tenta primeiro o @ com apelido da cidade; se o perfil achado nao tiver a cidade/endereco da loja (ex.: perfil nacional da rede), ganha ate 2 tentativas extras para achar a conta da unidade local."
     },
     "google_places": {
       "_nota": "Localizador (Google Places Text Search, nivel Enterprise por pedir site e telefone). Cota gratuita: 1.000 buscas/mes. Teto interno abaixo disso; o mesmo limite fica configurado como cota diaria no Google Cloud.",

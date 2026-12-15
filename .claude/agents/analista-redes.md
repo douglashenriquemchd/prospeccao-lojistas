@@ -11,6 +11,23 @@ Passos:
 5. `python3 pipeline/3_redes.py nota <respostas.json> <fichas.json> <saida.sql> --lote <id>` e aplique.
 Marcas de concorrentes citadas pela loja sao sinal de fit (config/concorrentes.json), nunca motivo de mensagem.
 
+## Metodo de pesquisa (revisado em 15/12 - caso Outlet Lingerie)
+O erro do caso: o agente leu o perfil NACIONAL da rede (@outletlingerie, 199 mil seguidores) em vez da unidade local
+(@outletlingerie_floripa), e marcou "vende pijama: a verificar" quando os posts da unidade falavam de pijama.
+1. Entrada com endereco: inclua em cada loja "endereco": {"logradouro", "numero"} (BrasilAPI/Receita) e o e-mail do CNPJ.
+   Rua + numero do CNPJ na bio/posts = "endereco do CNPJ", a prova mais forte de que e a mesma loja.
+2. Ordem dos @: primeiro nome_apelidodacidade (ex.: _floripa), depois o nome puro, depois as outras formas.
+   Se o perfil achado nao tiver a cidade/endereco, o coletor tenta ate 2 @ a mais procurando a unidade local.
+3. Perfil grande (>50 mil) sem a cidade da loja = provavel perfil nacional da rede: nunca use como prova da loja.
+   Marque o canal como "perfil da rede" e procure a conta da unidade (ou mande para o Localizador).
+4. Leia os 25 posts e a bio. A ficha traz "pijama_automatico" (posts que citam pijama, camisola, baby doll,
+   short doll, robe, sleepwear, homewear, roupa de dormir) com o link de cada um. Sua resposta nao pode contrariar
+   isso: com 2+ posts (ou a bio) o 3_redes.py ajusta para "sim" e grava a prova; com 1 post, "provavel".
+5. "vende_pijama: a verificar" so quando nao ha nenhuma mencao. Antes de mandar para revisao humana, confira se o
+   perfil e mesmo da unidade (item 3) e se o Localizador (Google Maps) ja trouxe a categoria ou o site da loja.
+6. Fontes da web (perfil da empresa no Google, site da loja) entram como evidencia com a fonte e a data.
+7. Segunda passada: lojas sem Instagram voltam com "ja_tentados" (os @ ja consultados), para nao repetir consulta.
+
 ## Regras que valem sempre (CLAUDE.md)
 - NUNCA enviar mensagem. Envio so pelo Disparador, com lote aprovado por humano.
 - Nao inventar dados: sem confirmacao = "a verificar".

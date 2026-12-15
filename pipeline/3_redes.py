@@ -25,6 +25,8 @@ RAIZ = Path(__file__).resolve().parent.parent
 ICP = json.loads((RAIZ / "config/icp.json").read_text(encoding="utf-8"))
 RUB, CORTE = ICP["rubrica_fit"], ICP["corte"]
 ATACADO = re.compile(r"\batacad|pre[cç]o de atacado|venda no atacado|revend[ae]|pedido m[ií]nimo|seja revendedor", re.I)
+# Termos de roupa de dormir (revisado 15/12, caso Outlet Lingerie: os posts falavam de pijama e a ficha ficou "a verificar").
+PIJAMA = re.compile(r"pijam|camisol|baby ?doll|short ?doll|sleep ?wear|home ?wear|roupa de dormir|roupas de dormir|hora de dormir|\brobe\b|\brobes\b|loungewear", re.I)
 FONTE_IG = "Instagram Graph API (Business Discovery), {h}, lido em {d}"
 
 
@@ -51,9 +53,14 @@ def fichas(coleta, saida):
         ult = dias_desde(posts[0]["timestamp"]) if posts else None
         if ult is None or ult > 180: alertas.append(f"sem post recente ({'nenhum' if ult is None else str(ult) + ' dias'})")
         if any(ATACADO.search(t) for t in textos): alertas.append("fala em atacado/revenda: pode ser concorrente")
+        if not ig.get("sinais_cidade") and (ig.get("followers_count") or 0) > 50000:
+            alertas.append("perfil grande sem a cidade da loja: pode ser o perfil nacional da rede, nao a unidade local")
+        prova_pijama = ([{"onde": "bio", "trecho": PIJAMA.search(ig.get("biography") or "").group(0)}] if PIJAMA.search(ig.get("biography") or "") else []) + \
+            [{"onde": p.get("permalink"), "data": p["timestamp"][:10], "trecho": (p.get("caption") or "")[max(0, PIJAMA.search(p.get("caption") or "").start() - 60):][:160]}
+             for p in posts if PIJAMA.search(p.get("caption") or "")]
         f.update({"instagram": "@" + ig["username"], "nome_perfil": ig.get("name"), "seguidores": ig.get("followers_count"),
                   "bio": ig.get("biography"), "site": ig.get("website"), "cidade_confirmada": ig.get("sinais_cidade") or [],
-                  "dias_desde_ultimo_post": ult, "alertas": alertas, "marcas_citadas": loja.get("marcas_citadas", []),
+                  "dias_desde_ultimo_post": ult, "alertas": alertas, "pijama_automatico": prova_pijama, "marcas_citadas": loja.get("marcas_citadas", []),
                   "posts": [{"data": p["timestamp"][:10], "link": p.get("permalink"), "legenda": (p.get("caption") or "")[:400]} for p in posts]})
         out.append(f)
     json.dump(out, open(saida, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
@@ -94,6 +101,14 @@ def nota(respostas, coleta, saida, lote_id=None):
             sql.atualizar({"proxima_acao": "Instagram nao encontrado: Google Maps ou busca manual"}, **ref)
             resumo["sem_instagram"] += 1; continue
         fonte = FONTE_IG.format(h=f["instagram"], d=hoje)
+        auto = f.get("pijama_automatico") or []
+        # Conferencia automatica: a leitura do agente nao pode contrariar o que esta escrito nos posts.
+        if auto and r.get("vende_pijama") in (None, "", "a verificar", "nao", "provavel"):
+            novo = "sim" if len(auto) >= 2 or any(a["onde"] == "bio" for a in auto) else "provavel"
+            if novo != r.get("vende_pijama") and not (novo == "provavel" and r.get("vende_pijama") == "provavel"):
+                sql.evidencia("vende_pijama", f"ajuste automatico: {r.get('vende_pijama') or 'vazio'} -> {novo}; "
+                              + "; ".join(f"{a.get('data', 'bio')} {a['trecho'][:90]} {a['onde'] if a['onde'] != 'bio' else ''}" for a in auto[:4]), fonte, **ref)
+                r["vende_pijama"] = novo
         n, status, motivo = calcular(r, f)
         verif = "confirmado" if f.get("cidade_confirmada") else "a verificar"
         sql.canal("instagram", f["instagram"], fonte, verif, **ref)
