@@ -68,6 +68,7 @@ def main(entrada, saida, lote_id=None):
     itens = json.load(open(entrada, encoding="utf-8"))[: LIM["por_execucao"]]
     hoje = time.strftime("%Y-%m-%d")
     sql, resumo = Lote("validador_cnpj"), {"validado": 0, "descartado": 0, "a_verificar": 0, "falha": 0}
+    chamadas = 0
     for it in itens:
         cnpj = re.sub(r"\D", "", it["cnpj"])
         ref = {"lead_id": it.get("lead_id")} if it.get("lead_id") else {"cnpj": cnpj}
@@ -76,6 +77,7 @@ def main(entrada, saida, lote_id=None):
             resumo["a_verificar"] += 1
             continue
         try:
+            chamadas += 1
             d = consultar(cnpj)
         except (urllib.error.URLError, TimeoutError, ValueError) as e:
             sql.evidencia("cnpj", f"{cnpj}: consulta falhou ({e}); a verificar", "BrasilAPI", **ref)
@@ -98,7 +100,7 @@ def main(entrada, saida, lote_id=None):
         print(f"{cnpj} -> {status} {motivo or ''}")
         time.sleep(1.5)
     resumo["mensagens_enviadas"] = 0
-    sql.execucao(lote_id, resumo)
+    sql.execucao(lote_id, resumo, consumo={"brasilapi": chamadas})
     sql.salvar(saida)
     print(json.dumps(resumo, ensure_ascii=False))
 

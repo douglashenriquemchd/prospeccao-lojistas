@@ -54,9 +54,17 @@ class Lote:
             cond += f" and not exists (select 1 from leads l2 where l2.cnpj = {q(campos['cnpj'])} and l2.id <> leads.id)"
         self.add(f"update leads set {sets} where {cond}")
 
-    def execucao(self, lote_id, resumo):
-        self.add(f"insert into execucoes (etapa, lote_id, resumo) values ({q(self.etapa)}, {q(lote_id)}, "
-                 f"{q(json.dumps(resumo, ensure_ascii=False))}::jsonb)")
+    def execucao(self, lote_id, resumo, consumo=None):
+        """Registra a execucao e, se houver, o consumo de cada recurso (tabela consumo).
+        consumo: {"meta_graph": 12, "brasilapi": 15, ...}; recursos com 0 sao ignorados."""
+        ins = (f"insert into execucoes (etapa, lote_id, resumo) values ({q(self.etapa)}, {q(lote_id)}, "
+               f"{q(json.dumps(resumo, ensure_ascii=False))}::jsonb)")
+        itens = [(r, int(n)) for r, n in (consumo or {}).items() if n]
+        if not itens:
+            self.add(ins); return
+        vals = ", ".join(f"({q(r)}, {n})" for r, n in itens)
+        self.add(f"with e as ({ins} returning id) insert into consumo (execucao_id, etapa, lote_id, recurso, unidades) "
+                 f"select e.id, {q(self.etapa)}, {q(lote_id)}, v.r, v.n from e, (values {vals}) v(r, n)")
 
     def salvar(self, caminho):
         open(caminho, "w", encoding="utf-8").write("\n".join(self.linhas + ["commit;"]) + "\n")

@@ -115,7 +115,9 @@ def nota(respostas, coleta, saida, lote_id=None):
         sql.atualizar(campos, so_se_status=["validado"], **ref)
         print(f"{f['nome'][:30]:30} {f['instagram']:28} nota {n:2} -> {status} {motivo or ''}")
     resumo["mensagens_enviadas"] = 0
-    sql.execucao(lote_id, resumo)
+    meta = sum(1 for f in fich.values() for t in f.get("tentativas", []) if "nao consultado" not in t)
+    resumo["consultas_meta"] = meta
+    sql.execucao(lote_id, resumo, consumo={"meta_graph": meta})
     sql.salvar(saida)
     print(json.dumps(resumo, ensure_ascii=False))
 
