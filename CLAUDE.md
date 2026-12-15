@@ -39,6 +39,11 @@ O Disparador hoje so simula: nao tem codigo de envio e recusa enquanto faltar lo
 - Proxima regiao: o Maestro PROPOE quando as metas da onda sao atingidas; o humano APROVA. Se o volume foi atingido mas o resultado nao, propoe ajustes em vez de avancar.
 - Freios (pausa e avisa, nunca retoma sozinho): opt-out alto no lote, qualidade do numero de WhatsApp rebaixada, gasto perto do teto, falhas seguidas numa etapa.
 
+## Revisao humana (sala de aprovacao do escritorio 3D)
+- Leads com proxima_acao iniciando em "A verificar" ou "Confirmar" esperam o humano. Ele decide no escritorio (painel/escritorio): Manter no funil, Conta-chave, Conferir no Maps ou Descartar. Cada decisao grava em leads e em evidencias (etapa revisao_humana).
+- Agentes nunca decidem esses leads sozinhos e pulam leads com proxima_acao "Conta-chave" (abordagem direta do humano, fora do lote comum).
+- A aprovacao de lote para envio tambem sera feita pela sala de aprovacao.
+
 ## Status de lead
 bruto > validado > qualificado > com_whatsapp > pronto_para_envio > enviado > respondeu > pedido
 Tambem: descartado (com motivo).
