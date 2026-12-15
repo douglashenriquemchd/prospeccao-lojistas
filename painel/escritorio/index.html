@@ -217,6 +217,7 @@ details.grp summary svg{width:14px;height:14px;stroke:currentColor;fill:none;str
   #marca img{height:36px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#painel .qimg{display:block;width:100%;height:auto;border-radius:10px;margin:10px 0 6px;box-shadow:0 1px 0 rgba(0,0,0,.06),0 6px 18px rgba(40,30,25,.14)}
 </style>
 <script type="importmap">
 {"imports":{
@@ -269,7 +270,6 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
 const PROJ = "fuiiktaiqldpptojvquy";
 const SQL = "select json_build_object('funil',(select coalesce(json_object_agg(status,n),'{}') from (select status,count(*) n from leads group by 1) s),'humano',(select count(*) from leads where status in ('bruto','validado') and (proxima_acao ilike 'a verificar%' or proxima_acao ilike 'instagram%nao encontrado%' or proxima_acao ilike 'confirmar%')),'agentes',(select coalesce(json_agg(json_build_object('agente',agente,'situacao',situacao,'detalhe',detalhe,'em',atualizado_em)),'[]') from estado_agentes),'ultima',(select max(executado_em) from execucoes),'enviadas',(select count(*) from mensagens where status='enviada'),'execs',(select coalesce(json_agg(e),'[]') from (select etapa,lote_id lote,executado_em em,resumo from execucoes where executado_em > now()-interval '14 days' order by executado_em desc limit 60) e),'leads',(select coalesce(json_agg(l),'[]') from (select id,nome,status,left(proxima_acao,90) acao,nota_fit nota,cidade,atualizado_em em from leads where status<>'descartado' order by id limit 300) l),'descartes',(select coalesce(json_agg(d),'[]') from (select nome,left(motivo_descarte,110) motivo from leads where status='descartado' order by id desc limit 10) d),'revisao',(select coalesce(json_agg(r),'[]') from (select l.id,l.cidade,l.bairro,l.proxima_acao acao,l.nota_fit nota,l.revisao_achado achado,l.revisao_sugestao sugestao,l.revisao_sugestao_acao sug,l.revisao_dados dados,(select c.valor from canais c where c.lead_id=l.id and c.tipo='instagram' limit 1) ig,(select c.valor from canais c where c.lead_id=l.id and c.tipo='site' limit 1) site,(select json_agg(left(e.campo||': '||e.valor,220)) from (select campo,valor from evidencias e2 where e2.lead_id=l.id and e2.campo not in ('nota_fit') order by e2.id desc limit 3) e) prova from leads l where l.status in ('bruto','validado','qualificado','com_whatsapp') and l.proxima_acao ~* '^(a verificar|confirmar)' order by l.id limit 40) r),'mensagens',(select coalesce(json_agg(m),'[]') from (select m.id,m.lead_id,l.nome,m.lote_id lote,m.texto,right(m.para,4) fim,m.status from mensagens m join leads l on l.id=m.lead_id where m.status in ('rascunho','aprovada') and m.enviada_em is null order by m.lote_id,m.id limit 60) m),'lotes',(select coalesce(json_agg(json_build_object('id',id,'desc',descricao,'aprovado',aprovado_envio_em)),'[]') from lotes)) as x";
@@ -531,6 +531,7 @@ function painelCidades(){
   const cs = cidadesResumo(), dentro = cs.filter(c=>GRANDE_FLORIPA.includes(c.k)), fora = cs.filter(c=>!GRANDE_FLORIPA.includes(c.k));
   const bloco = c => `<details class="grp"><summary><span>${esc(c.nome)}</span><b>${esc(c.total)} ${c.total===1?"loja":"lojas"}${c.qualif?` · ${esc(c.qualif)} qualif.`:""}</b></summary><ul>${c.lojas.slice(0,60).map(linhaLoja).join("")}</ul></details>`;
   return `<div class="st"><span class="dot s-trabalhando"></span>Captação</div><h2>Cidades em captação</h2>
+    ${(()=>{ const u = W?.quadro?.(); return u ? `<img class="qimg" src="${u}" alt="Quadro Onde estamos captando: mapa da Grande Florianópolis e lojas por cidade">` : ""; })()}
     <div class="et">Onda 1 · Grande Florianópolis · lojas ativas no funil (sem as descartadas)</div>
     <div class="big"><b class="num">${esc(dentro.reduce((s,c)=>s+c.total,0))}</b><span>lojas na Grande Florianópolis</span></div>
     <h3>Grande Florianópolis</h3>${dentro.map(bloco).join("") || `<p class="mt">Nenhuma loja ativa.</p>`}
@@ -1316,9 +1317,16 @@ function cena(){
   // ---------- móveis ----------
   // ---------- modelos 3D reais (glTF, Khronos Sample Assets, CC-BY 4.0 / CC0) ----------
   function carregaModelo(n){
-    const GL = carregaModelo.gl ||= (()=>{ const l=new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder); return l; })();
+    const GL = carregaModelo.gl ||= new GLTFLoader();
     const CACHE = carregaModelo.c ||= {};
-    if(!CACHE[n]) CACHE[n] = GL.loadAsync("modelos/"+n+".json").then(g=>{ const o=g.scene;
+    // o arquivo e JSON com o .glb em base64: lido do proprio artefato (mesma origem), decodificado aqui e
+    // interpretado sem buscar nada de fora. createImageBitmap fica desligado durante o parse para as
+    // texturas usarem <img> com blob: (permitido), e nao fetch() de blob:.
+    if(!CACHE[n]) CACHE[n] = fetch("modelos/"+n+".json").then(r=>{ if(!r.ok) throw new Error("modelo "+n+": "+r.status); return r.json(); })
+      .then(j=>{ const bin=Uint8Array.from(atob(j.glb),c=>c.charCodeAt(0)).buffer;
+        const cib=window.createImageBitmap; try{ window.createImageBitmap=undefined; }catch(_){}
+        return new Promise((ok,err)=>{ try{ GL.parse(bin,"",ok,err); } finally { try{ window.createImageBitmap=cib; }catch(_){} } }); })
+      .then(g=>{ const o=g.scene;
       o.traverse(k=>{ if(!k.isMesh) return; k.castShadow=true; k.receiveShadow=true;
         for(const m of [].concat(k.material)) for(const key in m){ const v=m[key]; if(v&&v.isTexture&&v.channel>0&&!k.geometry.attributes["uv"+v.channel]) v.channel=0; } });
       const b=new THREE.Box3().setFromObject(o); return {o, b, s:b.getSize(new THREE.Vector3())}; });
@@ -2013,7 +2021,7 @@ function cena(){
   $("#carregando").remove();
   requestAnimationFrame(quadro);
   setInterval(luz, 60000);
-  W = {aplicar, focar, vista, luz, rotulos, cam, ctr}; window.__sede = W;
+  W = {aplicar, focar, vista, luz, rotulos, cam, ctr, quadro:()=>{ try{ return qdC.toDataURL("image/png"); }catch(_){ return null; } }}; window.__sede = W;
 }
 // no celular o painel Visão geral abre junto com o 3D
 estadoCaixas(); iniciar3D();
