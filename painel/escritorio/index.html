@@ -268,7 +268,6 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const PROJ = "fuiiktaiqldpptojvquy";
@@ -861,7 +860,7 @@ function cena(){
   const palco = $("#palco");
   const fraco = innerWidth < 760 || (navigator.deviceMemory||8) < 4 || (navigator.hardwareConcurrency||8) <= 4;
   const R = new THREE.WebGLRenderer({antialias:true, alpha:true, powerPreference:"high-performance"});
-  R.setPixelRatio(Math.min(devicePixelRatio, fraco?1.25:2));
+  R.setPixelRatio(Math.min(devicePixelRatio, fraco?1:1.5));
   R.toneMapping = THREE.ACESFilmicToneMapping;
   R.outputColorSpace = THREE.SRGBColorSpace;
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1154,9 +1153,9 @@ function cena(){
     placa.position.set(-12.15,2.15,ZB+.035); pF.add(placa);
   }
   // quadro de captação: cidades da onda atual, legível de longe
-  const [qdC, qdG] = tela(1680, 880); const qdT = texDe(qdC);
+  const [qdC, qdG] = tela(1680, 1010); const qdT = texDe(qdC);
   function desenhaQuadro(){
-    const g = qdG, W0=1680, H0=880, cs = cidadesResumo();
+    const g = qdG, W0=1680, H0=1010, cs = cidadesResumo();
     const dentro = cs.filter(c=>GRANDE_FLORIPA.includes(c.k)), fora = cs.filter(c=>!GRANDE_FLORIPA.includes(c.k));
     g.textAlign="left"; g.textBaseline="alphabetic";
     g.fillStyle="#fbf9f6"; g.fillRect(0,0,W0,H0);
@@ -1193,20 +1192,26 @@ function cena(){
       g.fillStyle = c.qualif ? "#6f9a7d" : "#b9b4ae"; g.fillText(String(c.qualif), lx+lw, y+4); g.textAlign="left";
       g.fillStyle="#efe9e3"; g.fillRect(lx, y+18, lw-260, 10); g.fillStyle = c.outra ? "#c9bfb6" : "#bb706b"; g.fillRect(lx, y+18, (lw-260)*c.total/mxL, 10);
     }
-    // ondas
-    const ty=790, tx0=110, tdx=(W0-220)/(ONDAS.length-1);
-    g.strokeStyle="#e4dbd4"; g.lineWidth=6; g.beginPath(); g.moveTo(tx0,ty); g.lineTo(W0-110,ty); g.stroke();
-    ONDAS.forEach(([n,s],i)=>{ const x=tx0+tdx*i;
-      if(i===0){ g.fillStyle="rgba(187,112,107,.25)"; g.beginPath(); g.arc(x,ty,26,0,7); g.fill(); g.fillStyle="#bb706b"; g.beginPath(); g.arc(x,ty,14,0,7); g.fill(); }
-      else { g.fillStyle="#fbf9f6"; g.strokeStyle="#c9bfb6"; g.lineWidth=5; g.beginPath(); g.arc(x,ty,13,0,7); g.fill(); g.stroke(); }
-      g.textAlign = i===0 ? "left" : i===ONDAS.length-1 ? "right" : "center"; const ax = i===0 ? x-14 : i===ONDAS.length-1 ? x+14 : x;
-      g.fillStyle = i===0 ? "#3c3c3c" : "#8a8d92"; g.font=`${i===0?600:500} 26px ${FONTE}`; g.fillText(n, ax, ty+54);
-      g.font=`400 20px ${FONTE}`; g.fillStyle = i===0 ? "#bb706b" : "#a7a29c"; g.fillText(s, ax, ty+80); });
+    // ondas de expansão: faixa própria, nomes grandes em duas linhas
+    g.fillStyle="#f3eee8"; g.beginPath(); g.roundRect(40,752,W0-80,H0-772,18); g.fill();
+    g.fillStyle="#8a8d92"; g.font=`600 24px ${FONTE}`; g.fillText("ONDAS DE EXPANSÃO", 74, 796);
+    const ty=826, tx0=200, tdx=(W0-400)/(ONDAS.length-1);
+    g.strokeStyle="#ddd3ca"; g.lineWidth=6; g.beginPath(); g.moveTo(tx0,ty); g.lineTo(W0-200,ty); g.stroke();
+    g.strokeStyle="#bb706b"; g.beginPath(); g.moveTo(tx0,ty); g.lineTo(tx0+tdx*.5,ty); g.stroke();
+    const QUEBRA = {"Grande Florianópolis":["Grande","Florianópolis"], "Nordeste e Norte":["Nordeste","e Norte"]};
+    ONDAS.forEach(([n,s],i)=>{ const x=tx0+tdx*i, at=i===0;
+      if(at){ g.fillStyle="rgba(187,112,107,.25)"; g.beginPath(); g.arc(x,ty,28,0,7); g.fill(); g.fillStyle="#bb706b"; g.beginPath(); g.arc(x,ty,16,0,7); g.fill(); }
+      else { g.fillStyle="#fbf9f6"; g.strokeStyle= i===1 ? "#d9a7a2" : "#c9bfb6"; g.lineWidth=5; g.beginPath(); g.arc(x,ty,14,0,7); g.fill(); g.stroke(); }
+      g.textAlign="center"; const ls = QUEBRA[n] || [n];
+      g.fillStyle = at ? "#3c3c3c" : "#6d6f73"; g.font=`${at?600:500} 36px ${FONTE}`;
+      ls.forEach((l,j)=>g.fillText(l, x, ty+60+j*38));
+      g.font=`500 24px ${FONTE}`; g.fillStyle = at ? "#bb706b" : i===1 ? "#b98a85" : "#a7a29c";
+      g.fillText(at ? "em captação" : i===1 ? "próxima onda" : "planejada", x, ty+62+ls.length*38); });
     g.textAlign="left";
     qdT.needsUpdate=true;
   }
   {
-    const QX=-8.45, QY=2.2, QW=4.1, QH=QW*880/1680;
+    const QX=-8.45, QY=2.2, QW=3.9, QH=QW*1010/1680;
     // tela fina de parede (moldura preta de 2 cm, vidro)
     const mold = caixa(RB(QW+.05,QH+.05,.04,.008), new THREE.MeshPhysicalMaterial({color:0x111214, roughness:.18, metalness:.4, clearcoat:1, clearcoatRoughness:.05}), QX,QY,ZB+.045, false, pF);
     const mp = new THREE.Mesh(new THREE.PlaneGeometry(QW,QH), new THREE.MeshBasicMaterial({map:qdT, toneMapped:false}));
@@ -1327,7 +1332,9 @@ function cena(){
         const cib=window.createImageBitmap; try{ window.createImageBitmap=undefined; }catch(_){}
         return new Promise((ok,err)=>{ try{ GL.parse(bin,"",ok,err); } finally { try{ window.createImageBitmap=cib; }catch(_){} } }); })
       .then(g=>{ const o=g.scene;
-      o.traverse(k=>{ if(!k.isMesh) return; k.castShadow=true; k.receiveShadow=true;
+      const leve = /Plant|Vase/.test(n);
+      o.traverse(k=>{ if(!k.isMesh) return; k.castShadow=!leve; k.receiveShadow=!leve;
+        for(const m of [].concat(k.material)){ if(m.transmission>0){ m.transmission=0; m.transparent=true; m.opacity=.35; m.depthWrite=false; } if(m.thickness) m.thickness=0; }
         for(const m of [].concat(k.material)) for(const key in m){ const v=m[key]; if(v&&v.isTexture&&v.channel>0&&!k.geometry.attributes["uv"+v.channel]) v.channel=0; } });
       const b=new THREE.Box3().setFromObject(o); return {o, b, s:b.getSize(new THREE.Vector3())}; });
     return CACHE[n];
@@ -1597,6 +1604,27 @@ function cena(){
     for(let k=0;k<3;k++) for(let i=0;i<7;i++){ if(rnd()<.15) continue; caixa(RB(.3,.42,.26,.015), M([0xe4dbd4,0xd9d2c9,0x81959e][(i+k)%3],{roughness:.85}), px,.83+k*.55,-7.2+i*.33); }
     caixa(RB(.7,1.9,.7,.03), M(0x2b2c2f,{roughness:.4,metalness:.4}), -13.4,.95,-3.4);
   }
+  // galeria de capas das coleções na parede esquerda (fotos da marca, em molduras de carvalho com passe-partout)
+  {
+    const CAPAS=[["capa1",480],["capa2",480],["capa3",536],["capa4",480],["capa5",480],["capa6",480],["capa7",480]];
+    const H=.92, GAP=.26, PP=.07, MD=.035, xw=XL+.02, y0=1.95;
+    const larg = CAPAS.map(([,w])=>H*w/720+2*PP+2*MD), tot=larg.reduce((s,v)=>s+v,0)+GAP*(CAPAS.length-1);
+    let z = 1.25 - tot/2;  // centro da galeria em z=1.25: entre o canto de conversa e o lounge
+    const tl = new THREE.TextureLoader(), mold = M(0xffffff,{map:texDe(madeira("#c9a77f","#a98560",false)), roughness:.45});
+    const pass = M(0xf7f3ee,{roughness:.95});
+    CAPAS.forEach(([n,w],i)=>{ const L=larg[i], zc=z+L/2, iw=H*w/720;
+      caixa(RB(.04,H+2*PP+2*MD,L,.006), mold, xw+.02,y0,zc, false, pE);
+      caixa(new THREE.BoxGeometry(.012,H+2*PP,L-2*MD), pass, xw+.042,y0,zc, false, pE);
+      const ft=new THREE.Mesh(new THREE.PlaneGeometry(iw,H), new THREE.MeshStandardMaterial({color:0xffffff, roughness:.6}));
+      ft.rotation.y=Math.PI/2; ft.position.set(xw+.05,y0,zc); pE.add(ft);
+      tl.load("quadros/"+n+".webp", tx=>{ tx.colorSpace=THREE.SRGBColorSpace; tx.anisotropy=8; ft.material.map=tx; ft.material.needsUpdate=true; }, undefined, ()=>{ ft.material.color.set(0xe9e2da); });
+      z += L+GAP; });
+    // trilho de luz de galeria acima das capas
+    caixa(new THREE.BoxGeometry(.05,.04,tot+.3), mat.metal, XL+.28,3.05,1.25, false, pE);
+    for(let i=0;i<CAPAS.length;i++){ const zc=1.25-tot/2+larg.slice(0,i).reduce((s,v)=>s+v+GAP,0)+larg[i]/2;
+      const sp=caixa(new THREE.CylinderGeometry(.035,.045,.14,12), mat.metalClaro, XL+.33,2.98,zc, false, pE); sp.rotation.z=-.7; }
+    const sl=new THREE.SpotLight(0xffe7cc, 6, 9, .9, .7, 1.6); sl.position.set(XL+2.2,3.3,1.25); sl.target.position.set(XL,1.9,1.25); S.add(sl); S.add(sl.target);
+  }
   const leds=[];
   for(let i=0;i<8;i++){ const m=new THREE.MeshStandardMaterial({color:0x8ead98,emissive:0x8ead98,emissiveIntensity:1.4}); leds.push(caixa(new THREE.SphereGeometry(.03,8,8), m, -13.04,.4+i*.2,-3.4+((i%2)?.18:-.18),false)); }
   planta(4.3,-8.4,1.25); planta(13.3,-8.3,1.3); planta(13.3,1.6,1.0); planta(6.0,8.3,.9);
@@ -1854,9 +1882,6 @@ function cena(){
     const rt = new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType, samples:4});
     comp2 = new EffectComposer(R, rt);
     comp2.addPass(new RenderPass(S, cam));
-    // oclusão de ambiente: sombras de contato reais entre móveis, pessoas e piso
-    try{ const ao = new GTAOPass(S, cam, innerWidth, innerHeight); ao.updateGtaoMaterial({radius:.45, distanceExponent:1.4, thickness:.6, scale:1.1, samples:12});
-      ao.updatePdMaterial({lumaPhi:10, depthPhi:2, normalPhi:3, radius:6, rings:2, samples:12}); ao.blendIntensity=.85; comp2.addPass(ao); }catch(e){ console.warn("AO", e); }
     bloom = new UnrealBloomPass(new THREE.Vector2(512,512), .12, .5, .9); comp2.addPass(bloom);
     comp2.addPass(new OutputPass());
   }
