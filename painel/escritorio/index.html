@@ -137,6 +137,12 @@ body.sem-painel.revisao #linha{right:16px}
 .acoes button:disabled{opacity:.5;cursor:wait}
 .rv .res{font-size:12px;margin-top:6px;color:var(--ink2)}
 .rv.feito{opacity:.55}
+.rv.msg.feito{opacity:.7}
+.rv .tx{white-space:pre-wrap;font-size:12.5px;line-height:1.5;background:rgba(234,241,249,.6);border:1px solid var(--line);border-radius:8px 8px 8px 2px;padding:9px 11px;margin:6px 0}
+.lt{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:2px solid var(--line);padding:10px 0 4px;margin-top:6px}
+.lt b{display:block;font-size:12.5px} .lt small{color:var(--ink2);font-size:11.5px}
+.lt .acoes{margin:0}
+.acoes button.ok.conf{background:#6f9a7d}
 
 body.so-numeros #palco{display:none}
 body.so-numeros #numeros{padding-top:84px}
@@ -216,11 +222,11 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 
 const PROJ = "fuiiktaiqldpptojvquy";
-const SQL = "select json_build_object('funil',(select coalesce(json_object_agg(status,n),'{}') from (select status,count(*) n from leads group by 1) s),'humano',(select count(*) from leads where status in ('bruto','validado') and (proxima_acao ilike 'a verificar%' or proxima_acao ilike 'instagram%nao encontrado%' or proxima_acao ilike 'confirmar%')),'agentes',(select coalesce(json_agg(json_build_object('agente',agente,'situacao',situacao,'detalhe',detalhe,'em',atualizado_em)),'[]') from estado_agentes),'ultima',(select max(executado_em) from execucoes),'enviadas',(select count(*) from mensagens where status='enviada'),'execs',(select coalesce(json_agg(e),'[]') from (select etapa,lote_id lote,executado_em em,resumo from execucoes where executado_em > now()-interval '14 days' order by executado_em desc limit 60) e),'leads',(select coalesce(json_agg(l),'[]') from (select id,nome,status,left(proxima_acao,90) acao,nota_fit nota from leads where status<>'descartado' order by id limit 150) l),'descartes',(select coalesce(json_agg(d),'[]') from (select nome,left(motivo_descarte,110) motivo from leads where status='descartado' order by id desc limit 10) d),'revisao',(select coalesce(json_agg(r),'[]') from (select l.id,l.cidade,l.bairro,l.proxima_acao acao,l.nota_fit nota,l.revisao_achado achado,l.revisao_sugestao sugestao,l.revisao_sugestao_acao sug,l.revisao_dados dados,(select c.valor from canais c where c.lead_id=l.id and c.tipo='instagram' limit 1) ig,(select c.valor from canais c where c.lead_id=l.id and c.tipo='site' limit 1) site,(select json_agg(left(e.campo||': '||e.valor,220)) from (select campo,valor from evidencias e2 where e2.lead_id=l.id and e2.campo not in ('nota_fit') order by e2.id desc limit 3) e) prova from leads l where l.status in ('bruto','validado','qualificado','com_whatsapp') and l.proxima_acao ~* '^(a verificar|confirmar)' order by l.id limit 40) r)) as x";
+const SQL = "select json_build_object('funil',(select coalesce(json_object_agg(status,n),'{}') from (select status,count(*) n from leads group by 1) s),'humano',(select count(*) from leads where status in ('bruto','validado') and (proxima_acao ilike 'a verificar%' or proxima_acao ilike 'instagram%nao encontrado%' or proxima_acao ilike 'confirmar%')),'agentes',(select coalesce(json_agg(json_build_object('agente',agente,'situacao',situacao,'detalhe',detalhe,'em',atualizado_em)),'[]') from estado_agentes),'ultima',(select max(executado_em) from execucoes),'enviadas',(select count(*) from mensagens where status='enviada'),'execs',(select coalesce(json_agg(e),'[]') from (select etapa,lote_id lote,executado_em em,resumo from execucoes where executado_em > now()-interval '14 days' order by executado_em desc limit 60) e),'leads',(select coalesce(json_agg(l),'[]') from (select id,nome,status,left(proxima_acao,90) acao,nota_fit nota from leads where status<>'descartado' order by id limit 150) l),'descartes',(select coalesce(json_agg(d),'[]') from (select nome,left(motivo_descarte,110) motivo from leads where status='descartado' order by id desc limit 10) d),'revisao',(select coalesce(json_agg(r),'[]') from (select l.id,l.cidade,l.bairro,l.proxima_acao acao,l.nota_fit nota,l.revisao_achado achado,l.revisao_sugestao sugestao,l.revisao_sugestao_acao sug,l.revisao_dados dados,(select c.valor from canais c where c.lead_id=l.id and c.tipo='instagram' limit 1) ig,(select c.valor from canais c where c.lead_id=l.id and c.tipo='site' limit 1) site,(select json_agg(left(e.campo||': '||e.valor,220)) from (select campo,valor from evidencias e2 where e2.lead_id=l.id and e2.campo not in ('nota_fit') order by e2.id desc limit 3) e) prova from leads l where l.status in ('bruto','validado','qualificado','com_whatsapp') and l.proxima_acao ~* '^(a verificar|confirmar)' order by l.id limit 40) r),'mensagens',(select coalesce(json_agg(m),'[]') from (select m.id,m.lead_id,l.nome,m.lote_id lote,m.texto,right(m.para,4) fim,m.status from mensagens m join leads l on l.id=m.lead_id where m.status in ('rascunho','aprovada') and m.enviada_em is null order by m.lote_id,m.id limit 60) m),'lotes',(select coalesce(json_agg(json_build_object('id',id,'desc',descricao,'aprovado',aprovado_envio_em)),'[]') from lotes)) as x";
 
 // ---------- retrato usado quando a página não tem acesso ao banco (15/12/2026) ----------
 const SNAP = {"funil": {"bruto": 6, "validado": 66, "qualificado": 1, "com_whatsapp": 1, "descartado": 20}, "humano": 9, "enviadas": 0, "ultima": "2026-12-15T00:44:24Z", "agentes": [{"agente": "atualizador-base", "situacao": "ocioso", "detalhe": "Base da Receita de 12/2026 baixada (304 mil estabelecimentos de SC). Proxima: janeiro.", "em": "2026-12-14T22:16:58Z"}, {"agente": "cacador", "situacao": "aguardando", "detalhe": "Nao abre lote novo: ainda ha leads na fila de qualificacao.", "em": "2026-12-14T22:16:58Z"}, {"agente": "cacador-whatsapp", "situacao": "aguardando", "detalhe": "Espera lojas qualificadas.", "em": "2026-12-14T22:16:58Z"}, {"agente": "redator", "situacao": "aguardando", "detalhe": "Rascunhos so para lojas com WhatsApp confirmado.", "em": "2026-12-14T22:16:58Z"}, {"agente": "disparador", "situacao": "bloqueado", "detalhe": "Envio desligado: falta numero exclusivo, modelo aprovado pela Meta e aprovacao do lote.", "em": "2026-12-14T22:16:58Z"}, {"agente": "maestro", "situacao": "trabalhando", "detalhe": "Coordena a fila e propoe decisoes.", "em": "2026-12-14T22:16:58Z"}, {"agente": "analista-concorrentes", "situacao": "ocioso", "detalhe": "9 marcas no dicionario. Proxima rodada: mensal.", "em": "2026-12-14T22:16:58Z"}, {"agente": "validador-cnpj", "situacao": "ocioso", "detalhe": "Lote florianopolis-receita-02: 38 validados, 1 a verificar, 1 falha", "em": "2026-12-14T22:58:47Z"}, {"agente": "analista-redes", "situacao": "aguardando", "detalhe": "Lote 2: 36 de 37 lojas pesquisadas; falta 1 nova tentativa (Blue Men)", "em": "2026-12-15T00:17:56Z"}, {"agente": "localizador", "situacao": "bloqueado", "detalhe": "Pronto e testado. Falta a chave do Google Places (cota gratuita, 30 buscas/dia).", "em": "2026-12-15T01:02:39Z"}], "execs": [{"etapa": "analista_redes", "lote": "florianopolis-receita-02", "em": "2026-12-15T00:44:24Z", "resumo": {"lojas": 1, "encontradas": 0}}, {"etapa": "validador_cnpj", "lote": "grande-florianopolis-01", "em": "2026-12-15T00:28:03Z", "resumo": {"validado": 15}}, {"etapa": "1_cacador", "lote": "grande-florianopolis-01", "em": "2026-12-15T00:26:56Z", "resumo": {"escolhidos": 11}}, {"etapa": "analista_redes", "lote": "florianopolis-receita-02", "em": "2026-12-15T00:17:56Z", "resumo": {"a_verificar": 2, "nao_encontrado": 11, "instagram_confirmado": 1}}, {"etapa": "analista_redes", "lote": "florianopolis-receita-02", "em": "2026-12-14T23:46:28Z", "resumo": {"nao_encontrado": 5, "instagram_confirmado": 1}}, {"etapa": "analista_redes", "lote": "florianopolis-receita-02", "em": "2026-12-14T23:37:48Z", "resumo": {"a_verificar": 1, "nao_encontrado": 10, "instagram_confirmado": 2}}, {"etapa": "validador_cnpj", "lote": "florianopolis-receita-02", "em": "2026-12-14T22:58:47Z", "resumo": {"validado": 38, "a_verificar": 1}}, {"etapa": "1_cacador", "lote": "florianopolis-receita-02", "em": "2026-12-14T22:54:52Z", "resumo": {"escolhidos": 40}}, {"etapa": "analista_redes", "lote": "piloto-florianopolis", "em": "2026-12-14T22:25:19Z", "resumo": {"qualificado": 1}}, {"etapa": "validador_cnpj", "lote": "piloto-florianopolis", "em": "2026-12-14T22:25:19Z", "resumo": {"descartado": 1}}], "leads": [[1, "A Poderosa Multimarcas", "validado", "Etapa 3: achar Instagram e confirmar se vende pijama", null], [2, "Central do Pijama", "bruto", "Instagram certo nao encontrado: Google Maps ou busca manual", null], [3, "Outlet Lingerie Florianopolis", "validado", "A verificar (revisao humana): rede nacional, varias lojas", 5], [4, "B Bardot Lingeries e Pijamas", "validado", "Etapa 3: achar Instagram e checar se e marca propria", null], [5, "Cia Intima", "qualificado", "Etapa 4: ler o link de WhatsApp da bio (linktree) para pegar o numero", 8], [6, "Suie Lingerie", "validado", "A verificar (revisao humana): 4 lojas em Florianopolis", 5], [7, "Nuari", "bruto", "Abrir site", null], [10, "Arte Intima Pijamas e Lingerie", "bruto", "Confirmar qual dos 2 CNPJs do endereco e a loja; depois validar", null], [11, "Flame Moda Intima", "bruto", "Instagram certo nao encontrado: Google Maps ou busca manual", null], [12, "Sempre Amigas", "bruto", "Confirmar e descartar", null], [21, "Casa Intima", "com_whatsapp", "Etapa 5: preparar mensagem (envio so apos aprovacao do lote)", 7], [22, "Ame Sleep Wear", "validado", "A verificar (revisao humana): parece marca propria", 4], [23, "Chay Moda Intima", "validado", "A verificar (revisao humana): encerrou a loja fisica?", 4], [27, "Belissima Moda Intima", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [28, "Bhalu Moda Intima E Moda Fitness", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [29, "Dybelly Moda Intima", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [30, "Intima Lingerie", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [31, "Julie Lingerie", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [32, "Lingerie Royale", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [33, "Ms Moda Intima", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [34, "Petit Pois Moda Intima", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [35, "Petite Lune Moda Intima", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [36, "La Lingerie", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [37, "Nani Pazini Moda Intima", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [38, "Rotta Intima", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [39, "Veludo Azul Moda Intima", "validado", "Instagram nao encontrado: buscar no Google Maps ou manualmente", null], [40, "Mc Villa Comercio De Lingerie", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [41, "La Belezza Moda Intima", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [43, "Armazem Da Lingerie", "bruto", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [44, "Bless Boutique", "validado", "Instagram certo nao encontrado (perfil com o mesmo nome e de outra loja)", null], [47, "Espaco Mulher", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [48, "Boutique Cor De Rosa", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [49, "Movie Boutique", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [50, "Belle Rose Boutique", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [51, "Amalia Artigos De Praia", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [52, "Cor Da Lua - A Loja Da Vera", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [53, "Santina Boutique", "validado", "Instagram certo nao encontrado (perfil com o mesmo nome e de outra loja)", null], [55, "Bella Roose", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [56, "Blue Men & Blue Lady", "validado", "localizar no Google Maps", null], [57, "Companhia Da Praia", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [58, "O'Luxury Boutique", "validado", "Instagram certo nao encontrado (perfil com o mesmo nome e de outra loja)", null], [59, "Coral Biquinis", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [61, "Lary Moda Praia", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [62, "Kai Store Fitness & Beachwear", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [63, "Bell Boutique", "validado", "Instagram certo nao encontrado (perfil com o mesmo nome e de outra loja)", null], [64, "Lore Bella", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [65, "Tag Boutique", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [66, "Santa Rosa Moda E Acessorios", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [68, "Ara Beach Concept", "validado", "A verificar: loja de moda feminina/fitness ativa, nenhum pijama nos ultimos posts", 4], [69, "Bikinis Beach", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [70, "Bela Lu Modas", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [71, "Donna Praia", "validado", "A verificar: Instagram parado desde 2021, loja pode estar inativa", null], [72, "Sea Salt Moda Praia E Acessorios", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [73, "Bl Moda Praia", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [74, "Rosa Trapo", "validado", "A verificar: multimarca ativa, nenhum pijama nos posts; cidade nao confirmada no perfil", 4], [75, "Gabi Losekann By Lua Nua", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [77, "Marro'S Boutique", "validado", "Instagram certo nao encontrado (perfil com o mesmo nome e de outra loja)", null], [78, "Zarabumba Boutique", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [79, "Rosa De Sarom", "validado", "Instagram nao encontrado (3 variacoes do @ testadas)", null], [80, "Sono Suave Pijamas E Lingeries", "validado", null, null], [81, "Irmas Probst Moda Intima", "validado", null, null], [82, "Carmelinda Moda Intima, Praia E Fitness", "validado", null, null], [83, "Verona Moda Intima", "validado", null, null], [84, "Studio Ana Delfino Moda Intima", "validado", null, null], [85, "Moda Corpo Intima Praia E Fitness", "validado", null, null], [86, "Divino Rosa Lingerie", "validado", null, null], [87, "Studio Ad Moda Intima", "validado", null, null], [88, "Loviing Moda Intima", "validado", null, null], [89, "Clamar Moda Intima", "validado", null, null], [90, "L'Osceno Lingerie", "validado", null, null], [91, "N Lu Moda Intima", "validado", null, null], [92, "Rosa Purpura Moda Intima", "validado", null, null], [93, "Gouppel Lingeries E Cosmeticos", "validado", null, null], [94, "Encanto Moda Intima", "validado", null, null]], "descartes": [{"nome": "Conforto", "motivo": "Fora do perfil: loja de calcados."}, {"nome": "Noachy Estilo E Conforto", "motivo": "Fora do perfil: loja de moveis/utilidades."}, {"nome": "Pink Oak Store", "motivo": "Multimarca ativa, mas sem pijama nos posts."}, {"nome": "Lidy Moda Praia", "motivo": "Possivel atacadista: bio diz \"Atacado & Varejo\"."}, {"nome": "Morena Pink", "motivo": "Multimarca ativa, mas sem pijama nos posts."}, {"nome": "Solar Bikinis", "motivo": "Marca propria de moda praia."}, {"nome": "Sleep House", "motivo": "Fora do perfil: loja de colchoes."}, {"nome": "Sweet Angel Moda Intima", "motivo": "Posts com preco de atacado: concorrente."}, {"nome": "Cravo & Canela Lingerie", "motivo": "Loja virtual parada desde 2019."}, {"nome": "Moonlight Pijamas", "motivo": "Marca propria parada desde 2021."}]};
-let D = {...SNAP, revisao: SNAP.revisao||[], leads: SNAP.leads.map(([id,nome,status,acao,nota])=>({id,nome,status,acao,nota}))};
+let D = {...SNAP, revisao: SNAP.revisao||[], mensagens: SNAP.mensagens||[], lotes: SNAP.lotes||[], leads: SNAP.leads.map(([id,nome,status,acao,nota])=>({id,nome,status,acao,nota}))};
 
 // ---------- marca ----------
 const C = {grafite:0x3c3c3c, texto:0x595b60, nude:0xe4dbd4, nevoa:0xeaf1f9, azul:0x8ea8c5, salvia:0x8ead98, rosa:0xbb706b, rosa2:0xa6524d, ardosia:0x81959e};
@@ -355,8 +361,65 @@ const ACOES = {
   maps:    {txt:"Conferir no Maps",           feito:"Enviada ao Localizador (Google Maps)"},
   descartar:{txt:"Descartar", cls:"no",       feito:"Descartada (vai para o arquivo)"}
 };
+const pendMsgs = () => (D.mensagens||[]).filter(m=>m.status==="rascunho").length;
+function secaoMensagens(){
+  const ms = D.mensagens||[]; if(!ms.length) return "";
+  const porLote = {}; ms.forEach(m=>(porLote[m.lote] ||= []).push(m));
+  const desc = id => (D.lotes||[]).find(l=>l.id===id);
+  return `<h3>Mensagens para aprovar (${esc(pendMsgs())})</h3>
+    <p style="font-size:12px;color:var(--ink2)">Aprovar não envia nada: o Disparador continua bloqueado até existir o número exclusivo de WhatsApp e o modelo aprovado pela Meta. Ele só envia mensagens aprovadas de lotes aprovados.</p>`
+   + Object.entries(porLote).map(([lote,lista])=>{ const lt=desc(lote), rasc=lista.filter(m=>m.status==="rascunho").length;
+      return `<div class="lt"><div><b>${esc(lt?.desc||lote)}</b><small>${esc(lista.length)} ${lista.length===1?"mensagem":"mensagens"}${lt?.aprovado?` · lote aprovado em ${esc(fmtD(lt.aprovado))}`:""}</small></div>
+        ${!lt?.aprovado?`<div class="acoes"><button class="ok${emConf("lote:"+lote)?" conf":""}" data-macao="lote" data-lote="${esc(lote)}">${emConf("lote:"+lote)?"Confirmar aprovação do lote":rasc?`Aprovar as ${esc(rasc)} do lote`:"Aprovar lote"}</button></div>`:""}</div>`
+      + lista.map(m=>{ const f=MSGF[m.id];
+        return `<div class="rv msg${m.status==="aprovada"?" feito":""}" data-msg="${esc(m.id)}">
+          <h4>${esc(curtoNome(m.nome))}</h4><div class="lc">WhatsApp final ${esc(m.fim)} · ${m.status==="aprovada"?"aprovada":"rascunho"}</div>
+          <div class="tx">${esc(m.texto)}</div>
+          ${f?`<div class="res">${esc(f.msg)}</div>`:m.status==="rascunho"?`<div class="acoes"><button class="ok" data-macao="aprovar" data-msg="${esc(m.id)}">Aprovar</button><button class="no${emConf("tirar:"+m.id)?" conf":""}" data-macao="tirar" data-msg="${esc(m.id)}">${emConf("tirar:"+m.id)?"Confirmar":"Tirar do lote"}</button></div>`:""}
+        </div>`;}).join(""); }).join("");
+}
+const MSGF = {}; let MCONF = {};
+const emConf = k => MCONF.k===k && Date.now()<MCONF.ate;
+function sqlMsg(acao, ref){
+  const d = hojeBR(), q = x => "'"+String(x).replace(/'/g,"''")+"'";
+  if(acao==="aprovar") return `update mensagens set status='aprovada', aprovada_em=now() where id=${ref} and status='rascunho'; select 1 as x;`;
+  if(acao==="tirar") return `begin; set local pipeline.etapa = 'revisao_humana';
+    update leads set status='com_whatsapp', proxima_acao=${q("Mensagem retirada por voce na aprovacao ("+d+"): decidir depois")} where id=(select lead_id from mensagens where id=${ref}) and status='pronto_para_envio';
+    insert into evidencias (lead_id, etapa, campo, valor, fonte) select lead_id, 'revisao_humana', 'decisao_humana', 'mensagem retirada do lote', ${q("Escritorio 3D: aprovacao em "+d)} from mensagens where id=${ref};
+    update mensagens set status='cancelada' where id=${ref} and status in ('rascunho','aprovada'); commit; select 1 as x;`;
+  if(acao==="lote") return `begin;
+    update mensagens set status='aprovada', aprovada_em=coalesce(aprovada_em, now()) where lote_id=${q(ref)} and status='rascunho';
+    update lotes set aprovado_envio_em=now(), aprovado_por=${q("voce, no escritorio 3D ("+d+")")} where id=${q(ref)};
+    commit; select 1 as x;`;
+}
+function aplicarMsgLocal(f){
+  for(const m of D.mensagens||[]){
+    if(f.acao==="lote" ? (m.lote===f.ref && m.status==="rascunho") : m.id===f.ref){
+      if(f.acao==="tirar"){ m.status="cancelada"; const l=D.leads.find(x=>x.id===m.lead_id); if(l){ l.status="com_whatsapp"; l.acao="Mensagem retirada por você"; } }
+      else m.status="aprovada";
+    }
+  }
+  D.mensagens = (D.mensagens||[]).filter(m=>m.status!=="cancelada");
+  if(f.acao==="lote"){ const lt=(D.lotes||[]).find(l=>l.id===f.ref); if(lt) lt.aprovado = lt.aprovado || new Date().toISOString(); }
+}
+async function decidirMsg(btn){
+  const acao = btn.dataset.macao, ref = acao==="lote" ? btn.dataset.lote : +btn.dataset.msg;
+  if(acao!=="lote" && !Number.isInteger(ref)) return;
+  const chave = acao+":"+ref;
+  if((acao==="tirar"||acao==="lote") && !(MCONF.k===chave && Date.now()<MCONF.ate)){ MCONF={k:chave, ate:Date.now()+12000}; btn.classList.add("conf"); btn.textContent = acao==="lote"?"Confirmar aprovação do lote":"Confirmar"; return; }
+  MCONF={};
+  const box = btn.closest(".rv,.lt"); box.querySelectorAll("button").forEach(b=>b.disabled=true);
+  if(!MCP){ alert("Sem acesso ao banco nesta visualização."); box.querySelectorAll("button").forEach(b=>b.disabled=false); return; }
+  try{
+    await MCP.callTool("Supabase","execute_sql",{project_id: PROJ, query: sqlMsg(acao, ref)});
+    const f = {acao, ref, msg: acao==="tirar"?"Retirada do lote":acao==="lote"?"Lote aprovado":"Aprovada"};
+    if(acao!=="lote") MSGF[ref]=f; else MSGF["lote:"+ref]=f;
+    aplicarMsgLocal(f); textos(); W?.aplicar(true);
+  }catch(e){ alert("Não gravou: " + (e?.code==="tool_error" ? "o banco recusou a alteração." : "falha de conexão.")); box.querySelectorAll("button").forEach(b=>b.disabled=false); }
+}
 function painelRevisao(a,s,fila){
   const det = Object.fromEntries((D.revisao||[]).map(r=>[r.id,r]));
+  const msgs = fila.filter(l=>l.status==="pronto_para_envio"); fila = fila.filter(l=>l.status!=="pronto_para_envio");
   const viz = fila.concat(Object.keys(FEITO).map(Number).filter(id=>!fila.some(l=>l.id===id)).map(id=>({id, nome:FEITO[id].nome, acao:""})));
   const cards = viz.map(l=>{
     const r = det[l.id]||{}, f = FEITO[l.id];
@@ -373,9 +436,11 @@ function painelRevisao(a,s,fila){
     </div>`;}).join("");
   return `<div class="st"><span class="dot s-${esc(s.situacao)}"></span>${esc(SIT[s.situacao]||s.situacao)}</div>
     <h2>${esc(a.nome)}</h2><div class="et">Lojas que os agentes não decidem sozinhos</div>
-    <div class="big"><b class="num">${esc(fila.length)}</b><span>esperando você</span></div>
+    <div class="big"><b class="num">${esc(fila.length + pendMsgs())}</b><span>esperando você</span></div>
     <p style="font-size:12.5px;color:var(--ink2)">Cada decisão é gravada no banco na hora e a pasta segue para a mesa certa. Descartar pede um segundo clique. Nenhuma mensagem é enviada daqui.</p>
-    ${cards || `<p style="margin-top:14px">Nada para revisar agora.</p>`}`;
+    ${secaoMensagens()}
+    <h3>Lojas para revisar (${esc(fila.length)})</h3>
+    ${cards || `<p>Nada para revisar agora.</p>`}`;
 }
 const hojeBR = () => new Date().toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",...TZ});
 function sqlDecisao(acao, id){
@@ -427,6 +492,7 @@ async function decidir(btn){
   }
 }
 document.addEventListener("click", e=>{
+  const bm = e.target.closest(".acoes button[data-macao]"); if(bm){ e.stopPropagation(); decidirMsg(bm); return; }
   const b = e.target.closest(".acoes button"); if(b){ e.stopPropagation(); decidir(b); return; }
   const x = e.target.closest(".xf"); if(x){ fechar(x.dataset.fecha); }
 });
@@ -1435,7 +1501,8 @@ function ler(p){
       try {
         const n = ler(ev.result.payload);
         D = {funil:n.funil||{}, humano:n.humano||0, enviadas:n.enviadas||0, ultima:n.ultima, agentes:n.agentes?.length?n.agentes:D.agentes,
-             execs:n.execs||[], leads:n.leads||[], descartes:n.descartes||[], revisao:n.revisao||[]};
+             execs:n.execs||[], leads:n.leads||[], descartes:n.descartes||[], revisao:n.revisao||[], mensagens:n.mensagens||[], lotes:n.lotes||[]};
+        for(const id in MSGF) aplicarMsgLocal(MSGF[id]);
         for(const id in FEITO) aplicarLocal(+id, FEITO[id]);
         textos(); relogio(); W?.aplicar(true);
         const quando = ev.result.cache?.storedAt ? new Date(ev.result.cache.storedAt) : new Date();

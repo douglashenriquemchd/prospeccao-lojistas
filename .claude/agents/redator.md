@@ -24,3 +24,4 @@ Atualize o painel (tabela estado_agentes), com o situacao certo:
 insert into estado_agentes(agente,situacao,detalhe,atualizado_em) values ('redator','<trabalhando|aguardando|pausado|bloqueado|ocioso>','<resumo curto: quantas lojas, o que falta>',now())
 on conflict (agente) do update set situacao=excluded.situacao, detalhe=excluded.detalhe, atualizado_em=now();
 Use 'pausado' quando um freio parou a etapa (ex.: bloqueio da Meta), 'bloqueado' quando falta algo do humano e 'aguardando' quando nao ha fila.
+- Grava so rascunhos; a aprovacao de cada mensagem e do lote e feita pelo humano na sala de aprovacao do escritorio 3D.

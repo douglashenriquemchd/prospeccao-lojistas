@@ -43,7 +43,7 @@ O Disparador hoje so simula: nao tem codigo de envio e recusa enquanto faltar lo
 - Leads com proxima_acao iniciando em "A verificar" ou "Confirmar" esperam o humano. Ele decide no escritorio (painel/escritorio): Manter no funil, Conta-chave, Conferir no Maps ou Descartar. Cada decisao grava em leads e em evidencias (etapa revisao_humana).
 - Todo agente que manda um lead para revisao preenche, no mesmo update: revisao_achado (o que encontrou, com as provas principais), revisao_sugestao (a sugestao e o porque), revisao_sugestao_acao (manter | chave | maps | descartar, ou null quando a decisao e do humano) e, se houver, revisao_dados (ex.: {"cnpj": "...", "nota_fit": 10}), aplicados se o humano escolher Manter. Sem isso o humano nao consegue decidir no escritorio.
 - Agentes nunca decidem esses leads sozinhos e pulam leads com proxima_acao "Conta-chave" (abordagem direta do humano, fora do lote comum).
-- A aprovacao de lote para envio tambem sera feita pela sala de aprovacao.
+- Aprovacao de mensagens e lotes tambem e na sala: o Redator grava rascunhos (mensagens.status='rascunho'); o humano aprova cada mensagem (status 'aprovada') ou tira do lote (status 'cancelada', lead volta para com_whatsapp), e "Aprovar lote" grava lotes.aprovado_envio_em e aprovado_por. Aprovar nao envia: o Disparador so envia mensagem aprovada de lote aprovado e ainda continua bloqueado pelas outras travas.
 
 ## Status de lead
 bruto > validado > qualificado > com_whatsapp > pronto_para_envio > enviado > respondeu > pedido

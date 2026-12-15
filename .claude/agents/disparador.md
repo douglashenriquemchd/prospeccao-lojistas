@@ -29,3 +29,4 @@ Atualize o painel (tabela estado_agentes), com o situacao certo:
 insert into estado_agentes(agente,situacao,detalhe,atualizado_em) values ('disparador','<trabalhando|aguardando|pausado|bloqueado|ocioso>','<resumo curto: quantas lojas, o que falta>',now())
 on conflict (agente) do update set situacao=excluded.situacao, detalhe=excluded.detalhe, atualizado_em=now();
 Use 'pausado' quando um freio parou a etapa (ex.: bloqueio da Meta), 'bloqueado' quando falta algo do humano e 'aguardando' quando nao ha fila.
+- So considera mensagens com status 'aprovada' de lotes com aprovado_envio_em preenchido (aprovacao feita na sala do escritorio 3D).
