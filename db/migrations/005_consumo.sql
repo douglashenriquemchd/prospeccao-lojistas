@@ -42,7 +42,7 @@ select date_trunc('month', c.registrado_em at time zone 'America/Sao_Paulo')::da
        c.recurso,
        sum(c.unidades)::int as unidades,
        p.cota_gratuita_mes,
-       greatest(sum(c.unidades) - p.cota_gratuita_mes, 0)::int as acima_da_cota,
+       case when p.preco_por_mil = 0 then 0 else greatest(sum(c.unidades) - p.cota_gratuita_mes, 0) end::int as acima_da_cota,
        round(greatest(sum(c.unidades) - p.cota_gratuita_mes, 0) * p.preco_por_mil / 1000.0, 2) as custo_estimado,
        p.moeda
 from consumo c join precos_recursos p using (recurso)
