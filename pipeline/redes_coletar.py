@@ -26,7 +26,7 @@ from meta_api import business_discovery, LimiteAPI, CFG as META_CFG
 
 MAX_VARIACOES = META_CFG["max_tentativas_de_arroba_por_loja"]   # pausas e limites ficam no meta_api
 CAMPOS = ("username,name,biography,website,followers_count,media_count,"
-          "media.limit(12){caption,timestamp,permalink,media_type}")
+          "media.limit(25){caption,timestamp,permalink,media_type}")
 GENERICAS = {"ltda", "me", "epp", "eireli", "comercio", "de", "e", "da", "do"}
 SINAIS_CIDADE = {
     "florianopolis": ["floripa", "florianopolis", "florianópolis", "fpolis", "fln", "ilha da magia",
@@ -69,6 +69,8 @@ def variacoes(nome, cidade, email=None):
         return []
     do_email = handle_do_email(email, nome)
     base = ["".join(w), ".".join(w), "_".join(w)]
+    if len(base[0]) > 24 and len(w) > 2:  # nome longo: tenta tambem so as 3 primeiras palavras
+        base += ["".join(w[:3]), "".join(w[:2])]
     cid = sufixos_cidade(cidade)
     sufixos = [""] + cid + ["oficial", "store"]
     out = []
@@ -79,7 +81,7 @@ def variacoes(nome, cidade, email=None):
                 if 3 <= len(h) <= 30 and h not in out:
                     out.append(h)
     # ordem: juntos sem sufixo, depois com cidade, depois o resto
-    out.sort(key=lambda h: (0 if h == base[0] else 1 if any(c in h for c in cid) else 2, len(h)))
+    out.sort(key=lambda h: (0 if h == base[0] else 1 if h in base[3:] else 2 if any(c in h for c in cid) else 3, len(h)))
     if do_email:  # o @ tirado do e-mail vem primeiro
         out = [do_email] + [h for h in out if h != do_email]
     return out[:MAX_VARIACOES]

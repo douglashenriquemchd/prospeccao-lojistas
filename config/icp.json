@@ -235,7 +235,7 @@
     ]
   },
   "prioridade_na_fila": {
-    "_nota": "Aprovado pelo time em 14/12/2026: dentro da mesma faixa, lojas com estas palavras no nome fantasia vem antes das genericas (depois, maior pontuacao). Palavra inteira, sem acento. Nomes com termos de 'nao_priorizar' ficam na ordem normal. Termos fortes vem antes dos demais.",
+    "_nota": "Revisado e aprovado pelo usuario em 15/12/2026: lote 2 mostrou que palavras fracas (praia, biquini, boutique, feminina, rosa, bella, lua...) nao indicam venda de pijama. O Cacador so escolhe lojas com termo forte no nome fantasia (palavra inteira, sem acento). Nomes com termos de 'nao_priorizar' ficam de fora.",
     "termos": [
       "lingerie",
       "lingeries",
@@ -247,32 +247,10 @@
       "sleepwear",
       "noite",
       "dormir",
-      "feminina",
-      "feminino",
-      "mulher",
-      "mulheres",
-      "lady",
-      "ladies",
-      "woman",
-      "women",
-      "boutique",
-      "pink",
-      "rosa",
-      "bella",
-      "bela",
-      "diva",
-      "lua",
-      "moon",
-      "conforto",
-      "comfort",
       "homewear",
-      "praia",
-      "biquini",
-      "biquinis",
-      "bikini",
-      "bikinis",
-      "beach",
-      "beachwear"
+      "camisola",
+      "camisolas",
+      "underwear"
     ],
     "nao_priorizar": [
       "distribuidora",
@@ -301,8 +279,12 @@
       "sleepwear",
       "noite",
       "dormir",
-      "homewear"
-    ]
+      "homewear",
+      "camisola",
+      "camisolas",
+      "underwear"
+    ],
+    "apenas_termos_fortes": true
   },
   "fora_do_ramo": {
     "_nota": "Aprovado pelo usuario em 14/12/2026: lojas de colchoes, moveis e calcados nao sao ICP. Cacador pula (nome fantasia, e-mail, CNAE principal); Validador descarta (razao social).",

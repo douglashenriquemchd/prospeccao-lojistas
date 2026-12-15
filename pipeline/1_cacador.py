@@ -58,6 +58,8 @@ def main():
         if w & nao: return 2
         return 0 if w & fortes else 1 if w & termos else 2
     # mesma faixa: nome com palavra do ICP primeiro (config/icp.json -> prioridade_na_fila), depois maior pontuacao
+    if pri.get("apenas_termos_fortes"):  # aprovado em 15/12/2026: so nomes com termo forte
+        linhas = [r for r in linhas if prioridade(r) == 0]
     linhas.sort(key=lambda r: (r["faixa"], prioridade(r), -int(r["pontos"]), r["abertura"]))
 
     escolhidos, pulos = [], {"fora_do_ramo": 0, "ja_no_banco": 0, "filial": 0, "telefone": 0, "nome": 0, "opt_out": 0}
