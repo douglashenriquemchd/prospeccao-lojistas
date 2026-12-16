@@ -29,6 +29,7 @@ Ordem do lote: Cacador (Receita) -> Validador CNPJ -> Localizador (Google Places
 Orcamento: hoje so cota gratuita (Google Places ate 900 buscas/mes, 30/dia). Futuro, apos o projeto aprovado: Agente de orcamento, onde o usuario troca "gratis" por um valor personalizado e ve a projecao automatica de resultados (lojas encontradas, qualificadas, respostas e pedidos esperados para o gasto). Ate la nenhum gasto acima da cota gratuita.
 Consumo: toda execucao registra o uso de cada recurso na tabela consumo (sql.Lote.execucao(..., consumo={...})); views consumo_mensal e resultados_por_lote; precos e cotas em precos_recursos. Base do futuro Agente de orcamento.
 Os scripts nao tem senha do banco: geram .sql que o agente aplica no Supabase (projeto fuiiktaiqldpptojvquy). Toda chamada ao Instagram passa por pipeline/meta_api.py (orcamento e bloqueio automatico).
+Decisao do usuario (16/12/2026): o envio pelo WhatsApp (numero exclusivo na Webge Conversas pela API oficial, verificacao da empresa, pagamento das conversas e modelo aprovado pela Meta) e a ULTIMA parte do projeto. Ate la, o funil para em pronto_para_envio com a mensagem aprovada.
 O Disparador hoje so simula: nao tem codigo de envio e recusa enquanto faltar lote aprovado, numero exclusivo de prospeccao, modelo aprovado pela Meta, orcamento ou whatsapp.habilitado=true.
 
 ## Maestro: como decide
