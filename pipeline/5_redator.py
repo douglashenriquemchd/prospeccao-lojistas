@@ -6,7 +6,7 @@ O texto vem de config/mensagens/padrao.json, aprovado pelo humano em 15/12/2026;
 Sem follow-up. Gera rascunhos (mensagens.status='rascunho') e muda o lead para 'pronto_para_envio'.
 NAO envia nada. O envio depende da aprovacao humana do lote (lotes.aprovado_envio_em) - etapa 6.
 Travas: so WhatsApp 'confirmado'; nenhum nome de marca concorrente no texto; frase de saida obrigatoria;
-lead com opt-out e pulado.
+lead com opt-out e pulado; cliente atual da Anna Kock (tabela clientes_anna_kock) e pulado.
 """
 import argparse, json, re, sys
 from pathlib import Path
@@ -19,6 +19,7 @@ SQL_LEADS = """select coalesce(json_agg(json_build_object('id',l.id,'nome',l.nom
  from leads l where l.lote_id = '{lote}' and l.status = 'com_whatsapp'
  and not exists (select 1 from mensagens m where m.lead_id = l.id and m.sequencia = 0)
  and coalesce(l.proxima_acao,'') not ilike 'conta-chave%'
+ and eh_cliente_anna_kock(l.id) is null
  and not exists (select 1 from opt_out o where (o.tipo='cnpj' and o.valor=l.cnpj)
    or (o.tipo='telefone' and o.valor in (select valor from canais where lead_id=l.id)))"""
 
@@ -28,6 +29,9 @@ def termos_concorrentes():
     termos = []
     for m in c["marcas"]:
         termos += [m["nome"]] + m.get("termos_post", []) + m.get("termos_nome", [])
+    p = json.load(open(RAIZ / "config/marcas_pijama.json", encoding="utf-8"))
+    for m in p["marcas"]:
+        termos += [m["nome"]] + m.get("termos", [])
     return {t.lower() for t in termos if len(t) >= 4}
 
 

@@ -31,6 +31,9 @@ Roda numa sessao nova a cada dia: tudo que precisa esta no banco, no repositorio
 O recorte da Receita fica na tabela receita_estab (lojas pontuadas + CNPJs do funil, com endereco); nao baixe a base da Receita aqui.
 Ordem (cada etapa so dentro do seu limite do dia; bateu o limite = pula para a proxima):
 0. Freios: leia estado_agentes e execucoes das ultimas 24 h. Freio ativo, bloqueio da Meta ou falha repetida = marque 'pausado', avise no resumo e pare a etapa afetada.
+0b. Clientes atuais da Anna Kock (tabela clientes_anna_kock): lead que bate (mesmo CNPJ basico, nome+cidade, telefone ou @) sai do funil:
+   update leads set status='descartado', proxima_acao=null, motivo_descarte=eh_cliente_anna_kock(id) where status not in ('descartado','enviado','respondeu','pedido') and eh_cliente_anna_kock(id) is not null.
+   Prioridade em todas as filas (Analista de redes, WhatsApp, Redator): primeiro cliente_concorrente preenchido (ja revende marca de pijama), depois potencial alto, medio, baixo.
 1. Decisoes do humano: leads em que o humano escolheu "Conferir no Maps" entram primeiro na fila do Localizador; "Manter" segue o funil.
 2. Validador de CNPJ: leads 'bruto' (pipeline/2_cnpj.py, BrasilAPI com 1 s entre consultas).
 3. Localizador: some o consumo google_places de hoje e do mes (tabela consumo, fuso America/Sao_Paulo) e exporte PLACES_USADAS_HOJE / PLACES_USADAS_MES.

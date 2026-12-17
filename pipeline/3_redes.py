@@ -124,6 +124,8 @@ def nota(respostas, coleta, saida, lote_id=None):
                       "rubrica config/icp.json", **ref)
         campos = {"nota_fit": n, "vende_pijama": r.get("vende_pijama"), "multimarca": r.get("multimarca"),
                   "marca_propria": r.get("marca_propria")}
+        if f.get("marcas_citadas"):   # divulga marca de pijama de terceiros = cliente de concorrente (prioridade no funil)
+            campos["cliente_concorrente"] = ", ".join(sorted({m["marca"] for m in f["marcas_citadas"]}))[:200]
         if status == "descartado":
             campos.update(status="descartado", motivo_descarte=f"{motivo} (Instagram {f['instagram']})"); resumo["descartado"] += 1
         elif status == "qualificado":

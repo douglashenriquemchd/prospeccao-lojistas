@@ -29,8 +29,8 @@
       "_nota_follow_up": "Sem follow-up (decisao de 15/12/2026): mensagem unica de primeiro contato; quem nao responde nao recebe outra."
     },
     "analista_concorrentes": {
-      "frequencia": "diaria (vigia de posts) + semanal (sites e marcas novas) + mensal (Receita)",
-      "vigia_horario": "08:23 America/Sao_Paulo",
+      "frequencia": "semanal (segunda 08:23: vigia de posts das marcas) + teste de cada loja pelo Analista de redes com config/marcas_pijama.json + mensal (Receita)",
+      "vigia_horario": "segunda 08:23 America/Sao_Paulo",
       "vigia_max_chamadas_meta_por_dia": 40,
       "vigia_perfis_novos_por_execucao": 28,
       "marca_sem_citacao_vira_semanal_apos_leituras": 14,

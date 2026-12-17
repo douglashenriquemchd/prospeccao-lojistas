@@ -26,6 +26,9 @@ Fonte principal: base aberta de CNPJ da Receita Federal (gratuita, mensal). Goog
 ## Agentes e scripts
 Cada etapa tem um agente em .claude/agents/<nome>.md e um script em pipeline/ (0_atualizar_base, 1_cacador, 2_cnpj, localizador, 3_redes, 4_whatsapp, 5_redator, 6_disparador, 6_respostas, maestro, concorrentes_*).
 Cacador do Maps (pipeline/cacador_maps.py): busca "<termo> em <cidade>" no Google Places com a sobra da cota do dia (ate 8 buscas/dia); loja nova entra 'bruto' com a ficha do Maps; CNPJ so ligado por telefone ou endereco.
+Cliente de concorrente: o Analista de redes testa cada loja contra config/marcas_pijama.json (regra contra alarme falso para nomes comuns) e grava leads.cliente_concorrente; essas lojas vao primeiro nas filas. A vigia dos posts das marcas passou a semanal.
+Potencial (leads.potencial alto/medio/baixo): porte da Receita (faixa legal de faturamento declarada), tempo de empresa e capital social (pipeline/potencial.py). Nao ha faturamento publico.
+Clientes atuais da Anna Kock: tabela clientes_anna_kock; eh_cliente_anna_kock(lead) tira o lead do funil e o Redator nunca monta mensagem para quem ja compra.
 Bio e site do Instagram ficam na evidencia instagram_bio: o Cacador de WhatsApp le dali, sem nova consulta a Meta.
 Ordem do lote: Cacador (Receita) -> Validador CNPJ -> Localizador (Google Places: confirma loja aberta, site/Instagram e telefone; liga ao CNPJ por telefone ou endereco) -> Analista de redes (1 consulta a Meta com o @ confirmado; so adivinha o @ se o Maps nao trouxer) -> Cacador de WhatsApp -> Redator -> aprovacao humana -> Disparador.
 Orcamento: hoje so cota gratuita (Google Places ate 900 buscas/mes, 30/dia). Futuro, apos o projeto aprovado: Agente de orcamento, onde o usuario troca "gratis" por um valor personalizado e ve a projecao automatica de resultados (lojas encontradas, qualificadas, respostas e pedidos esperados para o gasto). Ate la nenhum gasto acima da cota gratuita.

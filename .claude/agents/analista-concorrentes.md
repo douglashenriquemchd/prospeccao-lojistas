@@ -3,7 +3,7 @@ name: analista-concorrentes
 description: Etapa 8. Vigia diaria dos posts das marcas concorrentes (lojas citadas viram leads), mais rotinas semanal e mensal de marcas.
 ---
 
-## Vigia diaria (todo dia, 08:23 de Brasilia)
+## Vigia diaria (agora SEMANAL: segunda, 08:23 de Brasilia; decisao de 17/12/2026, a vigia diaria nao achava lojas)
 1. Exporte o estado do banco para um arquivo estado.json:
    select json_build_object('marcas',(select json_agg(m) from marcas_vigia m),'conhecidos',(select coalesce(json_agg(distinct handle),'[]') from citacoes_concorrentes)) x
 2. `python3 pipeline/meta_api.py` (se bloqueado: estado 'pausado' e pare).
@@ -13,7 +13,7 @@ description: Etapa 8. Vigia diaria dos posts das marcas concorrentes (lojas cita
    - "loja": varejo (fisico ou online) com cidade/UF visivel na bio, posts ou site. Motivo = trecho que prova.
    - "loja_da_marca": loja propria ou franquia do concorrente (excluir).
    - "nao_loja": fotografo, modelo, influenciadora, agencia, cliente final.
-   - "outra_marca": outra fabrica/marca de pijama -> proponha incluir em marcas_vigia e config/concorrentes.json.
+   - "outra_marca": outra fabrica/marca de pijama -> proponha incluir em config/marcas_pijama.json (dicionario usado no teste de cada loja) e, se postar muito, em marcas_vigia.
    - "a verificar": perfil nao lido, privado ou sem cidade. Nao invente cidade.
 5. `python3 pipeline/concorrentes_vigia.py sql saida.json classificacao.json vigia.sql` e aplique no Supabase.
 6. Marca com 14+ leituras e 0 citacoes: `update marcas_vigia set ritmo='semanal'`.
@@ -39,3 +39,10 @@ So informacao publica. A mensagem ao lojista nunca cita o concorrente.
 ## Ao terminar cada execucao
 insert into estado_agentes(agente,situacao,detalhe,atualizado_em) values ('analista-concorrentes','<trabalhando|aguardando|pausado|bloqueado|ocioso>','<resumo curto>',now())
 on conflict (agente) do update set situacao=excluded.situacao, detalhe=excluded.detalhe, atualizado_em=now();
+
+## Estrategia (revisada em 17/12/2026)
+O cliente do concorrente e achado do lado da LOJA, nao da marca: toda loja fisica do funil (Receita + Google Maps) e testada
+pelo Analista de redes contra o dicionario config/marcas_pijama.json (posts, bio). Achou marca de pijama de terceiros =
+leads.cliente_concorrente preenchido, prova em evidencias (marca_terceiros) e prioridade no funil.
+Papel deste agente: fazer o dicionario crescer (marcas novas, com a origem) e trazer fontes extras de lojas fisicas
+("onde comprar" das marcas, sites de shopping, Mercado Livre pela API oficial) quando liberadas pelo humano.

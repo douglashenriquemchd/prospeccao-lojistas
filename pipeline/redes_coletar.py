@@ -28,7 +28,7 @@ from meta_api import business_discovery, LimiteAPI, CFG as META_CFG
 MAX_VARIACOES = META_CFG["max_tentativas_de_arroba_por_loja"]
 EXTRAS = META_CFG.get("tentativas_extras_se_perfil_sem_cidade", 0)   # pausas e limites ficam no meta_api
 CAMPOS = ("username,name,biography,website,followers_count,media_count,"
-          "media.limit(25){caption,timestamp,permalink,media_type}")
+          "media.limit(50){caption,timestamp,permalink,media_type}")
 GENERICAS = {"ltda", "me", "epp", "eireli", "comercio", "de", "e", "da", "do"}
 SINAIS_CIDADE = {
     "florianopolis": ["floripa", "florianopolis", "florianópolis", "fpolis", "fln", "ilha da magia",

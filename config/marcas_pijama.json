@@ -1,0 +1,179 @@
+{
+  "_descricao": "Dicionario de marcas de pijama vendidas por lojistas multimarca. Loja que divulga uma delas ja compra pijama no atacado (sinal forte de fit e de 'cliente de concorrente'). Fonte de cada marca em 'origem'. As marcas vigiadas (config/concorrentes.json) entram automaticamente.",
+  "_regra_ambiguo": "Marca com nome comum (ambiguo=true) so conta pelo @ ou pelo nome junto (no mesmo nome) ou com palavra de pijama a ate 60 caracteres (pijama, sleepwear, camisola, homewear, baby doll, roupa de dormir, linha noite). Cada achado grava o trecho e o link do post.",
+  "_nunca": "annakock e Aurora Joaquina sao marcas nossas: nunca entram aqui.",
+  "palavras_pijama": [
+    "pijama",
+    "pijamas",
+    "sleepwear",
+    "camisola",
+    "camisolas",
+    "homewear",
+    "baby doll",
+    "babydoll",
+    "roupa de dormir",
+    "linha noite",
+    "short doll",
+    "robe"
+  ],
+  "marcas": [
+    {
+      "nome": "Any Any",
+      "instagram": null,
+      "termos": [
+        "any any",
+        "anyany"
+      ],
+      "ambiguo": false,
+      "origem": "pesquisa web 2026-12-17: pijamaonline.com.br (marcas vendidas por loja multimarca)"
+    },
+    {
+      "nome": "Recco",
+      "instagram": null,
+      "termos": [
+        "recco"
+      ],
+      "ambiguo": false,
+      "origem": "pesquisa web 2026-12-17: pijamaonline.com.br"
+    },
+    {
+      "nome": "Acuo",
+      "instagram": null,
+      "termos": [
+        "acuo"
+      ],
+      "ambiguo": false,
+      "origem": "pesquisa web 2026-12-17: pijamaonline.com.br"
+    },
+    {
+      "nome": "Daniela Tombini",
+      "instagram": null,
+      "termos": [
+        "daniela tombini",
+        "danielatombini"
+      ],
+      "ambiguo": false,
+      "origem": "pesquisa web 2026-12-17: pijamaonline.com.br"
+    },
+    {
+      "nome": "Jogê",
+      "instagram": null,
+      "termos": [
+        "joge",
+        "jogê"
+      ],
+      "ambiguo": false,
+      "origem": "pesquisa web 2026-12-17: pijamaonline.com.br"
+    },
+    {
+      "nome": "Kalm",
+      "instagram": null,
+      "termos": [
+        "kalm"
+      ],
+      "ambiguo": true,
+      "origem": "pesquisa web 2026-12-17: pijamaonline.com.br"
+    },
+    {
+      "nome": "Feminnita",
+      "instagram": null,
+      "termos": [
+        "feminnita"
+      ],
+      "ambiguo": false,
+      "origem": "pesquisa web 2026-12-17: feminnita.com.br (fabrica, Nova Friburgo, atacado para lojistas)"
+    },
+    {
+      "nome": "Emmily Pijamas",
+      "instagram": null,
+      "termos": [
+        "emmily pijamas",
+        "emmilypijamas"
+      ],
+      "ambiguo": false,
+      "origem": "pesquisa web 2026-12-17: emmilypijamas.com.br (atende lojistas multimarcas)"
+    },
+    {
+      "nome": "Universo Toque",
+      "instagram": null,
+      "termos": [
+        "universo toque",
+        "universotoque"
+      ],
+      "ambiguo": false,
+      "origem": "pesquisa web 2026-12-17: atacado.universotoque.com.br (portal do lojista)"
+    },
+    {
+      "nome": "Evanilda Pijamas",
+      "instagram": null,
+      "termos": [
+        "evanilda"
+      ],
+      "ambiguo": false,
+      "origem": "pesquisa web 2026-12-17: evanilda.com.br (Timbo-SC, canal de revendedor)"
+    },
+    {
+      "nome": "Luckymar Sleepwear",
+      "instagram": null,
+      "termos": [
+        "luckymar"
+      ],
+      "ambiguo": false,
+      "origem": "pesquisa web 2026-12-17: santatextil.com.br (Brusque-SC, fabrica e atacado)"
+    },
+    {
+      "nome": "Toka dos Sonhos",
+      "instagram": null,
+      "termos": [
+        "toka dos sonhos",
+        "tokadossonhos"
+      ],
+      "ambiguo": false,
+      "origem": "pesquisa web 2026-12-17: tokadossonhos.com.br (Itapema-SC, fabrica)"
+    },
+    {
+      "nome": "Noite Encanto",
+      "instagram": null,
+      "termos": [
+        "noite encanto",
+        "noiteencanto",
+        "usenoiteencanto"
+      ],
+      "ambiguo": true,
+      "origem": "pesquisa web 2026-12-17: facebook.com/usenoiteencanto (Nova Friburgo, linha noite)"
+    },
+    {
+      "nome": "Kutcoot",
+      "instagram": null,
+      "termos": [
+        "kutcoot"
+      ],
+      "ambiguo": false,
+      "origem": "pesquisa web 2026-12-17: guiadasroupas.com (Nova Friburgo)"
+    },
+    {
+      "nome": "Bela Moça",
+      "instagram": null,
+      "termos": [
+        "bela moca",
+        "belamoca"
+      ],
+      "ambiguo": true,
+      "origem": "pesquisa web 2026-12-17: guiadasroupas.com (Nova Friburgo)"
+    },
+    {
+      "nome": "Molambo Pijamas",
+      "instagram": null,
+      "termos": [
+        "molambo"
+      ],
+      "ambiguo": false,
+      "origem": "pesquisa web 2026-12-17: guiadasroupas.com (Nova Friburgo)"
+    }
+  ],
+  "ambiguas_das_vigiadas": [
+    "Cor com Amor",
+    "Divina Noite",
+    "Lua Lua"
+  ]
+}

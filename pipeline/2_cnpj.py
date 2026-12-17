@@ -14,6 +14,7 @@ import json, re, sys, time, urllib.error, urllib.request
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sql import Lote
+from potencial import calcular as potencial
 from comum import normalizar_texto
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -90,6 +91,9 @@ def main(entrada, saida, lote_id=None):
                       f"{d.get('descricao_situacao_cadastral')}, CNAE {cnae}, {d.get('municipio')}-{d.get('uf')}", fonte, **ref)
         campos = {"cnpj": cnpj, "cnpj_situacao": d.get("descricao_situacao_cadastral"),
                   "cnae_principal": cnae, "cnae_compativel": compat}
+        pot = potencial(d)     # porte da Receita (faixa legal de faturamento), tempo de empresa e capital
+        campos.update(pot)
+        sql.evidencia("potencial", f"{pot['potencial']}: {pot['potencial_motivo']}", fonte, **ref)
         if status == "validado":
             campos["status"] = "validado"; resumo["validado"] += 1
         elif status == "descartado":
