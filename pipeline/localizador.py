@@ -150,7 +150,7 @@ def main(entrada, saida_sql, saida_redes, lote_id=None, receita=None):
         nome_maps = (p.get("displayName") or {}).get("text", "")
         status = p.get("businessStatus", "")
         sql.evidencia("google_maps", f"{nome_maps} | {p.get('formattedAddress','')} | {status} | {p.get('primaryType','')} | "
-                      f"ligacao {lig}: {', '.join(m['sinais'])} | {p.get('googleMapsUri','')}"[:900], fonte, cnpj=cnpj)
+                      f"ligacao {lig}: {', '.join(m['sinais'])} | avaliacoes {p.get('userRatingCount') or 0} (nota {p.get('rating') or '-'}) | {p.get('googleMapsUri','')}"[:900], fonte, cnpj=cnpj)
         tipo, valor = classificar_site(p.get("websiteUri"))
         handle = None
         if tipo == "whatsapp":

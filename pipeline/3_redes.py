@@ -113,7 +113,10 @@ def nota(respostas, coleta, saida, lote_id=None):
         verif = "confirmado" if f.get("cidade_confirmada") else "a verificar"
         sql.canal("instagram", f["instagram"], fonte, verif, **ref)
         # bio e site guardados: o Cacador de WhatsApp le daqui em vez de consultar a Meta de novo
-        sql.evidencia("instagram_bio", json.dumps({"instagram": f["instagram"], "bio": f.get("bio") or "", "site": f.get("site") or ""},
+        sql.evidencia("instagram_bio", json.dumps({"instagram": f["instagram"], "bio": f.get("bio") or "", "site": f.get("site") or "",
+                                                   "seguidores": f.get("seguidores"), "dias_desde_ultimo_post": f.get("dias_desde_ultimo_post"),
+                                                   "posts_com_pijama": len([a for a in f.get("pijama_automatico") or [] if a.get("onde") != "bio"]),
+                                                   "posts_lidos": len(f.get("posts") or [])},
                                                   ensure_ascii=False)[:1500], fonte, **ref)
         for e in r.get("evidencias", []):
             sql.evidencia("analise", e, fonte, **ref)

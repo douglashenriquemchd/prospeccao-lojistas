@@ -15,7 +15,8 @@ from comum import RAIZ
 from sql import Lote, q
 
 SQL_LEADS = """select coalesce(json_agg(json_build_object('id',l.id,'nome',l.nome,'cidade',l.cidade,'cnpj',l.cnpj,
- 'whatsapp',(select c.valor from canais c where c.lead_id=l.id and c.tipo='whatsapp' and c.verificado limit 1))),'[]')
+ 'whatsapp',(select c.valor from canais c where c.lead_id=l.id and c.tipo='whatsapp' and c.verificado limit 1))
+ order by l.prioridade_pontos desc nulls last, l.id),'[]')
  from leads l where l.lote_id = '{lote}' and l.status = 'com_whatsapp'
  and not exists (select 1 from mensagens m where m.lead_id = l.id and m.sequencia = 0)
  and coalesce(l.proxima_acao,'') not ilike 'conta-chave%'

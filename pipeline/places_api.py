@@ -21,7 +21,8 @@ ESTADO = RAIZ / ".estado" / "places_api.json"
 URL = "https://places.googleapis.com/v1/places:searchText"
 CAMPOS = ",".join("places." + c for c in (
     "id", "displayName", "formattedAddress", "businessStatus", "primaryType", "types",
-    "websiteUri", "nationalPhoneNumber", "internationalPhoneNumber", "googleMapsUri"))
+    "websiteUri", "nationalPhoneNumber", "internationalPhoneNumber", "googleMapsUri",
+    "rating", "userRatingCount"))   # nota e avaliacoes: mesmo nivel Enterprise, sem custo a mais
 BR = ZoneInfo("America/Sao_Paulo")
 _nesta_execucao = 0
 

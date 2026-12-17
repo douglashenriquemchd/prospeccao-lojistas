@@ -304,5 +304,66 @@
       "4754",
       "4782"
     ]
+  },
+  "prioridade": {
+    "_descricao": "Prioridade 0-100 (aprovada pelo usuario em 17/12/2026): ordena todas as filas. Calculada no banco por atualizar_prioridades(<este bloco>), chamada pelo Maestro ao fim de cada rodada. Mudar pesos so com aprovacao humana.",
+    "fit": {
+      "max": 50,
+      "_nota": "nota_fit/10 x 50. Sem nota ainda (loja nao analisada): estimativa pelo pre-filtro da Receita, no maximo 25.",
+      "estimativa_max": 25,
+      "estimativa_pontos_prefiltro_para_max": 6
+    },
+    "potencial": {
+      "max": 30,
+      "porte_receita": {
+        "alto": 12,
+        "medio": 7,
+        "baixo": 2,
+        "sem_dado": 5
+      },
+      "ponto": {
+        "shopping": 6,
+        "loja_ou_sala_comercial": 3
+      },
+      "seguidores_instagram": [
+        [
+          5000,
+          6
+        ],
+        [
+          1500,
+          4
+        ],
+        [
+          500,
+          2
+        ]
+      ],
+      "avaliacoes_google_maps": [
+        [
+          100,
+          6
+        ],
+        [
+          30,
+          4
+        ],
+        [
+          10,
+          2
+        ]
+      ]
+    },
+    "sinal_de_compra": {
+      "max": 20,
+      "revende_marca_de_pijama": 12,
+      "citada_por_concorrente": 12,
+      "vende_pijama": {
+        "sim": 8,
+        "provavel": 4
+      },
+      "pijama_no_nome": 4,
+      "posts_com_pijama_3_ou_mais": 3
+    }
   }
 }

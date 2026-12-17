@@ -143,7 +143,7 @@ def main(conhecidos, saida, cidades, max_buscas=None, lote_id=None, teste=None, 
                     resumo["fora"][fora.split(" (")[0]] = resumo["fora"].get(fora.split(" (")[0], 0) + 1
                     print(f"  fora   {nome[:34]:34} {fora}")
                     continue
-                ficha = f"{nome} | {p.get('formattedAddress','')} | {p.get('businessStatus','')} | {p.get('primaryType','')} | {p.get('googleMapsUri','')}"
+                ficha = f"{nome} | {p.get('formattedAddress','')} | {p.get('businessStatus','')} | {p.get('primaryType','')} | avaliacoes {p.get('userRatingCount') or 0} (nota {p.get('rating') or '-'}) | {p.get('googleMapsUri','')}"
                 lead, como = ja_conhecido(p, cidade, leads)
                 if lead:
                     resumo["ja_no_funil"] += 1

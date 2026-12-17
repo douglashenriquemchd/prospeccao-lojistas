@@ -33,7 +33,10 @@ Ordem (cada etapa so dentro do seu limite do dia; bateu o limite = pula para a p
 0. Freios: leia estado_agentes e execucoes das ultimas 24 h. Freio ativo, bloqueio da Meta ou falha repetida = marque 'pausado', avise no resumo e pare a etapa afetada.
 0b. Clientes atuais da Anna Kock (tabela clientes_anna_kock): lead que bate (mesmo CNPJ basico, nome+cidade, telefone ou @) sai do funil:
    update leads set status='descartado', proxima_acao=null, motivo_descarte=eh_cliente_anna_kock(id) where status not in ('descartado','enviado','respondeu','pedido') and eh_cliente_anna_kock(id) is not null.
-   Prioridade em todas as filas (Analista de redes, WhatsApp, Redator): primeiro cliente_concorrente preenchido (ja revende marca de pijama), depois potencial alto, medio, baixo.
+   Prioridade em todas as filas (Validador, Localizador, Analista de redes, WhatsApp, Redator): order by leads.prioridade_pontos desc nulls last.
+   A prioridade (0-100) = fit 50 + potencial 30 + sinal de compra 20, pesos em config/icp.json -> prioridade; detalhe em leads.prioridade_detalhe.
+   Recalcule no inicio e no fim da rodada: select atualizar_prioridades('<bloco prioridade do icp.json, sem as chaves _descricao/_nota>'::jsonb);
+   (python3 -c "import json;d=json.load(open('config/icp.json'))['prioridade'];print(json.dumps(d))" gera o bloco; chaves extras sao ignoradas).
 1. Decisoes do humano: leads em que o humano escolheu "Conferir no Maps" entram primeiro na fila do Localizador; "Manter" segue o funil.
 2. Validador de CNPJ: leads 'bruto' (pipeline/2_cnpj.py, BrasilAPI com 1 s entre consultas).
 3. Localizador: some o consumo google_places de hoje e do mes (tabela consumo, fuso America/Sao_Paulo) e exporte PLACES_USADAS_HOJE / PLACES_USADAS_MES.
@@ -55,7 +58,7 @@ Ordem (cada etapa so dentro do seu limite do dia; bateu o limite = pula para a p
    So consulte a Meta (meta_api.py, 1 por lead) para quem ainda nao tem instagram_bio, e grave a evidencia instagram_bio do que leu.
 6. Redator: se houver leads com_whatsapp e nenhum lote esperando aprovacao, monte rascunhos com o modelo unico (pipeline/5_redator.py). Nunca envia.
 7. Cacador: so quando a fila acima estiver vazia e houver candidatos novos em receita_estab da onda ativa; senao registre "sem candidatos" para o humano decidir (proxima cidade/regiao exige aprovacao).
-8. Registre execucoes e consumo de cada etapa, atualize estado_agentes e escreva um resumo curto em portugues: o que andou, o que ficou para amanha, o que espera o humano.
+8. Rode atualizar_prioridades de novo (as etapas mudaram fit, bio e Maps). Registre execucoes e consumo de cada etapa, atualize estado_agentes e escreva um resumo curto em portugues: o que andou, o que ficou para amanha, o que espera o humano.
    Grave o mesmo resumo no Relatorio do dia do escritorio: insert into execucoes (etapa, lote_id, resumo) values ('maestro', null, jsonb_build_object('texto', '<3 a 5 frases simples, sem jargao>', ...numeros por etapa...)).
    O texto e o que o humano le no celular: diga o que andou (numeros), quantas lojas viraram qualificadas, o que espera por ele e o que fica para amanha. Nada de nomes de tabelas ou scripts.
    Atualize tambem o detalhe de cada agente em estado_agentes com uma frase curta e atual (recados antigos confundem o escritorio).
