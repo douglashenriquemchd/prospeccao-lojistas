@@ -45,6 +45,9 @@ Ordem (cada etapa so dentro do seu limite do dia; bateu o limite = pula para a p
 6. Redator: se houver leads com_whatsapp e nenhum lote esperando aprovacao, monte rascunhos com o modelo unico (pipeline/5_redator.py). Nunca envia.
 7. Cacador: so quando a fila acima estiver vazia e houver candidatos novos em receita_estab da onda ativa; senao registre "sem candidatos" para o humano decidir (proxima cidade/regiao exige aprovacao).
 8. Registre execucoes e consumo de cada etapa, atualize estado_agentes e escreva um resumo curto em portugues: o que andou, o que ficou para amanha, o que espera o humano.
+   Grave o mesmo resumo no Relatorio do dia do escritorio: insert into execucoes (etapa, lote_id, resumo) values ('maestro', null, jsonb_build_object('texto', '<3 a 5 frases simples, sem jargao>', ...numeros por etapa...)).
+   O texto e o que o humano le no celular: diga o que andou (numeros), quantas lojas viraram qualificadas, o que espera por ele e o que fica para amanha. Nada de nomes de tabelas ou scripts.
+   Atualize tambem o detalhe de cada agente em estado_agentes com uma frase curta e atual (recados antigos confundem o escritorio).
 Nao faca commit; nao altere config nem criterios (sugestoes vao no resumo).
 
 Detalhes praticos da rotina automatica:
