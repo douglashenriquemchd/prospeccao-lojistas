@@ -28,6 +28,9 @@ def normalizar_telefone(tel):
     if len(digitos) not in (10, 11):
         return None, None
     numero = digitos[2:]
+    if len(numero) == 8 and numero[0] in "6789":
+        # celular no formato antigo do WhatsApp (wa.me sem o 9): 48 9120-1280 -> 48 99120-1280
+        digitos, numero = digitos[:2] + "9" + numero, "9" + numero
     if len(numero) == 9 and numero[0] == "9":
         tipo = "celular"
     elif len(numero) == 8 and numero[0] in "2345":

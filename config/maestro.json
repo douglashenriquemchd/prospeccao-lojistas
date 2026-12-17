@@ -59,7 +59,7 @@
       "max_buscas_por_dia": 30,
       "max_buscas_por_mes": 900,
       "max_buscas_por_execucao": 40,
-      "habilitado": false
+      "habilitado": true
     }
   },
   "orcamento_mensal_brl": {
