@@ -57,8 +57,9 @@ def situacao():
             "ultimo_erro": e.get("ultimo_erro")}
 
 
-def buscar(texto):
-    """Uma busca de texto ("nome, endereco, cidade - SC"). Retorna a lista de lugares (ate 5)."""
+def buscar(texto, page_size=5):
+    """Uma busca de texto ("nome, endereco, cidade - SC"). Retorna a lista de lugares (ate page_size, max 20).
+    Cada chamada conta 1 busca na cota, com 5 ou 20 resultados."""
     global _nesta_execucao
     if not CFG.get("habilitado"):
         raise LimitePlaces("Google Places desligado (config/maestro.json -> google_places.habilitado)")
@@ -70,7 +71,7 @@ def buscar(texto):
         raise LimitePlaces(f"teto do mes ({CFG['max_buscas_por_mes']} buscas) atingido")
     if _nesta_execucao >= CFG["max_buscas_por_execucao"]:
         raise LimitePlaces(f"teto por execucao ({CFG['max_buscas_por_execucao']}) atingido")
-    corpo = json.dumps({"textQuery": texto, "languageCode": "pt-BR", "regionCode": "BR", "pageSize": 5}).encode()
+    corpo = json.dumps({"textQuery": texto, "languageCode": "pt-BR", "regionCode": "BR", "pageSize": max(1, min(int(page_size), 20))}).encode()
     req = urllib.request.Request(URL, data=corpo, method="POST", headers={
         "Content-Type": "application/json", "X-Goog-FieldMask": CAMPOS,
         "X-Goog-Api-Key": os.environ.get("GOOGLE_PLACES_KEY", "injetada-pelo-proxy")})

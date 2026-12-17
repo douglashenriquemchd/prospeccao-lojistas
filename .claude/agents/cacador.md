@@ -24,3 +24,9 @@ Atualize o painel (tabela estado_agentes), com o situacao certo:
 insert into estado_agentes(agente,situacao,detalhe,atualizado_em) values ('cacador','<trabalhando|aguardando|pausado|bloqueado|ocioso>','<resumo curto: quantas lojas, o que falta>',now())
 on conflict (agente) do update set situacao=excluded.situacao, detalhe=excluded.detalhe, atualizado_em=now();
 Use 'pausado' quando um freio parou a etapa (ex.: bloqueio da Meta), 'bloqueado' quando falta algo do humano e 'aguardando' quando nao ha fila.
+
+## Complemento: busca no Google Maps (pipeline/cacador_maps.py)
+- Busca "<termo> em <cidade>" (termos e cidades em config/maestro.json -> cacador_maps) para achar lojas registradas com outro CNAE.
+- Usa a mesma cota do Localizador (30/dia, 900/mes) e so a sobra do dia; cada busca e feita uma vez por onda (90 dias).
+- Ignora shopping, colchao/movel/calcado, lojas fechadas, fora da cidade, redes de marca propria, lojas proprias de concorrentes e as nossas marcas.
+- Loja ja no funil (mesmo telefone, @ ou nome) nao duplica. CNPJ so e ligado por telefone ou endereco iguais ao da Receita; nome parecido fica como "provavel" na observacao.

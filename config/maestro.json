@@ -60,6 +60,23 @@
       "max_buscas_por_mes": 900,
       "max_buscas_por_execucao": 40,
       "habilitado": true
+    },
+    "cacador_maps": {
+      "_nota": "Cacador do Maps: busca '<termo> em <cidade>' no Google Places. Usa a MESMA cota do google_places (30/dia, 900/mes). O Localizador tem prioridade; o Cacador do Maps usa a sobra do dia, ate max_buscas_por_dia. Cada termo e cidade e buscado uma vez por onda (refazer so apos 90 dias).",
+      "max_buscas_por_dia": 8,
+      "refazer_busca_apos_dias": 90,
+      "termos": [
+        "loja de pijamas",
+        "moda intima e pijamas",
+        "loja de lingerie",
+        "pijamas e roupa de dormir"
+      ],
+      "cidades_piloto": [
+        "Florianopolis",
+        "Sao Jose",
+        "Palhoca",
+        "Biguacu"
+      ]
     }
   },
   "orcamento_mensal_brl": {

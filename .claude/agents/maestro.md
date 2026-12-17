@@ -38,16 +38,28 @@ Ordem (cada etapa so dentro do seu limite do dia; bateu o limite = pula para a p
    (b) leads 'validado' sem canal instagram; em ambos, so quem ainda nao tem evidencia campo='google_maps'. Dentro de cada grupo: pontos da receita_estab desc.
    Monte lojas.json com cnpj, nome, cidade, bairro, telefones (canais) e endereco (receita_estab) e rode pipeline/localizador.py.
    Confira o SQL antes de aplicar: resultado que e so o shopping ou so o endereco nao e a loja.
+3b. Cacador do Maps (lojas novas por termo): depois do Localizador, com a sobra da cota do dia (no maximo limites_por_etapa.cacador_maps.max_buscas_por_dia).
+   Exporte conhecidos.json (leads com id, cnpj, nome, cidade, telefones e instagram dos canais, tem_maps = existe evidencia google_maps;
+   receita = receita_estab com municipio por nome) e feitas.json (resumo->'buscas' das execucoes cacador_maps dos ultimos 90 dias).
+   Rode pipeline/cacador_maps.py conhecidos.json saida.sql --cidade <cada cidade de cidades_piloto> --max-buscas <sobra> --feitas feitas.json.
+   Confira o SQL (shopping, colchao, rede de marca propria ou concorrente nao viram lead) e aplique. Lead novo entra 'bruto' com a evidencia do Maps.
+   Lead novo com CNPJ ligado (telefone ou endereco) vai para o Validador na rodada seguinte; sem CNPJ, segue para o Analista de redes se tiver @ (passo 4) e o CNPJ fica para o Atualizador mensal.
 4. Analista de redes: antes, some as consultas meta_graph da ultima hora na tabela consumo e exporte META_USADAS_ULTIMA_HORA (sessao nova nao tem o contador local).
    Leads com @ novo (do Maps ou adivinhado pelo nome) -> redes_coletar.py, 3_redes.py fichas, respostas, 3_redes.py nota.
+   O 3_redes.py nota grava a bio e o site (evidencia campo='instagram_bio'); leads 'bruto' sem CNPJ guardam a nota e esperam o CNPJ (proxima_acao 'Achar o CNPJ...'); se nao vendem pijama, ja saem descartados.
    Maximo de 40 consultas Meta por execucao. Quem for para revisao leva revisao_achado, revisao_sugestao e revisao_sugestao_acao.
-5. Cacador de WhatsApp: leads 'qualificado' (pipeline/4_whatsapp.py).
+5. Cacador de WhatsApp: leads 'qualificado' (pipeline/4_whatsapp.py). Monte fichas.json com a ultima evidencia instagram_bio de cada lead (json com instagram, bio, site): sem consulta a Meta.
+   So consulte a Meta (meta_api.py, 1 por lead) para quem ainda nao tem instagram_bio, e grave a evidencia instagram_bio do que leu.
 6. Redator: se houver leads com_whatsapp e nenhum lote esperando aprovacao, monte rascunhos com o modelo unico (pipeline/5_redator.py). Nunca envia.
 7. Cacador: so quando a fila acima estiver vazia e houver candidatos novos em receita_estab da onda ativa; senao registre "sem candidatos" para o humano decidir (proxima cidade/regiao exige aprovacao).
 8. Registre execucoes e consumo de cada etapa, atualize estado_agentes e escreva um resumo curto em portugues: o que andou, o que ficou para amanha, o que espera o humano.
    Grave o mesmo resumo no Relatorio do dia do escritorio: insert into execucoes (etapa, lote_id, resumo) values ('maestro', null, jsonb_build_object('texto', '<3 a 5 frases simples, sem jargao>', ...numeros por etapa...)).
    O texto e o que o humano le no celular: diga o que andou (numeros), quantas lojas viraram qualificadas, o que espera por ele e o que fica para amanha. Nada de nomes de tabelas ou scripts.
    Atualize tambem o detalhe de cada agente em estado_agentes com uma frase curta e atual (recados antigos confundem o escritorio).
+   Segunda-feira: some tambem a semana anterior (segunda a domingo) e grave insert into execucoes (etapa, resumo) values ('maestro_semanal',
+   jsonb_build_object('texto', '<4 a 6 frases: funil da semana, o que mudou, custo (buscas Google e consultas Meta), o que travou e a sugestao da semana>',
+   'semana', '<aaaa-mm-dd da segunda>', ...numeros)). O escritorio mostra no Relatorio do dia.
+   Token da Meta: faltando 30 dias ou menos para meta_api.token_expira_em, escreva o aviso no texto do dia (com a data).
 Nao faca commit; nao altere config nem criterios (sugestoes vao no resumo).
 
 Detalhes praticos da rotina automatica:

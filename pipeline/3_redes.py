@@ -112,6 +112,9 @@ def nota(respostas, coleta, saida, lote_id=None):
         n, status, motivo = calcular(r, f)
         verif = "confirmado" if f.get("cidade_confirmada") else "a verificar"
         sql.canal("instagram", f["instagram"], fonte, verif, **ref)
+        # bio e site guardados: o Cacador de WhatsApp le daqui em vez de consultar a Meta de novo
+        sql.evidencia("instagram_bio", json.dumps({"instagram": f["instagram"], "bio": f.get("bio") or "", "site": f.get("site") or ""},
+                                                  ensure_ascii=False)[:1500], fonte, **ref)
         for e in r.get("evidencias", []):
             sql.evidencia("analise", e, fonte, **ref)
         for m in f.get("marcas_citadas", []):
@@ -128,6 +131,12 @@ def nota(respostas, coleta, saida, lote_id=None):
         else:
             campos["proxima_acao"] = f"A verificar (nota {n}): revisao humana"; resumo["a_verificar"] += 1
         sql.atualizar(campos, so_se_status=["validado"], **ref)
+        # lead sem CNPJ ainda (achado no Maps ou citado por concorrente): guarda a nota e o motivo, sem pular etapa
+        if status == "descartado":
+            sql.atualizar(campos, so_se_status=["bruto"], **ref)
+        else:
+            sql.atualizar({k: v for k, v in campos.items() if k not in ("status", "proxima_acao")} |
+                          {"proxima_acao": f"Achar o CNPJ (Instagram ja analisado: nota {n}, {status})"}, so_se_status=["bruto"], **ref)
         print(f"{f['nome'][:30]:30} {f['instagram']:28} nota {n:2} -> {status} {motivo or ''}")
     resumo["mensagens_enviadas"] = 0
     meta = sum(1 for f in fich.values() for t in f.get("tentativas", []) if "nao consultado" not in t)
