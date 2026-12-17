@@ -34,13 +34,23 @@ Ordem (cada etapa so dentro do seu limite do dia; bateu o limite = pula para a p
 1. Decisoes do humano: leads em que o humano escolheu "Conferir no Maps" entram primeiro na fila do Localizador; "Manter" segue o funil.
 2. Validador de CNPJ: leads 'bruto' (pipeline/2_cnpj.py, BrasilAPI com 1 s entre consultas).
 3. Localizador: some o consumo google_places de hoje e do mes (tabela consumo, fuso America/Sao_Paulo) e exporte PLACES_USADAS_HOJE / PLACES_USADAS_MES.
-   Fila = leads 'validado' sem canal instagram e sem evidencia google_maps (ordem: pontos da receita_estab desc).
+   Fila, nesta ordem: (a) leads com proxima_acao citando "Google Maps" ou "Conferir no Maps" (pedido do humano), mesmo que ja tenham Instagram;
+   (b) leads 'validado' sem canal instagram; em ambos, so quem ainda nao tem evidencia campo='google_maps'. Dentro de cada grupo: pontos da receita_estab desc.
    Monte lojas.json com cnpj, nome, cidade, bairro, telefones (canais) e endereco (receita_estab) e rode pipeline/localizador.py.
    Confira o SQL antes de aplicar: resultado que e so o shopping ou so o endereco nao e a loja.
-4. Analista de redes: leads com @ novo (do Maps ou adivinhado pelo nome) -> redes_coletar.py, 3_redes.py fichas, respostas, 3_redes.py nota.
+4. Analista de redes: antes, some as consultas meta_graph da ultima hora na tabela consumo e exporte META_USADAS_ULTIMA_HORA (sessao nova nao tem o contador local).
+   Leads com @ novo (do Maps ou adivinhado pelo nome) -> redes_coletar.py, 3_redes.py fichas, respostas, 3_redes.py nota.
    Maximo de 40 consultas Meta por execucao. Quem for para revisao leva revisao_achado, revisao_sugestao e revisao_sugestao_acao.
 5. Cacador de WhatsApp: leads 'qualificado' (pipeline/4_whatsapp.py).
 6. Redator: se houver leads com_whatsapp e nenhum lote esperando aprovacao, monte rascunhos com o modelo unico (pipeline/5_redator.py). Nunca envia.
 7. Cacador: so quando a fila acima estiver vazia e houver candidatos novos em receita_estab da onda ativa; senao registre "sem candidatos" para o humano decidir (proxima cidade/regiao exige aprovacao).
 8. Registre execucoes e consumo de cada etapa, atualize estado_agentes e escreva um resumo curto em portugues: o que andou, o que ficou para amanha, o que espera o humano.
 Nao faca commit; nao altere config nem criterios (sugestoes vao no resumo).
+
+Detalhes praticos da rotina automatica:
+- Relatorio do maestro.py decidir: salve no scratchpad da sessao (relatorios/ fica fora do git e nao existe no clone).
+- Colunas: evidencias(lead_id, etapa, campo, valor, fonte, registrado_em); consumo(execucao_id, etapa, lote_id, recurso, unidades, origem, registrado_em); recursos: google_places, meta_graph, brasilapi.
+- redes_coletar.py e 4_whatsapp.py nao gravam consumo: registre voce mesmo (insert em execucoes + consumo com as consultas feitas).
+- Leads sem CNPJ: receita_cruzar.py precisa da base completa da Receita, que nao existe na rotina diaria. Deixe-os para o Atualizador mensal e cite no resumo.
+- Links de WhatsApp atras de encurtador (linktr.ee, bit.ly etc.) que a rede bloquear: registre o link na evidencia e deixe o WhatsApp como "provavel"; nunca adivinhe o numero.
+- "Esperando o humano" no resumo = so leads com proxima_acao "A verificar..." ou "Confirmar..." e mensagens em rascunho; lojas na fila do Localizador nao contam.

@@ -20,7 +20,11 @@ SQL = """select json_build_object(
      'aprovado_envio_em',l.aprovado_envio_em,'criado_em',l.criado_em,
      'status',(select coalesce(json_object_agg(status,n),'{}') from (select status,count(*) n from leads where lote_id=l.id group by status) s),
      'aguardando_humano',(select count(*) from leads where lote_id=l.id and status in ('bruto','validado')
-        and (proxima_acao ilike 'a verificar%' or proxima_acao ilike 'instagram%nao encontrado%' or proxima_acao ilike 'confirmar%')))
+        and (proxima_acao ilike 'a verificar%' or proxima_acao ilike 'confirmar%'
+             or (proxima_acao ilike 'instagram%nao encontrado%'
+                 and exists(select 1 from evidencias ev where ev.lead_id=leads.id and ev.campo='google_maps')))),
+   'fila_localizador',(select count(*) from leads where lote_id=l.id and status='validado'
+        and not exists(select 1 from evidencias ev where ev.lead_id=leads.id and ev.campo='google_maps')))
    order by l.criado_em),'[]') from lotes l),
  'mensagens', (select coalesce(json_object_agg(status,n),'{}') from (select status,count(*) n from mensagens group by status) s),
  'respostas_sem_atendimento', (select coalesce(json_agg(json_build_object('lead_id',lead_id,'respondida_em',respondida_em)),'[]')
@@ -99,6 +103,9 @@ def decidir(e, cfg):
     atrasadas = [r for r in e["respostas_sem_atendimento"]
                  if horas(r["respondida_em"], e["agora"]) > 24 * ab["respostas_sem_atendimento_max_dias"]]
     motivos = []
+    fila_loc = sum(l.get("fila_localizador", 0) for l in e["lotes"])
+    if fila_loc:
+        motivos.append(f"{fila_loc} lojas validadas ainda sem passar pelo Google Maps")
     if fila_qualif > ab["fila_qualificacao_restante_max"]:
         motivos.append(f"fila de qualificacao com {fila_qualif} leads (max {ab['fila_qualificacao_restante_max']})")
     if len(aguardando) > ab["lotes_aguardando_aprovacao_max"]:

@@ -10,7 +10,7 @@ Protege as contas oficiais (@annakocksleepwear e a Pagina da marca):
   ate ele vencer. Nunca tenta de novo em seguida.
 Estado em .estado/meta_api.json (fora do git).
 """
-import json, time, urllib.error, urllib.parse, urllib.request
+import json, os, time, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -76,7 +76,9 @@ def business_discovery(handle, campos):
     if e.get("bloqueado_ate") and datetime.fromisoformat(e["bloqueado_ate"]) > _agora():
         raise LimiteAPI(f"bloqueado ate {e['bloqueado_ate']} ({e.get('motivo_bloqueio')})")
     e["chamadas"] = [t for t in e["chamadas"] if datetime.fromisoformat(t) > _agora() - timedelta(hours=1)]
-    if len(e["chamadas"]) >= CFG["max_chamadas_por_hora"]:
+    # sessoes novas comecam sem o arquivo local: o agente passa o uso da ultima hora lido do banco (tabela consumo)
+    usadas_hora = max(len(e["chamadas"]), int(os.environ.get("META_USADAS_ULTIMA_HORA", 0) or 0) + _nesta_execucao)
+    if usadas_hora >= CFG["max_chamadas_por_hora"]:
         raise LimiteAPI(f"orcamento de {CFG['max_chamadas_por_hora']} chamadas/hora usado")
     if _nesta_execucao >= CFG["max_chamadas_por_execucao"]:
         raise LimiteAPI(f"orcamento de {CFG['max_chamadas_por_execucao']} chamadas por execucao usado")
