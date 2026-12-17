@@ -23,6 +23,7 @@ import places_api
 GENERICAS = {"moda", "modas", "loja", "lojas", "store", "boutique", "intima", "intimas", "lingerie", "lingeries",
              "praia", "fitness", "e", "de", "da", "do", "das", "dos", "ltda", "me", "epp", "comercio", "artigos",
              "vestuario", "roupas", "acessorios", "pijamas", "pijama", "sleepwear"}
+PREDIOS = {"shopping_mall", "supermarket", "grocery_store", "hypermarket", "department_store", "premise", "street_address", "route"}
 IG_RESERVADOS = {"p", "reel", "reels", "stories", "explore", "tv", "accounts", "share"}
 
 
@@ -69,6 +70,9 @@ def classificar_site(url):
     m = re.search(r"(?:wa\.me/|api\.whatsapp\.com/send\?phone=)(\d{10,13})", u, re.I)
     if m:
         return "whatsapp", m.group(1)
+    # site de shopping, supermercado ou galeria nao e o site da loja (o Maps poe o do predio)
+    if re.search(r"shopping|giassi|angeloni|bistek|fort\.?atacadista|galeria|mall\b", u.split("?")[0], re.I):
+        return None, None
     return "site", u.split("?")[0]
 
 
@@ -80,6 +84,9 @@ def avaliar(loja, lugares):
     for p in lugares:
         nome = (p.get("displayName") or {}).get("text", "")
         end = p.get("formattedAddress", "")
+        # o proprio shopping/supermercado, ou um ponto que e so o endereco (sem tipo), nao e a loja
+        if p.get("primaryType") in PREDIOS or not p.get("primaryType") or normalizar_texto(nome) in normalizar_texto(end):
+            continue
         sinais = []
         if tels and _ult8(p.get("nationalPhoneNumber") or p.get("internationalPhoneNumber")) in tels:
             sinais.append("telefone igual ao do CNPJ")

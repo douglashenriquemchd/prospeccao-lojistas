@@ -32,6 +32,14 @@ Os scripts nao tem senha do banco: geram .sql que o agente aplica no Supabase (p
 Decisao do usuario (16/12/2026): o envio pelo WhatsApp (numero exclusivo na Webge Conversas pela API oficial, verificacao da empresa, pagamento das conversas e modelo aprovado pela Meta) e a ULTIMA parte do projeto. Ate la, o funil para em pronto_para_envio com a mensagem aprovada.
 O Disparador hoje so simula: nao tem codigo de envio e recusa enquanto faltar lote aprovado, numero exclusivo de prospeccao, modelo aprovado pela Meta, orcamento ou whatsapp.habilitado=true.
 
+## Limites de busca (regra de todos os agentes)
+- Valores em config/maestro.json (limites_por_etapa); nenhum agente roda acima deles nem procura atalho para contornar.
+- Google Places (Localizador): ate 30 buscas/dia, 900/mes, 40 por execucao. Cota gratuita: 1.000/mes. As mesmas cotas estao travadas no Google Cloud. Antes de rodar, o agente soma o consumo do dia e do mes na tabela consumo (recurso google_places) e passa em PLACES_USADAS_HOJE / PLACES_USADAS_MES; pipeline/places_api.py recusa ao bater o limite.
+- Meta / Instagram (Analista de redes e de concorrentes): so por pipeline/meta_api.py; ate 60 consultas/hora, 40 por execucao, 20 s entre consultas; para com 50% do uso informado pela Meta; qualquer aviso da Meta bloqueia por 2 horas. So leitura publica (Business Discovery), sem login automatico nem raspagem.
+- BrasilAPI / Receita: consultas espacadas (no minimo 1 s); a base da Receita e baixada uma vez por mes.
+- Bateu o limite: o agente para, registra a execucao e o consumo, e o Maestro agenda a continuacao para o dia seguinte. Nada de gasto acima da cota gratuita sem aprovacao do humano (futuro Agente de orcamento).
+- Continuacao automatica: o Maestro retoma sozinho no dia seguinte, dentro desses limites, sem pedir intervencao. Envio de mensagem continua proibido sem aprovacao.
+
 ## Maestro: como decide
 - Segue regras escritas em config/maestro.json; a IA so explica e sugere. Sugestoes de mudanca de criterio so valem com aprovacao humana.
 - Fila: maior pontuacao do pre-filtro primeiro; limites diarios por etapa; dedup por CNPJ, telefone e Instagram; filiais = um contato; sem resposta = recontato so apos 6 meses; opt-out = nunca.

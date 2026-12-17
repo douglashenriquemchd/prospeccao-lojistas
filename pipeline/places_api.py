@@ -42,6 +42,10 @@ def _contagem(e):
     datas = [datetime.fromisoformat(t).astimezone(BR) for t in e["buscas"]]
     hoje = sum(1 for d in datas if d.date() == agora.date())
     mes = sum(1 for d in datas if (d.year, d.month) == (agora.year, agora.month))
+    # o contador local se perde quando a maquina e trocada: o agente le o consumo do banco antes de rodar
+    # (tabela consumo, recurso google_places) e passa o maior valor por estas variaveis
+    hoje = max(hoje, int(os.environ.get("PLACES_USADAS_HOJE", 0) or 0))
+    mes = max(mes, int(os.environ.get("PLACES_USADAS_MES", 0) or 0))
     return hoje, mes
 
 
