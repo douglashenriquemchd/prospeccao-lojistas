@@ -125,7 +125,9 @@ button:focus-visible,.lab:focus-visible{outline:2px solid var(--rosa);outline-of
 #linha.exp #evs{flex-wrap:wrap;overflow:auto;max-height:calc(46vh - 24px)}
 #linha.min{right:auto!important;padding:8px 70px 8px 12px}
 #linha.min #evs,#linha.min #relogio{display:none}
-#mais .cred{margin:6px 8px 2px;max-width:230px;font-size:10px;line-height:1.35;color:var(--ink2)}
+#mais .cred{margin:6px 8px 2px;max-width:230px;font-size:9.5px;line-height:1.3;color:var(--ink2);opacity:.8}
+#mais{background:rgba(250,248,245,.97)}body.noite #mais{background:rgba(30,31,34,.97)}
+#mais .gm{font-size:9.5px;text-transform:uppercase;letter-spacing:.14em;color:var(--ink2);font-weight:600;padding:8px 10px 2px}
 #mais .sepm{display:block;height:1px;background:var(--line);margin:4px 6px}
 #linha .tt{font-size:10.5px;font-weight:600;color:var(--ink2);white-space:nowrap;padding:0 4px;text-transform:uppercase;letter-spacing:.12em}
 #evs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
@@ -295,13 +297,15 @@ details.tec{margin-top:14px;font-size:12px;color:var(--ink2)} details.tec summar
       <button id="vplan" class="fechado" aria-pressed="false">Planta</button>
       <button id="vmais" aria-expanded="false" aria-controls="mais" title="Mais opções">Mais ▾</button>
       <div id="mais" class="glass" hidden>
+        <span class="gm">Acompanhar</span>
         <button id="vdia" title="O que os agentes fizeram hoje e nos últimos 7 dias">Relatório do dia</button>
         <button id="vcid" title="Cidades em captação e as ondas de expansão">Onde estamos captando</button>
         <button id="vlojas" title="O que cada agente tem na fila agora">Atividades por agente</button>
         <button id="varq" title="Lojas descartadas, com o motivo">Arquivo de descartadas</button>
+        <span class="gm">Ferramentas</span>
         <button id="vmeta" title="Arquivo de público para anúncios no Facebook e Instagram">Lista para a Meta</button>
         <button id="vperfil" title="Palavras e atividades que os agentes usam para achar lojas">Perfil da empresa</button>
-        <span class="sepm" aria-hidden="true"></span>
+        <span class="gm">Vista</span>
         <button id="vpred" aria-pressed="false" title="Ver o prédio de fora, com a cidade e o mar">Ver o prédio</button>
         <button id="v360" class="fechado" aria-pressed="false">Olhar em 360°</button>
         <button id="vmov" class="fechado" aria-pressed="true">Movimento</button>
@@ -341,7 +345,7 @@ const C = {grafite:0x3c3c3c, texto:0x595b60, nude:0xe4dbd4, nevoa:0xeaf1f9, azul
 const FONTE = "Montserrat, sans-serif";
 
 // ---------- equipe ----------
-const SIT = {trabalhando:"Trabalhando",aguardando:"Aguardando",pausado:"Em pausa",bloqueado:"Bloqueado",ocioso:"Ocioso"};
+const SIT = {trabalhando:"Trabalhando",aguardando:"Esperando a vez",pausado:"Em pausa",bloqueado:"Bloqueado",ocioso:"Sem tarefa agora"};
 const SCOL = {trabalhando:"#6f9a7d",aguardando:"#c49a5a",pausado:"#8ea8c5",bloqueado:"#bb706b",ocioso:"#9a9ea4"};
 // p: posição (x,z) da cadeira; r: giro (0 = olhando para a janela). Ilhas em U: Descoberta (esquerda), Qualificação (fundo), Contato (direita); Maestro no centro
 const Y0 = -5.2;
@@ -355,7 +359,7 @@ const A = [
  {id:"cacador-whatsapp",nome:"Caçador de WhatsApp",curto:"WhatsApp",et:"Etapa 4",p:[9.2,-4.2],r:-Math.PI/2,ilha:"cont",c:C.salvia,roupa:0x7d9a86,faz:"Registra o WhatsApp publicado pela loja (confirmado) ou o celular provável. Nunca testa por envio.",sc:"4_whatsapp.py",ex:["cacador_whatsapp"],fl:"lojas qualificadas"},
  {id:"redator",nome:"Redator",curto:"Redator",et:"Etapa 5",p:[9.2,-1.4],r:-Math.PI/2,ilha:"cont",c:C.nude,roupa:0xc9b8aa,faz:"Escreve o rascunho da primeira mensagem, no tom da marca, sem citar concorrente e sempre com a opção de sair.",sc:"5_redator.py",ex:["redator"],fl:"lojas com WhatsApp"},
  {id:"aprovacao",nome:"Sala de aprovação (você)",curto:"Você",et:"Decisão humana",p:[10.5,6.3],c:C.rosa,roupa:0x3c3c3c,faz:"Você revisa as lojas a verificar e aprova cada lote antes de qualquer envio.",sc:"lotes.aprovado_envio_em",ex:[],fl:"esperando você",sala:1},
- {id:"disparador",nome:"Disparador",curto:"Disparador",et:"Etapa 6",p:[2.6,6.0],ilha:"cont",c:C.rosa2,roupa:0x8a5a57,faz:"Hoje só simula. Enviaria pela API oficial do WhatsApp, com limite diário e opção de sair.",sc:"6_disparador.py",ex:["disparador"],fl:"mensagens enviadas"},
+ {id:"disparador",nome:"Disparador",curto:"Disparador",et:"Etapa 6",p:[2.6,6.0],ilha:"cont",c:C.rosa2,roupa:0x8a5a57,faz:"Hoje só simula. Enviaria pela API oficial do WhatsApp, com limite diário e opção de sair.",sc:"6_disparador.py",ex:["disparador"],fl:"lojas prontas para o envio"},
  {id:"maestro",nome:"Maestro",curto:"Maestro",et:"Etapa 7 · coordena (todo dia às 8h47)",p:[-0.6,1.9],c:C.grafite,roupa:0x3c3c3c,faz:"Roda sozinho todo dia às 8h47: confere os freios, passa as lojas pelas etapas dentro dos limites do dia e deixa o resumo no Relatório do dia. Nunca envia mensagem.",sc:"maestro.py + .claude/agents/maestro.md",ex:["maestro"],redonda:1},
 ];
 const AID = Object.fromEntries(A.map(a=>[a.id,a]));
@@ -391,6 +395,12 @@ const temFila = a => !!a.fl;
 
 // ---------- utilidades ----------
 const $ = s => document.querySelector(s);
+const PTW = {amanha:"amanhã",alem:"além",tambem:"também",entao:"então",nao:"não",sao:"são",ha:"há",ja:"já",so:"só",tambem:"também",proxima:"próxima",proximo:"próximo",proximas:"próximas",qualificacao:"qualificação",aprovacao:"aprovação",numero:"número",decisoes:"decisões",dicionario:"dicionário",validacao:"validação",provavel:"provável",provaveis:"prováveis",voce:"você",analise:"análise",publico:"público",unica:"única",unico:"único",pagina:"página",execucao:"execução",execucoes:"execuções",mes:"mês",ate:"até",apos:"após",estao:"estão",situacao:"situação",regiao:"região",regioes:"regiões",criterio:"critério",relatorio:"relatório",inicio:"início",codigo:"código",diario:"diário",diaria:"diária",maximo:"máximo",minimo:"mínimo",confeccao:"confecção",florianopolis:"Florianópolis",sao_jose:"São José",palhoca:"Palhoça",biguacu:"Biguaçu",endereco:"endereço",ligacao:"ligação",revisao:"revisão",sugestao:"sugestão",opcao:"opção",acao:"ação",acoes:"ações",ultima:"última",ultimo:"último",ultimas:"últimas",ultimos:"últimos",intima:"íntima",intimas:"íntimas",verificacao:"verificação",informacoes:"informações",conteudo:"conteúdo",negocio:"negócio",clientes:"clientes",possivel:"possível",disponivel:"disponível",chamada:"chamada",bio:"bio",tres:"três",nivel:"nível",lingeries:"lingeries",automatico:"automático",automatica:"automática",publicado:"publicado",catalogo:"catálogo",consultas:"consultas",preco:"preço",precos:"preços",familia:"família",sabado:"sábado",distancia:"distância",areas:"áreas",area:"área"};
+const pt = t => String(t ?? "").replace(/[A-Za-z]+/g, w => { const r = PTW[w.toLowerCase()]; if(!r || r===w.toLowerCase()) return w; return w[0]===w[0].toUpperCase() ? r[0].toUpperCase()+r.slice(1) : r; });
+// lote "florianopolis-receita-02" -> "Florianópolis · lote 2"
+const nomeLote = id => { if(!id) return ""; const lt = (D.lotes||[]).find(l=>l.id===id); if(lt?.desc) return pt(lt.desc).replace(/ - /," · ");
+  const m = String(id).match(/^(.*?)-(?:receita-|maps-|concorrentes-)?(\d+)$/); if(!m) return pt(String(id).replace(/-/g," "));
+  const c = pt(m[1].replace(/-/g," ")); return `${c[0].toUpperCase()+c.slice(1)} · lote ${+m[2]}`; };
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sitDe = id => D.agentes.find(a=>a.agente===id) || {situacao: id==="aprovacao" ? (filaDe("aprovacao")?"aguardando":"ocioso") : "ocioso", detalhe:""};
 const TZ = {timeZone:"America/Sao_Paulo"};
@@ -405,7 +415,7 @@ const ROT = {qualificado:["qualificada","qualificadas"],descartado:["descartada"
 function resumoTxt(r){
   if(!r || typeof r!=="object") return "";
   const p = Object.entries(r).filter(([k,v])=>ROT[k] && typeof v==="number" && v>0).map(([k,v])=>`${v} ${ROT[k][v===1?0:1]}`);
-  return p.length ? p.join(" · ") : (r.nota || r.obs || "sem mudanças");
+  return p.length ? p.join(" · ") : pt(r.nota || r.obs || r.motivo || "sem mudanças");
 }
 const agenteDaEtapa = e => A.find(a=>a.ex.includes(e))?.id || "maestro";
 const iniciais = n => { const w = String(n||"?").replace(/\b(moda|intima|íntima|lingerie|lingeries|e|de|da|do|ltda|pijamas?|boutique|store)\b/gi," ").replace(/[^\p{L}\s]/gu," ").trim().split(/\s+/).filter(Boolean);
@@ -427,7 +437,7 @@ function textos(){
   const cel = innerWidth < 640;
   const K = [
     ["funil", at, cel?"no funil":"lojas no funil", "", "Visão geral: funil por etapa e agentes"],
-    ["qualificadas", q, q===1?"qualificada":"qualificadas", "", "Lojas que vendem pijama e são multimarca"],
+    ["qualificadas", q, cel?"com fit":(q===1?"qualificada":"qualificadas"), "", "Lojas que vendem pijama e são multimarca"],
     ["voce", voce, cel?"para você":"esperando você", "voce", "Revisões de lojas e mensagens para aprovar"],
     ["termo", D.termo?.nota ?? "–", "qualidade", "tm-"+(D.termo?.cor||"cinza"), "Termômetro de qualidade: acerto, fluxo, contato, custo e saúde"],
     ["enviadas", D.enviadas||0, cel?"enviadas":`enviadas · ${resp} ${resp===1?"resposta":"respostas"}`, "", "Primeiros contatos enviados e respostas"]];
@@ -524,9 +534,9 @@ async function buscar(q){
   catch(e){ console.warn("busca",e); if(MODO?.q===q){ LISTAS.busca = {erro:textoErro(e)}; textos(); } }
 }
 const prioCls = p => p>=70?"p-a":p>=50?"p-m":"p-b";
-const prioTag = l => l.pp!=null?` <span class="tg pr ${prioCls(l.pp)}" title="Prioridade de 0 a 100">${esc(l.pp)}</span>`:"";
+const prioTag = l => l.pp!=null?` <span class="tg pr ${prioCls(l.pp)}" title="Prioridade de 0 a 100">${esc(l.pp)} pts</span>`:"";
 const marcasLoja = l => `${prioTag(l)}${l.cc?` <span class="tg tc" title="Revende ${esc(l.cc)}">revende marca</span>`:""}${l.pot==="alto"?` <span class="tg tp">potencial alto</span>`:""}`;
-const linhaLoja = l => `<li><button class="lk" data-ficha="${esc(l.id)}">${esc(l.nome)}</button>${marcasLoja(l)}${l.nota!=null?` · nota ${esc(l.nota)}`:""}<small>${esc([l.cidade, ROTSTATUS[l.status]||l.status, l.acao?acaoCurta(l.acao):l.motivo].filter(Boolean).join(" · "))}${l.em?` · ${esc(haQuanto(l.em))}`:""}</small></li>`;
+const linhaLoja = l => `<li><button class="lk" data-ficha="${esc(l.id)}">${esc(l.nome)}</button>${marcasLoja(l)}${l.nota!=null?` · nota ${esc(l.nota)}`:""}<small>${esc(pt([l.cidade, ROTSTATUS[l.status]||l.status, l.acao?acaoCurta(l.acao):l.motivo].filter(Boolean).join(" · ")))}${l.em?` · ${esc(haQuanto(l.em))}`:""}</small></li>`;
 function painelLojas(){
   const aba = MODO.aba;
   const abas = `<div class="abas">${[["andamento","Atividades por agente"],["arquivo","Arquivo"]].map(([k,v])=>`<button data-aba="${k}" class="${aba===k?"on":""}">${v}</button>`).join("")}</div>`;
@@ -616,10 +626,10 @@ function painelCidades(){
 const ROTRES = {busca_web:"Busca na web",cacador_maps:"Busca de lojas no Maps",validador_cnpj:"Validador de CNPJ",localizador:"Google Maps",analista_redes:"Analista de redes",cacador_whatsapp:"WhatsApp",redator:"Redator",cacador:"Caçador",google_places:"Buscas no Google",meta_graph:"Consultas ao Instagram",brasilapi:"Consultas de CNPJ",mensagens_enviadas:"Mensagens enviadas"};
 function resumoMaestro(r){
   if(!r) return "";
-  if(r.texto) return `<p class="res1">${esc(r.texto)}</p>`;
+  if(r.texto) return `<p class="res1">${esc(pt(r.texto))}</p>`;
   const it = Object.entries(r).filter(([k])=>ROTRES[k]).map(([k,v])=>{
     const t = typeof v==="object" && v ? Object.entries(v).map(([a,b])=>`${b} ${a.replace(/_/g," ")}`).join(", ") : String(v);
-    return `<li>${esc(ROTRES[k])}<small>${esc(t)}</small></li>`; });
+    return `<li>${esc(ROTRES[k])}<small>${esc(pt(t))}</small></li>`; });
   return it.length ? `<ul>${it.join("")}</ul>` : "";
 }
 // metas do piloto (config/maestro.json -> ondas.metas_para_propor_avanco) e vencimento do token da Meta
@@ -656,7 +666,7 @@ function painelTermo(){
     <div class="big tmg tm-${esc(t.cor)}"><b class="num">${esc(t.nota)}</b><span>de 100 · ${esc(TM_COR[t.cor]||"")}</span></div>
     ${pior.length?`<p class="res1">Foco agora: ${esc(ACENTO(pior[0].nome).toLowerCase())}. ${esc(ACENTO(pior[0].acao))}</p>`:`<p class="res1">Tudo no verde.</p>`}
     ${linhas}
-    <p class="mt">Nota = média dos medidores com dado (verde 100, amarelo 50, vermelho 0). As faixas ficam em config/maestro.json e só mudam com a sua aprovação. Depois do primeiro envio entra o medidor de resposta.</p>`;
+    <p class="mt">Nota = média dos medidores com dado (verde 100, amarelo 50, vermelho 0). As faixas só mudam com a sua aprovação. Depois do primeiro envio entra o medidor de resposta.</p>`;
 }
 // ---------- perfil da empresa (palavras e atividades que os agentes usam) ----------
 const PF = {d:null, erro:"", msg:"", salvando:null, CN:null};
@@ -865,17 +875,17 @@ function painelDia(){
     <div class="dia4">
       <div><b>${esc(h.qualif)}</b><span>qualificadas hoje</span></div>
       <div><b>${esc(h.descart)}</b><span>descartadas hoje</span></div>
-      <div><b>${esc(h.places)}<small style="display:inline;font-size:12px"> /${lim.places}</small></b><span>buscas no Google</span><small>${esc(D.places_mes||0)} de ${lim.places_mes} no mês</small></div>
+      <div><b>${esc(h.places)}<small style="display:inline;font-size:12px"> /${lim.places}</small></b><span>buscas no Google Maps</span><small>${esc(D.places_mes||0)} de ${lim.places_mes} no mês</small></div>
       <div><b>${esc(h.meta)}</b><span>consultas ao Instagram</span><small>até ${lim.meta} por hora</small></div>
     </div>
     <button class="fx h" data-etapa="voce" style="width:100%"><span>Esperando você</span><i></i><b>${esc(voce)}</b></button>
-    ${blocoMetas()}
-    <h3>Maestro${m?` · ${esc(mHoje?"hoje":fmtD(m.em))} às ${esc(fmtH(m.em))}`:""}</h3>
+    <h3>O que o Maestro fez${m?` · ${esc(mHoje?"hoje":fmtD(m.em))} às ${esc(fmtH(m.em))}`:""}</h3>
     ${m ? resumoMaestro(m.resumo) || `<p class="mt">Rodou sem mudanças.</p>` : `<p class="mt">O Maestro ainda não rodou. Ele roda todo dia às 8h47.</p>`}
+    ${blocoMetas()}
     ${D.semanal ? `<h3>Resumo da semana · ${esc(fmtD(D.semanal.em))}</h3>${resumoMaestro(D.semanal.resumo)}` : ""}
     ${avisoToken()}
     <h3>Últimos 7 dias</h3>
-    <table class="d7"><thead><tr><th>Dia</th><th>Lojas</th><th>Qualif.</th><th>Desc.</th><th>Google</th></tr></thead><tbody>${linhas}</tbody></table>
+    <table class="d7"><thead><tr><th>Dia</th><th>Lojas</th><th>Qualif.</th><th>Desc.</th><th>Maps</th></tr></thead><tbody>${linhas}</tbody></table>
     <p class="mt" style="margin-top:10px">Lojas trabalhadas = lojas em que algum agente registrou um achado no dia. Nenhuma mensagem é enviada sem a sua aprovação.</p>`;
 }
 function painelAndar(){
@@ -889,7 +899,7 @@ function prioBloco(l){
   if(p==null||!d) return l.nota_fit!=null?`<div class="big"><b class="num">${esc(l.nota_fit)}</b><span>nota de fit (0 a 10)</span></div>`:"";
   const PARTES = [["fit","Encaixe com o cliente ideal",50],["potencial","Tamanho e força da loja",30],["compra","Sinais de que compra pijama",20]];
   const barras = PARTES.map(([k,nome,max])=>`<div class="pb"><div class="pl"><span>${nome}</span><b>${esc(d[k]??0)}/${max}</b></div><div class="pt"><i style="width:${Math.round(100*(d[k]||0)/max)}%"></i></div></div>`).join("");
-  const itens = (d.itens||[]).map(i=>`<li><b>+${esc(i.pontos)}</b> ${esc(i.motivo)}</li>`).join("");
+  const itens = (d.itens||[]).map(i=>`<li><b>+${esc(i.pontos)}</b> ${esc(pt(i.motivo))}</li>`).join("");
   return `<div class="big prio ${prioCls(p)}"><b class="num">${esc(p)}</b><span>prioridade (0 a 100)${d.fit_estimado?" · estimada até a análise do Instagram":""}</span>${nota}</div>
     <details class="grp"><summary><span>Por que essa prioridade</span><b>${esc(p)}</b></summary>${barras}<ul class="pi">${itens}</ul></details>`;
 }
@@ -970,7 +980,7 @@ function painel(){
     document.body.classList.remove("revisao");
     P.innerHTML = XP+`<div class="st"><span class="dot s-ocioso"></span>Arquivo</div><h2>Lojas descartadas</h2><div class="et">Cada uma com o motivo registrado</div>
       <div class="big"><b class="num">${esc(D.funil.descartado||0)}</b><span>descartadas no total</span></div>
-      <h3>Últimas</h3><ul>${(D.descartes||[]).map(d=>`<li>${esc(d.nome)}<small>${esc(d.motivo)}</small></li>`).join("")}</ul>`;
+      <h3>Últimas</h3><ul>${(D.descartes||[]).map(d=>`<li>${esc(d.nome)}<small>${esc(pt(d.motivo))}</small></li>`).join("")}</ul>`;
     return;
   }
   const a = AID[sel], s = sitDe(a.id), n = temFila(a) ? filaDe(a.id) : null;
@@ -982,13 +992,13 @@ function painel(){
   P.innerHTML = XP+`<div class="st"><span class="dot s-${esc(s.situacao)}"></span>${esc(SIT[s.situacao]||s.situacao)}${s.em?` <span style="color:var(--ink2);font-weight:400">· atualizado ${esc(haQuanto(s.em))}</span>`:""}</div>
     <h2>${esc(a.nome)}</h2><div class="et">${esc(a.et)}</div>
     ${n!=null?`<div class="big"><b class="num">${esc(n)}</b><span>${esc(a.fl)}</span></div>`:""}
-    ${s.detalhe?`<h3>Agora</h3><p>${esc(s.detalhe)}</p>`:""}
-    ${fila.length?`<h3>${a.id==="aprovacao"?"Para você revisar":"Na fila"}</h3><ul>${fila.slice(0,innerWidth<640?6:12).map(l=>`<li class="${l.id===selLead?"hl":""}"><button class="lk" data-ficha="${l.id}">${esc(l.nome)}</button>${marcasLoja(l)}${l.nota!=null?` · nota ${esc(l.nota)}`:""}<small>${esc(acaoCurta(l.acao))}</small></li>`).join("")}${fila.length>(innerWidth<640?6:12)?`<li><small>e mais ${fila.length-(innerWidth<640?6:12)}</small></li>`:""}</ul>`:""}
+    ${s.detalhe?`<h3>Agora</h3><p>${esc(pt(s.detalhe))}</p>`:""}
+    ${fila.length?`<h3>${a.id==="aprovacao"?"Para você revisar":"Na fila"}</h3><ul>${fila.slice(0,innerWidth<640?6:12).map(l=>`<li class="${l.id===selLead?"hl":""}"><button class="lk" data-ficha="${l.id}">${esc(l.nome)}</button>${marcasLoja(l)}${l.nota!=null?` · nota ${esc(l.nota)}`:""}<small>${esc(pt(acaoCurta(l.acao)))}</small></li>`).join("")}${fila.length>(innerWidth<640?6:12)?`<li><small>e mais ${fila.length-(innerWidth<640?6:12)}</small></li>`:""}</ul>`:""}
     ${(()=>{ const hj=(D.execs||[]).filter(e=>a.ex.includes(e.etapa) && diaBR(e.em)===diaBR(Date.now())); return hj.length?`<h3>Hoje</h3><p>${esc(hj.length)} ${hj.length===1?"execução":"execuções"} · última às ${esc(fmtH(hj[0].em))}<small class="com">${esc(resumoTxt(hj[0].resumo))}</small></p>`:""; })()}
     ${a.id==="maestro"?`<button class="bt" data-dia="1">Abrir o Relatório do dia</button>`:""}
     <h3>O que faz</h3><p>${esc(a.faz)}</p>
     ${(D.execs||[]).some(e=>a.ex.includes(e.etapa))?`<h3>Execuções</h3>${spark(a)}`:""}
-    ${ex.length?`<h3>Últimas execuções</h3><ul>${ex.map(e=>`<li>${esc(fmtD(e.em))} ${esc(fmtH(e.em))}${e.lote?` · ${esc(e.lote)}`:""}<small>${esc(resumoTxt(e.resumo))}</small></li>`).join("")}</ul>`:""}
+    ${ex.length?`<h3>Últimas execuções</h3><ul>${ex.map(e=>`<li>${esc(fmtD(e.em))} ${esc(fmtH(e.em))}${e.lote?` · ${esc(nomeLote(e.lote))}`:""}<small>${esc(resumoTxt(e.resumo))}</small></li>`).join("")}</ul>`:""}
     <details class="tec"><summary>Detalhes técnicos</summary><p>Código: <code>${esc(a.sc)}</code></p></details>`;
   P.scrollTop = 0;
 }
@@ -1005,10 +1015,12 @@ function secaoMensagens(){
   const ms = D.mensagens||[]; if(!ms.length) return "";
   const porLote = {}; ms.forEach(m=>(porLote[m.lote] ||= []).push(m));
   const desc = id => (D.lotes||[]).find(l=>l.id===id);
-  return `<h3>Mensagens para aprovar (${esc(pendMsgs())})</h3>
-    <p style="font-size:12px;color:var(--ink2)">Aprovar não envia nada: o Disparador continua bloqueado até existir o número exclusivo de WhatsApp e o modelo aprovado pela Meta. Ele só envia mensagens aprovadas de lotes aprovados.</p>`
+  const rasc = pendMsgs(), lotesP = Object.keys(porLote).filter(id=>!desc(id)?.aprovado).length;
+  return `<h3>Mensagens e lotes</h3>
+    <p class="res1">${rasc ? `${esc(rasc)} ${rasc===1?"mensagem para aprovar":"mensagens para aprovar"}.` : "Todas as mensagens já estão aprovadas."}${lotesP ? ` ${esc(lotesP)} ${lotesP===1?"lote espera":"lotes esperam"} a sua aprovação.` : ""}</p>
+    <p style="font-size:12px;color:var(--ink2)">Aprovar não envia nada. O envio continua desligado até o número exclusivo de WhatsApp e o modelo aprovado pela Meta.</p>`
    + Object.entries(porLote).map(([lote,lista])=>{ const lt=desc(lote), rasc=lista.filter(m=>m.status==="rascunho").length;
-      return `<div class="lt"><div><b>${esc(lt?.desc||lote)}</b><small>${esc(lista.length)} ${lista.length===1?"mensagem":"mensagens"}${lt?.aprovado?` · lote aprovado em ${esc(fmtD(lt.aprovado))}`:""}</small></div>
+      return `<div class="lt"><div><b>${esc(nomeLote(lote))}</b><small>${esc(lista.length)} ${lista.length===1?"mensagem":"mensagens"}${lt?.aprovado?` · lote aprovado em ${esc(fmtD(lt.aprovado))}`:""}</small></div>
         ${!lt?.aprovado?`<div class="acoes"><button class="ok${emConf("lote:"+lote)?" conf":""}" data-macao="lote" data-lote="${esc(lote)}">${emConf("lote:"+lote)?"Confirmar aprovação do lote":rasc?`Aprovar as ${esc(rasc)} do lote`:"Aprovar lote"}</button></div>`:""}</div>`
       + lista.map(m=>{ const f=MSGF[m.id];
         return `<div class="rv msg${m.status==="aprovada"?" feito":""}" data-msg="${esc(m.id)}">
@@ -1076,13 +1088,13 @@ function painelRevisao(a,s,fila){
       ${ig?`<a href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener">@${esc(ig)}</a> `:""}${site?`<a href="${esc(site)}" target="_blank" rel="noopener">site</a>`:""}
       ${f?`<div class="res">${esc(f.msg)}</div>`:`<div class="acoes">${Object.entries(ACOES).map(([k,v])=>`<button data-acao="${k}" data-lead="${l.id}" class="${v.cls||""}${r.sug===k?" sug":""}"${r.sug===k?' title="Sugestão do agente"':""}>${r.sug===k?"★ ":""}${esc(v.txt)}</button>`).join("")}</div>`}
     </div>`;}).join("");
-  return `<div class="st"><span class="dot s-${esc(s.situacao)}"></span>${esc(SIT[s.situacao]||s.situacao)}</div>
-    <h2>${esc(a.nome)}</h2><div class="et">Lojas que os agentes não decidem sozinhos</div>
+  return `<div class="st"><span class="dot s-${fila.length+pendMsgs()?"aguardando":"ocioso"}"></span>Decisões suas</div>
+    <h2>${esc(a.nome)}</h2><div class="et">O que os agentes não decidem sozinhos</div>
     <div class="big"><b class="num">${esc(fila.length + pendMsgs())}</b><span>esperando você</span></div>
-    <p style="font-size:12.5px;color:var(--ink2)">Cada decisão é gravada no banco na hora e a pasta segue para a mesa certa. Descartar pede um segundo clique. Nenhuma mensagem é enviada daqui.</p>
-    ${secaoMensagens()}
     <h3>Lojas para revisar (${esc(fila.length)})</h3>
-    ${cards || `<p>Nada para revisar agora.</p>`}`;
+    ${cards || `<p class="mt">Nada para revisar agora.</p>`}
+    ${secaoMensagens()}
+    <p class="mt">Cada decisão é gravada na hora e a pasta segue para a mesa certa. Descartar pede um segundo toque. Nenhuma mensagem é enviada daqui.</p>`;
 }
 const hojeBR = () => new Date().toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",...TZ});
 function sqlDecisao(acao, id){
@@ -2475,7 +2487,7 @@ function ler(p){
         textos(); relogio(); W?.aplicar(true);
         const quando = ev.result.cache?.storedAt ? new Date(ev.result.cache.storedAt) : new Date();
         const hm = quando.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
-        fonte(`Ao vivo · lido às ${hm}`, `Dados ao vivo do Supabase, lidos às ${hm}. Atualiza a cada minuto. Nenhuma mensagem é enviada por esta página.`, true);
+        fonte(`Ao vivo · lido às ${hm}`, `Dados ao vivo, lidos às ${hm} e atualizados a cada minuto. Nenhuma mensagem é enviada por esta página.`, true);
       } catch (e) { fonte("Retrato de 15/12/2026", "Não consegui ler a resposta do banco ("+String(e?.message||e).slice(0,120)+"); mostrando o retrato de 15/12/2026.", false); }
     }, {refetchInterval: 60000});
   } catch (e) {}
