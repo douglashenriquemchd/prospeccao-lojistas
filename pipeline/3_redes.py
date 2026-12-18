@@ -109,6 +109,17 @@ def nota(respostas, coleta, saida, lote_id=None):
                 sql.evidencia("vende_pijama", f"ajuste automatico: {r.get('vende_pijama') or 'vazio'} -> {novo}; "
                               + "; ".join(f"{a.get('data', 'bio')} {a['trecho'][:90]} {a['onde'] if a['onde'] != 'bio' else ''}" for a in auto[:4]), fonte, **ref)
                 r["vende_pijama"] = novo
+        # Revende marca de pijama de terceiros (config/marcas_pijama.json) = vende pijama e e multimarca (decisao do humano, 18/12/2026).
+        if f.get("marcas_citadas"):
+            marcas = ", ".join(sorted({m["marca"] for m in f["marcas_citadas"]}))[:120]
+            ajuste = {}
+            if not str(r.get("vende_pijama") or "").startswith("sim"): ajuste["vende_pijama"] = "sim"
+            if r.get("multimarca") != "sim": ajuste["multimarca"] = "sim"
+            if r.get("marca_propria") in (None, "", "a verificar", "nao identificado"): ajuste["marca_propria"] = f"nao (revende {marcas})"
+            if ajuste:
+                sql.evidencia("revende_marca", f"ajuste automatico por revender {marcas}: "
+                              + "; ".join(f"{k} {r.get(k) or 'vazio'} -> {v}" for k, v in ajuste.items()), fonte, **ref)
+                r.update(ajuste)
         n, status, motivo = calcular(r, f)
         verif = "confirmado" if f.get("cidade_confirmada") else "a verificar"
         sql.canal("instagram", f["instagram"], fonte, verif, **ref)
