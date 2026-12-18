@@ -187,6 +187,7 @@ body.sem-painel.revisao #linha{right:16px}
 .abas{display:flex;gap:4px;margin:10px 0 4px} .abas button{border:1px solid var(--line);background:transparent;border-radius:14px;padding:5px 12px;font:inherit;font-size:12px;cursor:pointer}
 .abas button.on{background:var(--acc);color:var(--bg1);border-color:transparent}
 details.grp{border-top:1px solid var(--line);padding:6px 0} details.grp summary{display:flex;align-items:center;gap:7px;cursor:pointer;font-size:13px;font-weight:500;list-style:none}
+details.grp.ag2 summary{align-items:flex-start;padding:4px 0} details.grp.ag2 summary svg{margin-top:3px} .agn{flex:1;min-width:0} .agn small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11.5px;font-weight:400;color:var(--ink2);line-height:1.4;margin-top:2px} .agn small .dot{display:inline-block;width:7px;height:7px;margin-right:5px;vertical-align:1px}
 details.grp summary svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.6} details.grp summary b{margin-left:auto;font-weight:500;color:var(--ink2)}
 .tg.pr{font-weight:700;min-width:22px;text-align:center} .tg.p-a{background:#2f6b4f;color:#fff} .tg.p-m{background:#d9e7dc;color:#24513b} .tg.p-b{background:rgba(127,127,127,.22);color:inherit}
 #painel .big.prio{flex-wrap:wrap} .big.prio .nf{flex-basis:100%;font-size:12px;color:var(--ink2);margin-top:2px} .big.prio.p-a .num{color:#2f6b4f}
@@ -523,7 +524,7 @@ async function abrirFicha(id){
 async function abrirLojas(aba){
   abrirPainel(); MODO = {tipo:"lojas", aba}; textos();
   if(aba==="arquivo"){
-    try{ LISTAS.arquivo = await consulta(`select coalesce(json_agg(d),'[]') as x from (select id,nome,cidade,left(motivo_descarte,160) motivo,atualizado_em em from leads where status='descartado' order by atualizado_em desc nulls last limit 150) d`); }
+    try{ const v = await consulta(`select coalesce(json_agg(d),'[]') as x from (select id,nome,cidade,left(motivo_descarte,160) motivo,atualizado_em em from leads where status='descartado' order by atualizado_em desc nulls last limit 150) d`); LISTAS.arquivo = Array.isArray(v) ? v : {erro:"Resposta inesperada do banco. Toque para tentar de novo."}; }
     catch(e){ console.warn("arquivo",e); if(!Array.isArray(LISTAS.arquivo)) LISTAS.arquivo = {erro:textoErro(e)}; }
     if(MODO?.aba==="arquivo") textos();
   }
@@ -549,9 +550,12 @@ function painelLojas(){
     corpo = `<p class="mt">Lojas descartadas, com o motivo. Abra a ficha para ver tudo ou reabrir.</p>` + (!r ? `<p>Carregando…</p>` : r?.erro ? `<p>${esc(r.erro)}</p><button class="bt" data-tentar-arq="1">Tentar de novo</button>` : `<ul>${r.map(linhaLoja).join("")}</ul>`);
   } else {
     const por = {}; for(const l of D.leads){ const e = estacao(l); if(e) (por[e] ||= []).push(l); }
-    corpo = `<p class="mt">Onde cada loja está agora, da maior para a menor prioridade (0 a 100).</p>` + A.filter(a=>por[a.id]?.length).map(a=>{
-      const lista = por[a.id].slice().sort((x,y)=>(y.pp??-1)-(x.pp??-1));
-      return `<details class="grp"${a.id==="aprovacao"?" open":""}><summary>${ICONE[a.id]||""}<span>${esc(a.nome)}</span><b>${esc(lista.length)}</b></summary><ul>${lista.slice(0,60).map(linhaLoja).join("")}${lista.length>60?`<li><small>e mais ${lista.length-60}</small></li>`:""}</ul></details>`; }).join("");
+    const ordem = [...A.filter(a=>por[a.id]?.length), ...A.filter(a=>!por[a.id]?.length)];
+    corpo = `<p class="mt">O que cada agente está fazendo e as lojas na mesa dele, da maior para a menor prioridade. Toque num agente para ver as lojas.</p>` + ordem.map(a=>{
+      const lista = (por[a.id]||[]).slice().sort((x,y)=>(y.pp??-1)-(x.pp??-1)), s = sitDe(a.id);
+      const det = a.id==="aprovacao" ? (lista.length ? "Lojas esperando a sua decisão." : "Nada esperando você.") : pt(s.detalhe||"");
+      const sit = a.id==="aprovacao" ? "Você" : (SIT[s.situacao]||s.situacao);
+      return `<details class="grp ag2" data-k="${esc(a.id)}"${a.id==="aprovacao"&&lista.length?" open":""}><summary>${ICONE[a.id]||""}<span class="agn">${esc(a.nome)}<small><i class="dot s-${esc(a.id==="aprovacao"?(lista.length?"aguardando":"ocioso"):s.situacao)}"></i>${esc(sit)}${det?` · ${esc(det)}`:""}</small></span><b>${esc(lista.length)}</b></summary>${lista.length?`<ul>${lista.slice(0,60).map(linhaLoja).join("")}${lista.length>60?`<li><small>e mais ${lista.length-60}</small></li>`:""}</ul>`:`<p class="mt">Nenhuma loja na mesa deste agente agora.</p>`}<button class="pflink abrem" data-id="${esc(a.id)}">${a.id==="aprovacao"?"Abrir a sala de aprovação":`Abrir a mesa: ${esc(a.nome)}`}</button></details>`; }).join("");
   }
   return `<div class="st"><span class="dot s-ocioso"></span>Agentes</div><h2>${aba==="arquivo"?"Arquivo":aba==="busca"?"Busca":"Atividades por agente"}</h2>${abas}${corpo}`;
 }
@@ -945,11 +949,11 @@ function painelFicha(){
   const pend = rv && !fd ? `<div class="rv" data-lead="${l.id}">${rv.achado?`<div class="bl"><b>O que encontrei</b><p>${esc(rv.achado)}</p></div>`:""}${rv.sugestao?`<div class="bl sg"><b>Minha sugestão</b><p>${esc(rv.sugestao)}</p></div>`:""}
       <div class="acoes">${Object.entries(ACOES).map(([k,v])=>`<button data-acao="${k}" data-lead="${l.id}" class="${v.cls||""}${rv.sug===k?" sug":""}">${rv.sug===k?"★ ":""}${esc(v.txt)}</button>`).join("")}</div></div>` : fd ? `<div class="res">${esc(fd.msg)}</div>` : "";
   return `${volta}<div class="st"><span class="dot s-${l.status==="descartado"?"bloqueado":"trabalhando"}"></span>${esc(ROTSTATUS[l.status]||l.status)}${l.atualizado_em?` <span style="color:var(--ink2);font-weight:400">· mexida ${esc(haQuanto(l.atualizado_em))}</span>`:""}</div>
-    <h2>${esc(l.nome)}</h2><div class="et">${esc([l.bairro, l.cidade, l.uf].filter(Boolean).join(", "))}${f.lote?` · ${esc(f.lote.descricao||f.lote.id)}`:""}</div>
+    <h2>${esc(l.nome)}</h2><div class="et">${esc(pt([l.bairro, l.cidade, l.uf].filter(Boolean).join(", ")))}${f.lote?` · ${esc(nomeLote(f.lote.id))}`:""}</div>
     ${prioBloco(l)}
     ${frase?`<p class="res1">${esc(frase.charAt(0).toUpperCase()+frase.slice(1))}.</p>`:""}
     ${selos.length?`<div class="selos">${selos.join("")}</div>`:""}
-    <h3>Agora</h3><p>${l.status==="descartado"?`Descartada: ${esc(l.motivo_descarte||"sem motivo registrado")}`:esc(l.proxima_acao||"Na fila")}${est?`<small class="com">Está com: ${esc(AID[est]?.nome||est)}</small>`:""}</p>
+    <h3>Agora</h3><p>${l.status==="descartado"?`Descartada: ${esc(pt(l.motivo_descarte||"sem motivo registrado"))}`:esc(pt(l.proxima_acao||"Na fila"))}${est?`<small class="com">Está com: ${esc(AID[est]?.nome||est)}</small>`:""}</p>
     ${pend}
     ${l.status==="descartado"?`<div class="acoes"><button class="ok" data-reabrir="${l.id}">Reabrir para revisão</button></div>`:""}
     <h3>O que cada etapa encontrou (toque para abrir)</h3>${blocos || `<p class="mt">Nenhum registro de etapa ainda.</p>`}
@@ -973,6 +977,29 @@ async function reabrir(btn){
   }catch(e){ alert("Não gravou: " + (e?.code==="tool_error" ? "o banco recusou a alteração." : "falha de conexão.")); btn.disabled=false; }
 }
 function painel(){
+  const P = $("#painel");
+  const chave = JSON.stringify([MODO?.tipo, MODO?.aba, MODO?.id, MODO?.k, MODO?.q, sel, selBin]);
+  const mesma = chave === painel._k;
+  let abertos = null, rol = 0, foco = null;
+  const kd = d => d.dataset.k || (d.querySelector("summary")?.textContent || "").replace(/\d+/g, "").trim();
+  if(mesma){
+    abertos = new Map([...P.querySelectorAll("details")].map(d => [kd(d), d.open])); rol = P.scrollTop;
+    const a = document.activeElement;
+    if(a && P.contains(a) && a.matches("input,textarea")){
+      const sel = [...a.attributes].filter(x=>x.name.startsWith("data-")).map(x=>`[${x.name}="${CSS.escape(x.value)}"]`).join("") || (a.id ? "#"+CSS.escape(a.id) : "");
+      foco = sel ? {sel, v:a.value, s:a.selectionStart} : null;
+    }
+  }
+  painelDesenhar();
+  painel._k = chave;
+  if(mesma){
+    P.querySelectorAll("details").forEach(d => { const k = kd(d); if(abertos.has(k)) d.open = abertos.get(k); });
+    P.scrollTop = rol;
+    if(foco){ const el = P.querySelector(foco.sel); if(el){ el.value = foco.v; el.focus({preventScroll:true}); try{ el.setSelectionRange(foco.s, foco.s); }catch(e){}
+      if(el.dataset.pfbusca) pfBuscar(el.dataset.pfbusca, el.value); } }
+  }
+}
+function painelDesenhar(){
   const P = $("#painel");
   const XP = `<button class="xf" data-fecha="painel" aria-label="Fechar o painel" title="Fechar">×</button>`;
   if(MODO){ document.body.classList.add("revisao"); P.innerHTML = XP + (MODO.tipo==="ficha" ? painelFicha() : MODO.tipo==="status" ? painelStatus() : MODO.tipo==="geral" ? painelGeral() : MODO.tipo==="andar" ? painelAndar() : MODO.tipo==="cidades" ? painelCidades() : MODO.tipo==="dia" ? painelDia() : MODO.tipo==="termo" ? painelTermo() : MODO.tipo==="meta" ? painelMeta() : MODO.tipo==="perfil" ? painelPerfil() : painelLojas()); return; }
@@ -1181,7 +1208,7 @@ function escolher(id, leadId=null){
   textos(); W?.rotulos();
 }
 document.addEventListener("click", e=>{
-  const b = e.target.closest(".ag,.ev,.lab"); if(b && b.dataset.id) escolher(b.dataset.id);
+  const b = e.target.closest(".ag,.ev,.lab,.abrem"); if(b && b.dataset.id) escolher(b.dataset.id);
 });
 
 // ---------- vistas ----------
