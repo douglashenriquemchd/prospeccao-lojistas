@@ -8,7 +8,8 @@
     "marca propria / loja de uma marca so",
     "rede de franquia",
     "fabricante",
-    "atacadista"
+    "atacadista",
+    "Loja sem CNPJ ativo: nao atendemos (decisao do humano, 18/12/2026). Lead sem CNPJ so fica no funil enquanto o CNPJ e procurado (telefone, endereco ou nome na base da Receita); nao achou ou esta baixado/inapto = descartado."
   ],
   "rubrica_fit": {
     "vende_pijama": {

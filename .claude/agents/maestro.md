@@ -44,6 +44,10 @@ Ordem (cada etapa so dentro do seu limite do dia; bateu o limite = pula para a p
    (b) leads 'validado' sem canal instagram; em ambos, so quem ainda nao tem evidencia campo='google_maps'. Dentro de cada grupo: pontos da receita_estab desc.
    Monte lojas.json com cnpj, nome, cidade, bairro, telefones (canais) e endereco (receita_estab) e rode pipeline/localizador.py.
    Confira o SQL antes de aplicar: resultado que e so o shopping ou so o endereco nao e a loja.
+3a. CNPJ obrigatorio (regra do humano, 18/12/2026: loja sem CNPJ ativo nao e atendida). Leads 'bruto' sem CNPJ (vindos do Maps ou de concorrente):
+   procure o CNPJ na base da Receita pelo telefone (8 ultimos digitos), pelo endereco e pelo nome na mesma cidade (pipeline/receita_cruzar.py) e confirme na BrasilAPI.
+   Achou ATIVO = grava cnpj e segue para o Validador. Achou baixado/inapto/suspenso, ou nada depois do Localizador = descartado com motivo
+   "Sem CNPJ ativo ..." e evidencia (etapa validador_cnpj). Nunca deixe lead sem CNPJ chegar ao Cacador de WhatsApp ou ao Redator.
 3b. Cacador do Maps (lojas novas por termo): depois do Localizador, com a sobra da cota do dia (no maximo limites_por_etapa.cacador_maps.max_buscas_por_dia).
    Exporte conhecidos.json (leads com id, cnpj, nome, cidade, telefones e instagram dos canais, tem_maps = existe evidencia google_maps;
    receita = receita_estab com municipio por nome) e feitas.json (resumo->'buscas' das execucoes cacador_maps dos ultimos 90 dias).

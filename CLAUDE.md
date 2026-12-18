@@ -10,6 +10,7 @@ Industria de pijamas (marca annakocksleepwear), Santa Catarina. Vendemos EXCLUSI
 ## Excluir (nunca abordar)
 - Lojas de pijamas com marca propria (ex.: loja que so vende a propria marca, fabricantes, redes de franquia).
 - Atacadistas e fabricantes (sao concorrentes).
+- Lojas sem CNPJ ativo (sem CNPJ encontrado, baixado, inapto ou suspenso). Regra do humano, 18/12/2026.
 
 ## Pipeline (um agente por etapa)
 Fonte principal: base aberta de CNPJ da Receita Federal (gratuita, mensal). Google Maps/Places e busca na web sao apoio.

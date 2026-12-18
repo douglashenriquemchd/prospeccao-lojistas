@@ -6,7 +6,7 @@ O texto vem de config/mensagens/padrao.json, aprovado pelo humano em 15/12/2026;
 Sem follow-up. Gera rascunhos (mensagens.status='rascunho') e muda o lead para 'pronto_para_envio'.
 NAO envia nada. O envio depende da aprovacao humana do lote (lotes.aprovado_envio_em) - etapa 6.
 Travas: so WhatsApp 'confirmado'; nenhum nome de marca concorrente no texto; frase de saida obrigatoria;
-lead com opt-out e pulado; cliente atual da Anna Kock (tabela clientes_anna_kock) e pulado.
+lead com opt-out e pulado; loja sem CNPJ ativo e pulada; cliente atual da Anna Kock (tabela clientes_anna_kock) e pulado.
 """
 import argparse, json, re, sys
 from pathlib import Path
@@ -15,9 +15,10 @@ from comum import RAIZ
 from sql import Lote, q
 
 SQL_LEADS = """select coalesce(json_agg(json_build_object('id',l.id,'nome',l.nome,'cidade',l.cidade,'cnpj',l.cnpj,
- 'whatsapp',(select c.valor from canais c where c.lead_id=l.id and c.tipo='whatsapp' and c.verificado limit 1))
+ 'whatsapp',(select c.valor from canais c where c.lead_id=l.id and c.tipo='whatsapp' and c.verificado = 'confirmado' limit 1))
  order by l.prioridade_pontos desc nulls last, l.id),'[]')
  from leads l where l.lote_id = '{lote}' and l.status = 'com_whatsapp'
+ and l.cnpj is not null and l.cnpj_situacao = 'ATIVA'
  and not exists (select 1 from mensagens m where m.lead_id = l.id and m.sequencia = 0)
  and coalesce(l.proxima_acao,'') not ilike 'conta-chave%'
  and eh_cliente_anna_kock(l.id) is null
