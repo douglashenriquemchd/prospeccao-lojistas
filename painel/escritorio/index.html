@@ -243,6 +243,14 @@ table.d7 tr.hj td{font-weight:600}
 .mchk{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.45;margin:10px 0;cursor:pointer}.mchk input{width:18px;height:18px;margin-top:1px;flex:none;accent-color:var(--ink)}
 .mbts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}#painel .mbts .bt{min-height:44px;padding:10px 16px;font-size:13px;margin:0;background:var(--rosa2);color:#fff;border-color:var(--rosa2)}#painel .mbts .bt.sec{background:transparent;color:var(--ink);border-color:var(--line)}#painel .mbts .bt:disabled{opacity:.45;cursor:default}
 .mpass{padding-left:18px;margin:6px 0;font-size:13px;line-height:1.5}.mpass li{margin:3px 0}
+details.pfs{border-top:1px solid var(--line);padding:4px 0}details.pfs summary{cursor:pointer;font-size:10.5px;text-transform:uppercase;letter-spacing:.14em;color:var(--ink2);font-weight:600;padding:12px 0;list-style-position:outside}
+.pfc{margin:4px 0 16px}.pfh{display:flex;align-items:center;gap:8px;font-size:13.5px}.pfc .mt{margin:2px 0 6px}
+.pfed{font-size:10px;letter-spacing:.06em;text-transform:uppercase;background:var(--rosa2);color:#fff;border-radius:3px;padding:2px 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.chip{display:inline-flex;align-items:center;gap:2px;max-width:100%;border:1px solid var(--line);border-radius:16px;padding:2px 2px 2px 10px;font-size:12.5px;line-height:1.3}
+.chip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chip button{flex:none;border:0;background:none;color:var(--ink2);font-size:17px;line-height:1;width:28px;height:28px;border-radius:50%;cursor:pointer}.chip button:hover{background:var(--line);color:var(--ink)}
+.pfrow{display:flex;gap:6px;align-items:stretch}#painel .pfc input[type=text]{flex:1;min-width:0;width:100%;box-sizing:border-box;min-height:42px;padding:8px 10px;font:inherit;font-size:14px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:4px}
+#painel .pfrow .bt{margin:0;min-height:42px;flex:none}.pflink{border:0;background:none;padding:4px 0;color:var(--rosa2);font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer}
+.pfres button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:12.5px;padding:9px 4px;cursor:pointer}.pfres button:hover{background:var(--line)}.pfres b{font-weight:600;margin-right:4px}
 
 details.tec{margin-top:14px;font-size:12px;color:var(--ink2)} details.tec summary{cursor:pointer}
 @media (pointer:coarse){ .lab .nm{display:inline} .lab{font-size:10px;padding:2px 4px 2px 6px} }
@@ -292,6 +300,7 @@ details.tec{margin-top:14px;font-size:12px;color:var(--ink2)} details.tec summar
         <button id="vlojas" title="O que cada agente tem na fila agora">Atividades por agente</button>
         <button id="varq" title="Lojas descartadas, com o motivo">Arquivo de descartadas</button>
         <button id="vmeta" title="Arquivo de público para anúncios no Facebook e Instagram">Lista para a Meta</button>
+        <button id="vperfil" title="Palavras e atividades que os agentes usam para achar lojas">Perfil da empresa</button>
         <span class="sepm" aria-hidden="true"></span>
         <button id="vpred" aria-pressed="false" title="Ver o prédio de fora, com a cidade e o mar">Ver o prédio</button>
         <button id="v360" class="fechado" aria-pressed="false">Olhar em 360°</button>
@@ -649,6 +658,112 @@ function painelTermo(){
     ${linhas}
     <p class="mt">Nota = média dos medidores com dado (verde 100, amarelo 50, vermelho 0). As faixas ficam em config/maestro.json e só mudam com a sua aprovação. Depois do primeiro envio entra o medidor de resposta.</p>`;
 }
+// ---------- perfil da empresa (palavras e atividades que os agentes usam) ----------
+const PF = {d:null, erro:"", msg:"", salvando:null, CN:null};
+const PF_SECOES = [
+  ["O produto", [["perfil.produto.nome","Nome do produto","Como o produto aparece nos relatórios."],
+                 ["perfil.produto.rotulo","Palavra curta","Usada nas telas e motivos, como em “vende pijama”."]]],
+  ["Quem buscar na Receita", [["perfil.receita.cnaes_alvo","Atividades buscadas (CNAE)","O Caçador parte das empresas ativas com estas atividades."],
+                 ["icp.palavras_chave_nome.forte.termos","Palavras fortes no nome (+3 pontos)","Ligadas direto ao produto."],
+                 ["icp.palavras_chave_nome.medio.termos","Palavras médias (+2 pontos)","Segmentos próximos que costumam vender o produto."],
+                 ["icp.palavras_chave_nome.fraco.termos","Palavras fracas (+1 ponto)","Só contam se a empresa tiver a atividade buscada."],
+                 ["perfil.receita.palavras_nome","Trazer também da base da Receita","Empresas com estes pedaços no nome entram na base mesmo com outra atividade. Vale na próxima atualização mensal da base."]]],
+  ["Quem não abordar", [["perfil.receita.cnaes_concorrentes","Atividades de concorrentes (CNAE)","Atacado e confecção: a empresa sai da lista."],
+                 ["icp.sinais_cadastro.palavras_negativas_nome.termos","Palavras que tiram pontos (−3)","Público ou produto fora do perfil."],
+                 ["icp.exclusao_redes_conhecidas.termos","Redes e franquias","Lojas com estes nomes são excluídas."]]],
+  ["Como reconhecer o produto", [["perfil.textos.palavras_produto","Na bio e nos posts do Instagram","O Analista de redes conta “vende o produto” quando aparecem. Pedaço de palavra vale: “pijam” acha pijama e pijamas."],
+                 ["perfil.textos.palavras_produto_nome","No nome da loja","Dá pontos de sinal de compra na prioridade."]]],
+  ["Busca no Google Maps", [["perfil.maps.termos_busca","Termos de busca","O Caçador do Maps busca “termo em cidade”, dentro da cota gratuita."]]]
+];
+const PF_ROT = Object.fromEntries(PF_SECOES.flatMap(s=>s[1].map(c=>[c[0],c[1]])));
+const fmtCnae = c => /^\d{7}$/.test(c) ? `${c.slice(0,4)}-${c[4]}/${c.slice(5)}` : c;
+const pfDesc = c => PF.CN?.[c] || PF.d?.cnaes?.[c] || "";
+async function pfCarregar(){
+  PF.erro = ""; textos();
+  if(!PF.CN) fetch("dados/cnaes.json").then(r=>r.ok?r.json():null).then(j=>{ PF.CN = j; if(MODO?.tipo==="perfil") textos(); }).catch(()=>{});
+  try{ PF.d = await consulta(`select perfil_tela(1) as x`); }
+  catch(e){ PF.erro = textoErro(e); }
+  if(MODO?.tipo==="perfil") textos();
+}
+async function pfSalvar(cam, valor){
+  PF.salvando = cam; PF.msg = ""; textos();
+  const v = valor===null ? "null" : `${qs(JSON.stringify(valor))}::jsonb`;
+  try{
+    const r = await MCP.callTool("Supabase","execute_sql",{project_id: PROJ, query: `select salvar_ajuste_perfil(1, ${qs(cam)}, ${v}) as x`});
+    PF.d = ler(r); PF.msg = valor===null ? `“${PF_ROT[cam]}” voltou ao original.` : `“${PF_ROT[cam]}” salvo. Vale a partir da próxima rodada do Maestro.`;
+  }catch(e){
+    const m = String(e?.message||"").match(/(?:ERROR|erro)?:?\s*([^\n]*?(?:nao pode|no maximo|nao existe|deve ter|esperava|texto de)[^\n"]*)/i);
+    PF.msg = m ? "Não salvei: " + m[1] : textoErro(e);
+  }
+  PF.salvando = null; if(MODO?.tipo==="perfil") textos();
+}
+function pfCampo(cam, rot, ajuda){
+  const c = PF.d?.campos?.[cam]; if(!c) return "";
+  const ed = c.ajustado ? `<span class="pfed">editado</span>` : "";
+  const ocup = PF.salvando===cam ? ` <span class="mt">salvando…</span>` : "";
+  const rest = c.ajustado ? `<button class="pflink" data-pfrest="${esc(cam)}">Voltar ao original</button>` : "";
+  let corpo;
+  if(c.tipo==="texto"){
+    corpo = `<div class="pfrow"><input type="text" maxlength="80" data-pftxt="${esc(cam)}" value="${esc(c.valor||"")}" aria-label="${esc(rot)}"><button class="bt" data-pfsalvatxt="${esc(cam)}">Salvar</button></div>`;
+  } else {
+    const L = c.valor||[];
+    const chips = L.map((x,i)=>{ const lab = c.tipo==="cnaes" ? `${fmtCnae(x)} ${pfDesc(x)}` : x;
+      return `<span class="chip" title="${esc(lab)}"><span>${esc(lab)}</span><button data-pfdel="${esc(cam)}" data-i="${i}" aria-label="Remover ${esc(lab)}">×</button></span>`; }).join("");
+    const entrada = c.tipo==="cnaes"
+      ? `<input type="text" data-pfbusca="${esc(cam)}" placeholder="Buscar atividade por palavra ou número" aria-label="Buscar atividade para ${esc(rot)}"><div class="pfres" data-pfres="${esc(cam)}"></div>`
+      : `<div class="pfrow"><input type="text" data-pfin="${esc(cam)}" placeholder="Adicionar (separe por vírgula)" aria-label="Adicionar em ${esc(rot)}"><button class="bt" data-pfadd="${esc(cam)}">Adicionar</button></div>`;
+    corpo = `<div class="chips">${chips||`<span class="mt">Nenhum item.</span>`}</div>${entrada}`;
+  }
+  return `<div class="pfc"><div class="pfh"><b>${esc(rot)}</b>${ed}${ocup}</div><p class="mt">${esc(ajuda)}</p>${corpo}${rest}</div>`;
+}
+function pfDiff(h){
+  const a = Array.isArray(h.antes) ? h.antes : null, d = Array.isArray(h.depois) ? h.depois : null;
+  if(h.depois===null) return "voltou ao original";
+  if(!a || !d) return typeof h.depois==="string" ? `agora “${h.depois}”` : "alterado";
+  const f = x => /^\d{7}$/.test(x) ? fmtCnae(x) : x;
+  const mais = d.filter(x=>!a.includes(x)).map(f), menos = a.filter(x=>!d.includes(x)).map(f);
+  return [mais.length?"+ "+mais.join(", "):"", menos.length?"− "+menos.join(", "):""].filter(Boolean).join(" · ") || "sem mudança";
+}
+function painelPerfil(){
+  const d = PF.d;
+  const topo = `<div class="st"><span class="dot s-ocioso"></span>Configuração</div><h2>Perfil da empresa</h2>
+    <div class="et">Palavras e atividades que os agentes usam para achar e qualificar lojas</div>`;
+  if(PF.erro) return topo + `<p class="mt">${esc(PF.erro)}</p><button class="bt" data-pfrecarregar="1">Tentar de novo</button>`;
+  if(!d) return topo + `<p class="mt">Carregando o perfil…</p>`;
+  if(d.erro) return topo + `<p class="mt">${esc(d.erro)}</p>`;
+  const secoes = PF_SECOES.map(([t,cs],i)=>`<details class="pfs" ${i<2?"open":""}><summary>${esc(t)}</summary>${cs.map(c=>pfCampo(...c)).join("")}</details>`).join("");
+  const hist = (d.hist||[]).map(h=>`<li>${esc(fmtD(h.em))} ${esc(fmtH(h.em))}<small>${esc(PF_ROT[h.caminho]||h.caminho)}: ${esc(pfDiff(h))}</small></li>`).join("");
+  return topo + `<p class="res1"><b>${esc(d.empresa?.nome||"")}</b> · estados em captação: ${esc((d.ufs||[]).join(", ")||"—")}. Mudar de região é proposta do Maestro com a sua aprovação.</p>
+    ${PF.msg?`<p class="res1" role="status">${esc(PF.msg)}</p>`:""}
+    ${secoes}
+    <p class="mt">Cada mudança vale a partir da próxima rodada do Maestro (todo dia às 8:47) e fica registrada. “Voltar ao original” devolve o valor do arquivo de configuração (versão ${esc(d.versao?.versao??"")}).</p>
+    ${hist?`<h3>Últimas mudanças</h3><ul>${hist}</ul>`:""}`;
+}
+function pfBuscar(cam, txt){
+  const box = document.querySelector(`[data-pfres="${CSS.escape(cam)}"]`); if(!box) return;
+  const t = txt.trim(); if(t.length<3 || !PF.CN){ box.innerHTML = t.length>=3 && !PF.CN ? `<p class="mt">Carregando a tabela de atividades…</p>` : ""; return; }
+  const nrm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const dig = t.replace(/\D/g,""), ws = nrm(t).split(/\s+/).filter(w=>w.length>=3);
+  const ja = new Set(PF.d?.campos?.[cam]?.valor||[]);
+  const r = Object.entries(PF.CN).filter(([c,s]) => !ja.has(c) && ((/^[\d.\/\s-]+$/.test(t) && dig && c.startsWith(dig)) || (ws.length && ws.every(w=>nrm(s).includes(w))))).slice(0,12);
+  box.innerHTML = r.length ? r.map(([c,s])=>`<button data-pfcnae="${esc(cam)}" data-c="${c}"><b>${fmtCnae(c)}</b> ${esc(s)}</button>`).join("") : `<p class="mt">Nenhuma atividade encontrada.</p>`;
+  box.scrollIntoView({block:"nearest", behavior:"smooth"});
+}
+document.addEventListener("input", e=>{ const i = e.target.closest?.("[data-pfbusca]"); if(i) pfBuscar(i.dataset.pfbusca, i.value); });
+document.addEventListener("keydown", e=>{ if(e.key!=="Enter") return; const i = e.target.closest?.("[data-pfin],[data-pftxt]"); if(!i) return; e.preventDefault();
+  (document.querySelector(`[data-pfadd="${CSS.escape(i.dataset.pfin||"")}"]`) || document.querySelector(`[data-pfsalvatxt="${CSS.escape(i.dataset.pftxt||"")}"]`))?.click(); });
+document.addEventListener("click", e=>{
+  if(PF.salvando && e.target.closest("[data-pfadd],[data-pfdel],[data-pfcnae],[data-pfrest],[data-pfsalvatxt]")) return;
+  const val = cam => [...(PF.d?.campos?.[cam]?.valor||[])];
+  let b;
+  if((b = e.target.closest("[data-pfrecarregar]"))){ pfCarregar(); return; }
+  if((b = e.target.closest("[data-pfadd]"))){ const cam = b.dataset.pfadd, inp = document.querySelector(`[data-pfin="${CSS.escape(cam)}"]`);
+    const novos = (inp?.value||"").split(",").map(s=>s.trim()).filter(Boolean); if(!novos.length) return; pfSalvar(cam, [...val(cam), ...novos]); return; }
+  if((b = e.target.closest("[data-pfdel]"))){ const cam = b.dataset.pfdel, L = val(cam); L.splice(+b.dataset.i,1); pfSalvar(cam, L); return; }
+  if((b = e.target.closest("[data-pfcnae]"))){ const cam = b.dataset.pfcnae; pfSalvar(cam, [...val(cam), b.dataset.c]); return; }
+  if((b = e.target.closest("[data-pfrest]"))){ pfSalvar(b.dataset.pfrest, null); return; }
+  if((b = e.target.closest("[data-pfsalvatxt]"))){ const cam = b.dataset.pfsalvatxt, inp = document.querySelector(`[data-pftxt="${CSS.escape(cam)}"]`); if(inp?.value.trim()) pfSalvar(cam, inp.value.trim()); return; }
+});
 // ---------- lista de clientes para a Meta (público personalizado e exclusão) ----------
 const META = {tipo:"qualificadas", pessoais:true, dados:{}, hist:null, msg:"", erro:""};
 const META_TIPOS = [["qualificadas","Qualificadas","Lojas que já passaram pela análise e têm fit: o público principal das campanhas."],
@@ -850,7 +965,7 @@ async function reabrir(btn){
 function painel(){
   const P = $("#painel");
   const XP = `<button class="xf" data-fecha="painel" aria-label="Fechar o painel" title="Fechar">×</button>`;
-  if(MODO){ document.body.classList.add("revisao"); P.innerHTML = XP + (MODO.tipo==="ficha" ? painelFicha() : MODO.tipo==="status" ? painelStatus() : MODO.tipo==="geral" ? painelGeral() : MODO.tipo==="andar" ? painelAndar() : MODO.tipo==="cidades" ? painelCidades() : MODO.tipo==="dia" ? painelDia() : MODO.tipo==="termo" ? painelTermo() : MODO.tipo==="meta" ? painelMeta() : painelLojas()); return; }
+  if(MODO){ document.body.classList.add("revisao"); P.innerHTML = XP + (MODO.tipo==="ficha" ? painelFicha() : MODO.tipo==="status" ? painelStatus() : MODO.tipo==="geral" ? painelGeral() : MODO.tipo==="andar" ? painelAndar() : MODO.tipo==="cidades" ? painelCidades() : MODO.tipo==="dia" ? painelDia() : MODO.tipo==="termo" ? painelTermo() : MODO.tipo==="meta" ? painelMeta() : MODO.tipo==="perfil" ? painelPerfil() : painelLojas()); return; }
   if(selBin){
     document.body.classList.remove("revisao");
     P.innerHTML = XP+`<div class="st"><span class="dot s-ocioso"></span>Arquivo</div><h2>Lojas descartadas</h2><div class="et">Cada uma com o motivo registrado</div>
@@ -1071,6 +1186,7 @@ $("#vbusca").onclick = e=>{ e.stopPropagation(); const on = document.body.classL
 $("#varq").onclick = ()=>abrirLojas("arquivo");
 $("#vmeta").onclick = ()=>{ abrirPainel(); MODO = {tipo:"meta"}; $("#painel").scrollTop = 0; metaCarregar(); window.claude?.use?.("downloads").then(x=>{ DL = x||null; if(MODO?.tipo==="meta") textos(); }); };
 $("#vcid").onclick = ()=>escolher("cidades");
+$("#vperfil").onclick = ()=>{ abrirPainel(); MODO = {tipo:"perfil"}; PF.msg = ""; $("#painel").scrollTop = 0; pfCarregar(); };
 document.querySelectorAll("#mais button").forEach(b=>b.addEventListener("click", ()=>{ $("#mais").hidden=true; $("#vmais").setAttribute("aria-expanded", false); }));
 $("#andar").onclick = e=>{ e.stopPropagation(); const m=$("#andares"); m.hidden=!m.hidden; $("#andar").setAttribute("aria-expanded", !m.hidden); };
 document.addEventListener("click", e=>{ const bA=e.target.closest("[data-andar]"); if(bA){ $("#andares").hidden=true; $("#andar").setAttribute("aria-expanded",false);

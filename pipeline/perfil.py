@@ -2,6 +2,9 @@
 
 Os agentes nao tem palavra de produto no codigo: leem daqui.
 Empresa ativa: variavel EMPRESA (slug, padrao "anna-kock") -> config/empresas/<slug>/perfil.json.
+Ajustes feitos no escritorio (tela Perfil da empresa): variavel PERFIL_AJUSTES com o caminho de um JSON
+{"perfil.receita.cnaes_alvo": [...], "icp.palavras_chave_nome.forte.termos": [...], ...}, exportado pelo
+Maestro com `select perfil_ajustes_json(1)`. Valem por cima do arquivo.
 
 Uso no codigo:
     import perfil
@@ -14,6 +17,7 @@ Linha de comando:
     python3 pipeline/perfil.py --sql saida.sql # SQL que grava a versao atual no banco (tabela perfis_icp),
                                                # so se mudou desde a ultima (compara o hash)
 """
+import copy
 import hashlib
 import json
 import os
@@ -30,19 +34,52 @@ def slug():
 
 
 @lru_cache(maxsize=None)
-def atual(empresa=None):
+def ajustes():
+    """Ajustes do escritorio (caminho com pontos -> valor). Vazio se PERFIL_AJUSTES nao estiver definida."""
+    p = os.environ.get("PERFIL_AJUSTES")
+    if not p or not Path(p).exists():
+        return {}
+    d = json.loads(Path(p).read_text(encoding="utf-8") or "{}")
+    return d if isinstance(d, dict) else {}
+
+
+def _aplicar(doc, raiz):
+    doc = copy.deepcopy(doc)
+    for cam, valor in sorted(ajustes().items()):
+        partes = cam.split(".")
+        if partes[0] != raiz or len(partes) < 2:
+            continue
+        alvo = doc
+        for k in partes[1:-1]:
+            alvo = alvo.setdefault(k, {})
+        alvo[partes[-1]] = valor
+    return doc
+
+
+@lru_cache(maxsize=None)
+def _arquivo(empresa=None):
     caminho = RAIZ / "config/empresas" / (empresa or slug()) / "perfil.json"
     return json.loads(caminho.read_text(encoding="utf-8"))
 
 
+@lru_cache(maxsize=None)
+def atual(empresa=None):
+    return _aplicar(_arquivo(empresa), "perfil")
+
+
 def caminho(nome, empresa=None):
     """Caminho de um arquivo da empresa (icp, concorrentes, marcas_terceiros, mensagens, regioes, marca)."""
-    return RAIZ / atual(empresa)["arquivos"][nome]
+    return RAIZ / _arquivo(empresa)["arquivos"][nome]
+
+
+@lru_cache(maxsize=None)
+def _carregar_arquivo(nome, empresa=None):
+    return json.loads(caminho(nome, empresa).read_text(encoding="utf-8"))
 
 
 @lru_cache(maxsize=None)
 def carregar(nome, empresa=None):
-    return json.loads(caminho(nome, empresa).read_text(encoding="utf-8"))
+    return _aplicar(_carregar_arquivo(nome, empresa), nome)
 
 
 def regex(chave, empresa=None, secao="textos"):
@@ -59,12 +96,12 @@ def todas():
 
 
 def documento(empresa=None):
-    """Tudo o que define o cliente ideal da empresa, num documento so (o que vai para o banco)."""
-    p = atual(empresa)
+    """O que esta nos ARQUIVOS da empresa (sem os ajustes do escritorio, que ficam em perfil_ajustes)."""
+    p = _arquivo(empresa)
     doc = {"perfil": p}
     for nome in ("icp", "concorrentes", "marcas_terceiros", "mensagens"):
         try:
-            doc[nome] = carregar(nome, empresa)
+            doc[nome] = _carregar_arquivo(nome, empresa)
         except (KeyError, FileNotFoundError):
             pass
     return doc
