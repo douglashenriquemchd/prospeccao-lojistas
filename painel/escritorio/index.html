@@ -154,6 +154,9 @@ button:focus-visible,.lab:focus-visible{outline:2px solid var(--rosa);outline-of
 body.sem-painel #linha{right:16px}
 #linha{padding-right:70px}
 #dica .xf{top:1px;right:2px;width:26px;height:26px;font-size:16px}
+#painel>.xf{position:sticky;top:-8px;float:right;margin:-12px -10px 0 8px;width:36px;height:36px;border-radius:50%;font-size:22px;background:var(--glass);border:1px solid var(--glass-b);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:5}
+#painel .alca{display:none}
+@media (max-width:760px){#painel .alca{display:block;width:40px;height:4px;border-radius:2px;background:var(--ink2);opacity:.35;margin:-6px auto 8px}}
 
 .rv{border-top:1px solid var(--line);padding:12px 0}
 .rv h4{margin:0;font-size:14px;font-weight:600}
@@ -764,6 +767,13 @@ function pfBuscar(cam, txt){
   box.scrollIntoView({block:"nearest", behavior:"smooth"});
 }
 document.addEventListener("input", e=>{ const i = e.target.closest?.("[data-pfbusca]"); if(i) pfBuscar(i.dataset.pfbusca, i.value); });
+document.addEventListener("keydown", e=>{ if(e.key!=="Escape") return;
+  if(!$("#mais").hidden){ $("#mais").hidden=true; $("#vmais").setAttribute("aria-expanded", false); return; }
+  if(!FECHADOS.has("painel") && !e.target.closest?.("input,textarea")) fechar("painel"); });
+(()=>{ const P=$("#painel"); let t0=null;
+  P.addEventListener("touchstart", e=>{ t0 = P.scrollTop<=0 && e.touches.length===1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, {passive:true});
+  P.addEventListener("touchend", e=>{ if(!t0) return; const t=e.changedTouches[0], dx=t.clientX-t0[0], dy=t.clientY-t0[1]; t0=null;
+    if(dy>90 && Math.abs(dx)<60 && P.scrollTop<=0) fechar("painel"); }, {passive:true}); })();
 document.addEventListener("keydown", e=>{ if(e.key!=="Enter") return; const i = e.target.closest?.("[data-pfin],[data-pftxt]"); if(!i) return; e.preventDefault();
   (document.querySelector(`[data-pfadd="${CSS.escape(i.dataset.pfin||"")}"]`) || document.querySelector(`[data-pfsalvatxt="${CSS.escape(i.dataset.pftxt||"")}"]`))?.click(); });
 document.addEventListener("click", e=>{
@@ -1001,7 +1011,7 @@ function painel(){
 }
 function painelDesenhar(){
   const P = $("#painel");
-  const XP = `<button class="xf" data-fecha="painel" aria-label="Fechar o painel" title="Fechar">×</button>`;
+  const XP = `<button class="xf" data-fecha="painel" aria-label="Fechar o painel" title="Fechar">×</button><div class="alca" aria-hidden="true"></div>`;
   if(MODO){ document.body.classList.add("revisao"); P.innerHTML = XP + (MODO.tipo==="ficha" ? painelFicha() : MODO.tipo==="status" ? painelStatus() : MODO.tipo==="geral" ? painelGeral() : MODO.tipo==="andar" ? painelAndar() : MODO.tipo==="cidades" ? painelCidades() : MODO.tipo==="dia" ? painelDia() : MODO.tipo==="termo" ? painelTermo() : MODO.tipo==="meta" ? painelMeta() : MODO.tipo==="perfil" ? painelPerfil() : painelLojas()); return; }
   if(selBin){
     document.body.classList.remove("revisao");
@@ -1188,7 +1198,7 @@ document.addEventListener("click", e=>{
 });
 // ---------- caixas de informação que podem ser fechadas ----------
 const FECHADOS = new Set(["painel"]);
-function fechar(id){ FECHADOS.add(id); estadoCaixas(); }
+function fechar(id){ FECHADOS.add(id); if(id==="painel"){ painel._k = null; $("#painel").scrollTop = 0; } estadoCaixas(); }
 function estadoCaixas(){
   $("#painel").classList.toggle("fechado", FECHADOS.has("painel"));
   document.body.classList.toggle("sem-painel", FECHADOS.has("painel"));
@@ -2383,7 +2393,7 @@ function cena(){
   R.domElement.addEventListener("pointerdown", e=>{ down=[e.clientX,e.clientY]; });
   R.domElement.addEventListener("pointerup", e=>{
     if(!down || Math.hypot(e.clientX-down[0], e.clientY-down[1])>5) return;
-    const h = alvoEm(e); if(!h) return;
+    const h = alvoEm(e); if(!h){ if(!FECHADOS.has("painel")) fechar("painel"); return; }
     if(h.lead) abrirFicha(h.lead.id); else escolher(h.agente);
   });
   R.domElement.addEventListener("pointermove", e=>{
