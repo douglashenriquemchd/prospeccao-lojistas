@@ -53,6 +53,7 @@ O Disparador hoje so simula: nao tem codigo de envio e recusa enquanto faltar lo
 - Meta / Instagram (Analista de redes e de concorrentes): so por pipeline/meta_api.py; ate 60 consultas/hora, 40 por execucao, 20 s entre consultas; para com 50% do uso informado pela Meta; qualquer aviso da Meta bloqueia por 2 horas. So leitura publica (Business Discovery), sem login automatico nem raspagem.
 - BrasilAPI / Receita: consultas espacadas (no minimo 1 s); a base da Receita e baixada uma vez por mes.
 - Bateu o limite: o agente para, registra a execucao e o consumo, e o Maestro agenda a continuacao para o dia seguinte. Nada de gasto acima da cota gratuita sem aprovacao do humano (futuro Agente de orcamento).
+- Rodadas por dia (18/12/2026): completa as 8h47 (todas as etapas) e duas extras as 12h41 e 16h41 so com Validador, Analista de redes (30 perfis por rodada), Cacador de WhatsApp e Redator. Google Maps e busca na web so na rodada completa (limite diario).
 - Continuacao automatica: o Maestro retoma sozinho no dia seguinte, dentro desses limites, sem pedir intervencao. Envio de mensagem continua proibido sem aprovacao.
 
 ## Maestro: como decide

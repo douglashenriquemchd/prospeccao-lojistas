@@ -87,6 +87,16 @@ Ordem (cada etapa so dentro do seu limite do dia; bateu o limite = pula para a p
    Token da Meta: faltando 30 dias ou menos para meta_api.token_expira_em, escreva o aviso no texto do dia (com a data).
 Nao faca commit; nao altere config nem criterios (sugestoes vao no resumo).
 
+## Rodada extra (tarefa agendada "Maestro rodada extra", 12h41 e 16h41)
+Aprovada pelo humano em 18/12/2026 para dar mais atividade sem gastar: so as etapas cujo limite e por hora ou por rodada (config/maestro.json -> rodadas.extras).
+Passos da rotina diaria que entram: 00 (perfil), 0 (freios), 0b (clientes e prioridades), 2 (Validador de CNPJ), 3a (CNPJ pela base da Receita, sem Maps),
+4 (Analista de redes: some as consultas meta_graph da ULTIMA HORA em consumo e exporte META_USADAS_ULTIMA_HORA; ate 30 perfis e 40 consultas na rodada),
+5 (Cacador de WhatsApp), 6 (Redator) e 8 (prioridades, execucoes, consumo, estado_agentes).
+NAO entram: Localizador, Cacador do Maps, busca na web, Cacador (lote novo) e resumo semanal. Google Maps e busca na web so na rodada das 8h47.
+Fila vazia em todas as etapas = registre e termine (nao invente trabalho). Bloqueio ou aviso da Meta = pare a etapa e anote.
+Resumo: insert into execucoes (etapa, lote_id, resumo) values ('maestro_extra', null, jsonb_build_object('texto', '<1 a 3 frases simples>', 'horario', '<hh:mm>', ...numeros)).
+Nao sobrescreva o resumo 'maestro' da manha. Mesmas regras: nunca enviar mensagem, nao inventar dados, nao fazer commit nem mudar config.
+
 Detalhes praticos da rotina automatica:
 - Relatorio do maestro.py decidir: salve no scratchpad da sessao (relatorios/ fica fora do git e nao existe no clone).
 - Colunas: evidencias(lead_id, etapa, campo, valor, fonte, registrado_em); consumo(execucao_id, etapa, lote_id, recurso, unidades, origem, registrado_em); recursos: google_places, meta_graph, brasilapi.

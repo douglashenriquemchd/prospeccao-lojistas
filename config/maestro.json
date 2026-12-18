@@ -15,8 +15,9 @@
       "por_execucao": 50
     },
     "analista_redes": {
-      "perfis_instagram_por_execucao": 15,
-      "pausa_entre_perfis_segundos": 20
+      "perfis_instagram_por_execucao": 30,
+      "pausa_entre_perfis_segundos": 20,
+      "_nota_rodadas": "18/12/2026: 30 perfis por rodada (antes 15) e 3 rodadas por dia; segue abaixo do teto de 40 por execucao e 60 por hora da meta_api."
     },
     "cacador_whatsapp": {
       "por_execucao": 50
@@ -261,5 +262,27 @@
       "_nota": "Entra quando houver mensagens enviadas."
     },
     "_nota_geral": "Nota 0-100 = media dos medidores com dado (verde 100, amarelo 50, vermelho 0). Geral: verde 75+, amarelo 45-74, vermelho abaixo de 45."
+  },
+  "rodadas": {
+    "_descricao": "Rodadas automaticas por dia (aprovado pelo humano em 18/12/2026). Todas respeitam os mesmos limites; nenhuma envia mensagem.",
+    "completa": {
+      "horario": "08:47 America/Sao_Paulo",
+      "tarefa": "Maestro diario",
+      "etapas": "todas (Rotina diaria automatica em .claude/agents/maestro.md)"
+    },
+    "extras": {
+      "horarios": [
+        "12:41 America/Sao_Paulo",
+        "16:41 America/Sao_Paulo"
+      ],
+      "tarefa": "Maestro rodada extra",
+      "etapas": [
+        "validador_cnpj",
+        "analista_redes",
+        "cacador_whatsapp",
+        "redator"
+      ],
+      "fora": "Google Maps (Localizador e Cacador do Maps), busca na web e Cacador: limite diario, so na rodada completa."
+    }
   }
 }
