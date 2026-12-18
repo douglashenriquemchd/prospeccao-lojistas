@@ -240,6 +240,10 @@ table.d7{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px} tabl
 table.d7 th:first-child,table.d7 td:first-child{text-align:left} table.d7 td{border-top:1px solid var(--line);padding:5px 2px;text-align:right}
 table.d7 tr.hj td{font-weight:600}
 .res1{font-size:13px;line-height:1.5;margin:8px 0 2px}
+.mchk{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.45;margin:10px 0;cursor:pointer}.mchk input{width:18px;height:18px;margin-top:1px;flex:none;accent-color:var(--ink)}
+.mbts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}#painel .mbts .bt{min-height:44px;padding:10px 16px;font-size:13px;margin:0;background:var(--rosa2);color:#fff;border-color:var(--rosa2)}#painel .mbts .bt.sec{background:transparent;color:var(--ink);border-color:var(--line)}#painel .mbts .bt:disabled{opacity:.45;cursor:default}
+.mpass{padding-left:18px;margin:6px 0;font-size:13px;line-height:1.5}.mpass li{margin:3px 0}
+
 details.tec{margin-top:14px;font-size:12px;color:var(--ink2)} details.tec summary{cursor:pointer}
 @media (pointer:coarse){ .lab .nm{display:inline} .lab{font-size:10px;padding:2px 4px 2px 6px} }
 @media (max-width:640px){
@@ -287,6 +291,7 @@ details.tec{margin-top:14px;font-size:12px;color:var(--ink2)} details.tec summar
         <button id="vcid" title="Cidades em captação e as ondas de expansão">Onde estamos captando</button>
         <button id="vlojas" title="O que cada agente tem na fila agora">Atividades por agente</button>
         <button id="varq" title="Lojas descartadas, com o motivo">Arquivo de descartadas</button>
+        <button id="vmeta" title="Arquivo de público para anúncios no Facebook e Instagram">Lista para a Meta</button>
         <span class="sepm" aria-hidden="true"></span>
         <button id="vpred" aria-pressed="false" title="Ver o prédio de fora, com a cidade e o mar">Ver o prédio</button>
         <button id="v360" class="fechado" aria-pressed="false">Olhar em 360°</button>
@@ -644,6 +649,93 @@ function painelTermo(){
     ${linhas}
     <p class="mt">Nota = média dos medidores com dado (verde 100, amarelo 50, vermelho 0). As faixas ficam em config/maestro.json e só mudam com a sua aprovação. Depois do primeiro envio entra o medidor de resposta.</p>`;
 }
+// ---------- lista de clientes para a Meta (público personalizado e exclusão) ----------
+const META = {tipo:"qualificadas", pessoais:true, dados:{}, hist:null, msg:"", erro:""};
+const META_TIPOS = [["qualificadas","Qualificadas","Lojas que já passaram pela análise e têm fit: o público principal das campanhas."],
+  ["ativas","Todas as ativas","Todas as lojas com CNPJ ativo ainda no funil (exceto descartadas e clientes). Maior, ajuda a chegar no mínimo da Meta."],
+  ["exclusao","Exclusão","Clientes atuais da Anna Kock, quem já fez pedido e quem pediu SAIR: suba como público excluído para nunca receberem o anúncio."]];
+let DL = undefined;
+async function metaCarregar(){
+  const k = META.tipo+"|"+META.pessoais; META.erro = "";
+  if(META.dados[k]) { textos(); return; }
+  textos();
+  try{
+    META.dados[k] = await consulta(`select lista_meta(${qs(META.tipo)}, ${META.pessoais}) as x`);
+    META.hist = await consulta(`select coalesce(json_agg(e order by e.em desc),'[]') as x from (select executado_em em, resumo from execucoes where etapa='lista_meta' order by id desc limit 5) e`);
+  }catch(e){ META.erro = textoErro(e); }
+  if(MODO?.tipo==="meta") textos();
+}
+function metaCsv(d){
+  const L = d?.linhas||[], cols = META.tipo==="exclusao" ? ["phone","email","ct","st","country"] : ["phone","phone","email","ct","st","zip","country"];
+  const val = (l,c,i) => c==="phone" ? (i===0 ? l.phone1 : l.phone2) : l[c];
+  const cel = v => { v = v==null ? "" : String(v); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
+  return [cols.join(","), ...L.map(l=>{ let np=0; return cols.map(c=>cel(val(l,c,c==="phone"?np++:0))).join(","); })].join("\n")+"\n";
+}
+function painelMeta(){
+  const d = META.dados[META.tipo+"|"+META.pessoais], tp = META_TIPOS.find(x=>x[0]===META.tipo);
+  const abas = `<div class="abas">${META_TIPOS.map(([k,v])=>`<button data-metatipo="${k}" class="${META.tipo===k?"on":""}" aria-pressed="${META.tipo===k}">${v}</button>`).join("")}</div>`;
+  let corpo;
+  if(META.erro) corpo = `<p class="mt">${esc(META.erro)}</p><button class="bt" data-metatipo="${META.tipo}">Tentar de novo</button>`;
+  else if(!d) corpo = `<p class="mt">Montando a lista…</p>`;
+  else {
+    const n = d.total||0, falta = Math.max(0,(d.minimo||100)-n);
+    corpo = `<div class="big"><b class="num">${esc(n)}</b><span>${META.tipo==="exclusao"?"contatos para excluir":"lojas no arquivo"}</span></div>
+      <div class="dia4">
+        <div><b>${esc(d.com_tel||0)}</b><span>com telefone</span></div>
+        <div><b>${esc(d.com_email||0)}</b><span>com e-mail</span></div>
+        ${META.tipo!=="exclusao"?`<div><b>${esc(d.pessoais||0)}</b><span>e-mails pessoais</span></div>`:""}
+      </div>
+      ${META.tipo!=="exclusao"?`<label class="mchk"><input type="checkbox" id="metapess" ${META.pessoais?"checked":""}> Incluir e-mails pessoais (Gmail, Hotmail…). Em loja pequena o e-mail da Receita costuma ser o do dono.</label>`:""}
+      ${META.tipo!=="exclusao" && falta>0?`<p class="res1">Faltam ${esc(falta)} para o mínimo de 100 da Meta. Use “Todas as ativas”, junte com as próximas cidades ou use esta lista como origem de um público semelhante.</p>`:""}
+      ${META.tipo==="exclusao" && n===0?`<p class="res1">Ainda vazia: a lista de clientes da Anna Kock não foi carregada e ninguém pediu SAIR. Quando você mandar a planilha de clientes, ela entra aqui.</p>`:""}
+      <div class="mbts">
+        <button class="bt" data-metabaixar="1" ${n===0||DL===null?"disabled":""}>Baixar arquivo CSV</button>
+        <button class="bt sec" data-metacopiar="1" ${n===0?"disabled":""}>Copiar</button>
+      </div>
+      ${DL===null?`<p class="mt">Este aparelho não permite baixar arquivos pela página: use Copiar e cole num arquivo .csv.</p>`:""}
+      ${META.msg?`<p class="mt" role="status">${esc(META.msg)}</p>`:""}`;
+  }
+  const hist = (META.hist||[]).map(h=>`<li>${esc(fmtD(h.em))} ${esc(fmtH(h.em))}<small>${esc({qualificadas:"Qualificadas",ativas:"Todas as ativas",exclusao:"Exclusão"}[h.resumo?.tipo]||h.resumo?.tipo||"")} · ${esc(h.resumo?.linhas??"")} linhas${h.resumo?.emails_pessoais===false?" · sem e-mails pessoais":""}</small></li>`).join("");
+  return `<div class="st"><span class="dot s-ocioso"></span>Campanhas</div><h2>Lista para a Meta</h2>
+    <div class="et">Público personalizado para anúncios no Facebook e no Instagram</div>
+    ${abas}<p class="mt">${esc(tp[2])}</p>${corpo}
+    <h3>Como subir na Meta</h3>
+    <ol class="mpass"><li>Gerenciador de Anúncios → Públicos → Criar público → Público personalizado → Lista de clientes.</li>
+      <li>Envie o arquivo. A Meta reconhece as colunas phone, email, ct (cidade), st (estado), zip (CEP) e country.</li>
+      <li>A Meta embaralha os dados no seu navegador antes de enviar e apaga o que não encontrar.</li>
+      <li>Na campanha, use “Qualificadas” como público e “Exclusão” em “Excluir pessoas”.</li></ol>
+    <p class="mt">Só entram lojas com CNPJ ativo e dados públicos da própria loja. Cada arquivo baixado ou copiado fica registrado (LGPD). O arquivo não vai para o GitHub.</p>
+    ${hist?`<h3>Últimos arquivos</h3><ul>${hist}</ul>`:""}`;
+}
+async function metaRegistrar(){
+  const d = META.dados[META.tipo+"|"+META.pessoais];
+  try{ await MCP.callTool("Supabase","execute_sql",{project_id: PROJ, query: `select registrar_lista_meta(${qs(META.tipo)}, ${+(d?.total||0)}, ${META.pessoais}) as x`}); META.dados = {}; }
+  catch(e){ console.warn("registro lista meta", e); }
+}
+document.addEventListener("click", async e=>{
+  const bt = e.target.closest("[data-metatipo]");
+  if(bt){ META.tipo = bt.dataset.metatipo; META.msg = ""; if(META.erro) META.dados = {}; metaCarregar(); return; }
+  if(e.target.closest("[data-metabaixar]")){
+    const d = META.dados[META.tipo+"|"+META.pessoais]; if(!d) return;
+    const nome = `anna-kock-meta-${META.tipo}-${new Date().toLocaleDateString("sv-SE",{...TZ})}.csv`;
+    try{
+      if(DL===undefined) DL = await Promise.race([window.claude?.use?.("downloads"), new Promise(r=>setTimeout(()=>r(null),8000))]) || null;
+      if(!DL){ META.msg = "Não foi possível baixar aqui. Use Copiar."; textos(); return; }
+      await DL.save({filename: nome, data: new Blob([metaCsv(d)], {type:"text/csv"})});
+      META.msg = `Arquivo ${nome} salvo.`; await metaRegistrar(); metaCarregar();
+    }catch(err){ const c = err?.code;
+      META.msg = c==="declined" ? "Download cancelado." : c==="rate_limited" ? "Já há um pedido de download aberto. Aguarde e tente de novo."
+        : c==="host_unavailable" ? "Este app não salva arquivos. Abra o escritório no navegador ou use Copiar." : "Não foi possível baixar aqui. Use Copiar.";
+      if(["unavailable","not_granted","capability_disabled","capability_removed","host_unavailable"].includes(c)) DL = null; textos(); }
+    return;
+  }
+  if(e.target.closest("[data-metacopiar]")){
+    const d = META.dados[META.tipo+"|"+META.pessoais]; if(!d) return;
+    try{ await navigator.clipboard.writeText(metaCsv(d)); META.msg = "Copiado. Cole num arquivo de texto e salve com o final .csv."; await metaRegistrar(); metaCarregar(); }
+    catch(err){ META.msg = "Não consegui copiar neste aparelho."; textos(); }
+  }
+});
+document.addEventListener("change", e=>{ if(e.target.id==="metapess"){ META.pessoais = e.target.checked; META.msg=""; metaCarregar(); } });
 function painelDia(){
   const ds = D.dias||[], h = ds[0], o = ds[1];
   if(!h) return `<div class="st"><span class="dot s-ocioso"></span>Relatório</div><h2>Relatório do dia</h2><p class="mt">Os números do dia aparecem quando a página estiver ligada ao banco.</p>`;
@@ -758,7 +850,7 @@ async function reabrir(btn){
 function painel(){
   const P = $("#painel");
   const XP = `<button class="xf" data-fecha="painel" aria-label="Fechar o painel" title="Fechar">×</button>`;
-  if(MODO){ document.body.classList.add("revisao"); P.innerHTML = XP + (MODO.tipo==="ficha" ? painelFicha() : MODO.tipo==="status" ? painelStatus() : MODO.tipo==="geral" ? painelGeral() : MODO.tipo==="andar" ? painelAndar() : MODO.tipo==="cidades" ? painelCidades() : MODO.tipo==="dia" ? painelDia() : MODO.tipo==="termo" ? painelTermo() : painelLojas()); return; }
+  if(MODO){ document.body.classList.add("revisao"); P.innerHTML = XP + (MODO.tipo==="ficha" ? painelFicha() : MODO.tipo==="status" ? painelStatus() : MODO.tipo==="geral" ? painelGeral() : MODO.tipo==="andar" ? painelAndar() : MODO.tipo==="cidades" ? painelCidades() : MODO.tipo==="dia" ? painelDia() : MODO.tipo==="termo" ? painelTermo() : MODO.tipo==="meta" ? painelMeta() : painelLojas()); return; }
   if(selBin){
     document.body.classList.remove("revisao");
     P.innerHTML = XP+`<div class="st"><span class="dot s-ocioso"></span>Arquivo</div><h2>Lojas descartadas</h2><div class="et">Cada uma com o motivo registrado</div>
@@ -977,6 +1069,7 @@ document.addEventListener("click", e=>{ if(e.target.closest("[data-dia]")){ abri
 $("#vdia").onclick = ()=>{ abrirPainel(); MODO = {tipo:"dia"}; textos(); $("#painel").scrollTop = 0; };
 $("#vbusca").onclick = e=>{ e.stopPropagation(); const on = document.body.classList.toggle("busca-on"); if(on) $("#busca").focus(); };
 $("#varq").onclick = ()=>abrirLojas("arquivo");
+$("#vmeta").onclick = ()=>{ abrirPainel(); MODO = {tipo:"meta"}; $("#painel").scrollTop = 0; metaCarregar(); window.claude?.use?.("downloads").then(x=>{ DL = x||null; if(MODO?.tipo==="meta") textos(); }); };
 $("#vcid").onclick = ()=>escolher("cidades");
 document.querySelectorAll("#mais button").forEach(b=>b.addEventListener("click", ()=>{ $("#mais").hidden=true; $("#vmais").setAttribute("aria-expanded", false); }));
 $("#andar").onclick = e=>{ e.stopPropagation(); const m=$("#andares"); m.hidden=!m.hidden; $("#andar").setAttribute("aria-expanded", !m.hidden); };
