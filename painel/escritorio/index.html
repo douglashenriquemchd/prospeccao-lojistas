@@ -46,6 +46,10 @@ body.noite #marca img{filter:invert(1) brightness(1.6)}
 #andar{border:0;background:none;padding:0;margin:1px 0 0;font-size:12px;font-weight:600;color:var(--rosa);cursor:pointer;letter-spacing:.01em}
 #andares{position:absolute;left:0;top:calc(100% + 6px);display:flex;flex-direction:column;padding:6px;border-radius:6px;min-width:300px;z-index:20}
 #andares[hidden]{display:none}
+#marca{z-index:7} #andares{background:var(--bg1)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1!important;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+#ctl{z-index:6}
+#vatu svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+#vatu.gira svg{animation:gira .9s linear infinite} @keyframes gira{to{transform:rotate(360deg)}}
 #andares button{border:0;background:transparent;text-align:left;padding:9px 12px;border-radius:4px;cursor:pointer}
 #andares button:hover{background:var(--line)}
 #andares button.on{box-shadow:inset 3px 0 0 var(--rosa)}
@@ -303,6 +307,7 @@ details.tec{margin-top:14px;font-size:12px;color:var(--ink2)} details.tec summar
     <div id="ctl" class="glass" role="group" aria-label="Vista">
       <input id="busca" type="search" placeholder="Buscar loja, CNPJ ou @" aria-label="Buscar loja por nome, cidade, CNPJ ou Instagram" autocomplete="off">
       <button id="vbusca" aria-label="Buscar loja" title="Buscar loja"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.4 10.4 14 14"/></svg></button>
+      <button id="vatu" aria-label="Atualizar os dados agora" title="Atualizar os dados agora"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.6 2.2v3.2h-3.2"/></svg></button>
       <button id="v3d" class="fechado" aria-pressed="true">3D</button>
       <button id="vplan" class="fechado" aria-pressed="false">Planta</button>
       <button id="vmais" aria-expanded="false" aria-controls="mais" title="Mais opções">Mais ▾</button>
@@ -1241,6 +1246,7 @@ function vista(v){
 $("#vlojas").onclick = ()=>abrirLojas("andamento");
 document.addEventListener("click", e=>{ if(e.target.closest("[data-dia]")){ abrirPainel(); MODO = {tipo:"dia"}; textos(); $("#painel").scrollTop = 0; } });
 $("#vdia").onclick = ()=>{ abrirPainel(); MODO = {tipo:"dia"}; textos(); $("#painel").scrollTop = 0; };
+$("#vatu").onclick = e=>{ e.stopPropagation(); if(window.atualizarAgora) window.atualizarAgora(); };
 $("#vbusca").onclick = e=>{ e.stopPropagation(); const on = document.body.classList.toggle("busca-on"); if(on) $("#busca").focus(); };
 $("#varq").onclick = ()=>abrirLojas("arquivo");
 $("#vmeta").onclick = ()=>{ abrirPainel(); MODO = {tipo:"meta"}; $("#painel").scrollTop = 0; metaCarregar(); window.claude?.use?.("downloads").then(x=>{ DL = x||null; if(MODO?.tipo==="meta") textos(); }); };
@@ -2552,7 +2558,17 @@ function ler(p){
     const mcp = await window.claude?.use?.("mcp");
     if (!mcp) return;
     MCP = mcp;
-    mcp.watchTool("Supabase", "execute_sql", {project_id: PROJ, query: SQL}, ev => {
+    let unW = null;
+    const ouvir = () => { try{ unW?.(); }catch(_){} unW = mcp.watchTool("Supabase", "execute_sql", {project_id: PROJ, query: SQL}, receber, {refetchInterval: 60000}); };
+    window.atualizarAgora = () => {
+      const b = $("#vatu"); b.classList.add("gira"); b.disabled = true;
+      for(const k in FICHAS) delete FICHAS[k]; LISTAS.arquivo = null;
+      ouvir();
+      if(MODO?.tipo==="ficha") abrirFicha(MODO.id);
+      else if(MODO?.tipo==="lojas" && MODO.aba==="arquivo") abrirLojas("arquivo");
+      clearTimeout(window.__atuT); window.__atuT = setTimeout(()=>{ b.classList.remove("gira"); b.disabled = false; }, 15000);
+    };
+    function receber(ev){
       if (ev.type !== "data"){ fonte("Retrato de 15/12/2026 (sem conexão)", "Painel ao vivo sem conexão ("+(ev.error?.code||"erro")+"); mostrando o retrato de 15/12/2026.", false); return; }
       try {
         const n = ler(ev.result);
@@ -2566,7 +2582,9 @@ function ler(p){
         const hm = quando.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
         fonte(`Ao vivo · lido às ${hm}`, `Dados ao vivo, lidos às ${hm} e atualizados a cada minuto. Nenhuma mensagem é enviada por esta página.`, true);
       } catch (e) { fonte("Retrato de 15/12/2026", "Não consegui ler a resposta do banco ("+String(e?.message||e).slice(0,120)+"); mostrando o retrato de 15/12/2026.", false); }
-    }, {refetchInterval: 60000});
+      finally { const b=$("#vatu"); if(b?.classList.contains("gira")){ clearTimeout(window.__atuT); b.classList.remove("gira"); b.disabled=false; } }
+    }
+    ouvir();
   } catch (e) {}
 })();
 </script>
