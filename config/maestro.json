@@ -36,7 +36,11 @@
       "marca_sem_citacao_vira_semanal_apos_leituras": 14,
       "pausa_entre_sites_s": 5,
       "so_informacao_publica": true,
-      "_nota": "Divide o orcamento da Meta com o Analista de redes: a vigia roda cedo, o Analista de redes depois. Ambos passam por meta_api.py (60/h)."
+      "_nota": "Divide o orcamento da Meta com o Analista de redes: a vigia roda cedo, o Analista de redes depois. Ambos passam por meta_api.py (60/h).",
+      "situacao": "PAUSADO em 17/12/2026 (decisao do humano): vigia dos posts das marcas leu 212 posts e trouxe 0 lojas; tarefa agendada desligada. Continua ativo so o teste das marcas nos posts das lojas, feito pelo Analista de redes.",
+      "fontes_arquivadas": {
+        "marketplace": "Arquivado em 17/12/2026: API do Mercado Livre exige app com login; busca na web achou so lojas online e de fora de SC (teste com Cor com Amor, Lua Lua e Recco). Hosts removidos do ambiente."
+      }
     },
     "meta_api": {
       "_nota": "Protecao das contas oficiais: so leitura pela API oficial e bem abaixo dos limites da Meta. Vale para todos os agentes que usam o Instagram.",
@@ -207,5 +211,43 @@
       "não quero mais"
     ],
     "_nota_opt_out": "Palavra inteira, sem acento e sem maiusculas. Na duvida o sistema trata como pedido para sair (lado seguro da LGPD)."
+  },
+  "termometro": {
+    "_descricao": "Termometro de qualidade (aprovado em 17/12/2026). Funcao termometro(<este bloco>) no banco; mostrado no escritorio e no resumo semanal. Mudar faixas so com aprovacao humana.",
+    "acerto": {
+      "verde": 30,
+      "amarelo": 15,
+      "_nota": "% de qualificadas entre as analisadas (qualificadas + descartadas)"
+    },
+    "fluxo": {
+      "dias_parada": 3,
+      "verde": 10,
+      "amarelo": 30,
+      "_nota": "% das lojas ativas sem andar ha N dias; menor e melhor"
+    },
+    "contato": {
+      "verde": 60,
+      "amarelo": 30,
+      "_nota": "% das qualificadas com WhatsApp confirmado"
+    },
+    "custo": {
+      "verde": 80,
+      "amarelo": 100,
+      "limite_places_mes": 900,
+      "_nota": "% do limite mensal do Google Places (900 buscas, abaixo da cota gratuita de 1.000); menor e melhor"
+    },
+    "saude": {
+      "verde": 95,
+      "amarelo": 85,
+      "_nota": "% das execucoes dos ultimos 7 dias sem erro"
+    },
+    "depois_do_envio": {
+      "resposta": {
+        "verde": 15,
+        "amarelo": 8
+      },
+      "_nota": "Entra quando houver mensagens enviadas."
+    },
+    "_nota_geral": "Nota 0-100 = media dos medidores com dado (verde 100, amarelo 50, vermelho 0). Geral: verde 75+, amarelo 45-74, vermelho abaixo de 45."
   }
 }

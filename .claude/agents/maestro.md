@@ -65,6 +65,8 @@ Ordem (cada etapa so dentro do seu limite do dia; bateu o limite = pula para a p
    Segunda-feira: some tambem a semana anterior (segunda a domingo) e grave insert into execucoes (etapa, resumo) values ('maestro_semanal',
    jsonb_build_object('texto', '<4 a 6 frases: funil da semana, o que mudou, custo (buscas Google e consultas Meta), o que travou e a sugestao da semana>',
    'semana', '<aaaa-mm-dd da segunda>', ...numeros)). O escritorio mostra no Relatorio do dia.
+   Termometro: no resumo semanal, rode select termometro('<bloco termometro de config/maestro.json>'::jsonb) e cite a nota, a cor e o medidor pior com a acao sugerida; grave em resumo.termometro. Medidor vermelho duas semanas seguidas = proposta de ajuste para o humano (nunca mude faixa ou criterio sozinho).
+   Pausados (17/12/2026): vigia dos posts das marcas e marketplace. Nao rode nem religue sem aprovacao humana.
    Token da Meta: faltando 30 dias ou menos para meta_api.token_expira_em, escreva o aviso no texto do dia (com a data).
 Nao faca commit; nao altere config nem criterios (sugestoes vao no resumo).
 

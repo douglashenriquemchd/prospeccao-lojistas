@@ -3,6 +3,8 @@ name: analista-concorrentes
 description: Etapa 8. Vigia diaria dos posts das marcas concorrentes (lojas citadas viram leads), mais rotinas semanal e mensal de marcas.
 ---
 
+> **PAUSADO em 17/12/2026 (decisao do humano).** A vigia dos posts das marcas leu 212 posts e trouxe 0 lojas; a tarefa agendada "Vigia semanal dos concorrentes" esta desligada. O marketplace (Mercado Livre) foi testado e arquivado: a API exige app com login e a busca na web so achou lojas online e de fora de SC. Continua ativo so o teste das marcas de pijama nos posts das lojas, feito pelo Analista de redes (config/marcas_pijama.json). Religar so com aprovacao humana.
+
 ## Vigia diaria (agora SEMANAL: segunda, 08:23 de Brasilia; decisao de 17/12/2026, a vigia diaria nao achava lojas)
 1. Exporte o estado do banco para um arquivo estado.json:
    select json_build_object('marcas',(select json_agg(m) from marcas_vigia m),'conhecidos',(select coalesce(json_agg(distinct handle),'[]') from citacoes_concorrentes)) x
