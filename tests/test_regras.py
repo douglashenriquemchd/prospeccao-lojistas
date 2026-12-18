@@ -25,13 +25,15 @@ def test_localizador():
     loja = {"nome": "Verona Moda Intima", "cidade": "Sao Jose", "telefones": ["+554899998358"],
             "endereco": "RUA SALVADOR DE MATTOS 315 SALA 2"}
     por_tel = [{"displayName": {"text": "Verona Lingerie"}, "formattedAddress": "São José - SC",
-                "nationalPhoneNumber": "(48) 99999-8358"}]
+                "nationalPhoneNumber": "(48) 99999-8358", "primaryType": "clothing_store"}]
     assert L.avaliar(loja, por_tel)["ligacao"] == "confirmado"
-    por_end = [{"displayName": {"text": "Outro nome"}, "formattedAddress": "R. Salvador de Mattos, 315 - São José - SC"}]
+    por_end = [{"displayName": {"text": "Outro nome"}, "formattedAddress": "R. Salvador de Mattos, 315 - São José - SC", "primaryType": "clothing_store"}]
     assert L.avaliar(loja, por_end)["ligacao"] == "confirmado"
-    so_nome = [{"displayName": {"text": "Verona Moda Íntima"}, "formattedAddress": "Av X, 10, São José - SC"}]
+    so_nome = [{"displayName": {"text": "Verona Moda Íntima"}, "formattedAddress": "Av X, 10, São José - SC", "primaryType": "clothing_store"}]
     assert L.avaliar(loja, so_nome)["ligacao"] == "provavel"
-    assert L.avaliar(loja, [{"displayName": {"text": "Verona Pizzaria"}, "formattedAddress": "Florianópolis - SC"}]) is None
+    assert L.avaliar(loja, [{"displayName": {"text": "Verona Pizzaria"}, "formattedAddress": "Florianópolis - SC", "primaryType": "restaurant"}]) is None
+    # ponto sem tipo (so o endereco do predio) nao e a loja
+    assert L.avaliar(loja, [{"displayName": {"text": "Verona Lingerie"}, "formattedAddress": "São José - SC", "nationalPhoneNumber": "(48) 99999-8358"}]) is None
     assert L.classificar_site("https://www.instagram.com/veronalingerie/") == ("instagram", "@veronalingerie")
     assert L.classificar_site("https://instagram.com/p/abc")[0] == "site"
     assert L.classificar_site("https://wa.me/5548999990000") == ("whatsapp", "5548999990000")

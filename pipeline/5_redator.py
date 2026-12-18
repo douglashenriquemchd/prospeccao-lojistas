@@ -13,6 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from comum import RAIZ
 from sql import Lote, q
+import perfil
 
 SQL_LEADS = """select coalesce(json_agg(json_build_object('id',l.id,'nome',l.nome,'cidade',l.cidade,'cnpj',l.cnpj,
  'whatsapp',(select c.valor from canais c where c.lead_id=l.id and c.tipo='whatsapp' and c.verificado = 'confirmado' limit 1))
@@ -27,11 +28,11 @@ SQL_LEADS = """select coalesce(json_agg(json_build_object('id',l.id,'nome',l.nom
 
 
 def termos_concorrentes():
-    c = json.load(open(RAIZ / "config/concorrentes.json", encoding="utf-8"))
+    c = perfil.carregar("concorrentes")
     termos = []
     for m in c["marcas"]:
         termos += [m["nome"]] + m.get("termos_post", []) + m.get("termos_nome", [])
-    p = json.load(open(RAIZ / "config/marcas_pijama.json", encoding="utf-8"))
+    p = perfil.carregar("marcas_terceiros")
     for m in p["marcas"]:
         termos += [m["nome"]] + m.get("termos", [])
     return {t.lower() for t in termos if len(t) >= 4}
@@ -42,7 +43,7 @@ def main():
     a.add_argument("leads"); a.add_argument("saida")
     a.add_argument("--lote", required=True); a.add_argument("--modelo", default=None)
     o = a.parse_args()
-    cfg = json.load(open(RAIZ / "config/mensagens/padrao.json", encoding="utf-8"))
+    cfg = perfil.carregar("mensagens")
     o.modelo = o.modelo or cfg["modelo_padrao"]
     modelo = cfg["modelos"][o.modelo]
     proibidas = termos_concorrentes() | {p.lower() for p in cfg["palavras_proibidas"]}

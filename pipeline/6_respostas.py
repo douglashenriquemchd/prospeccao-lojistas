@@ -23,8 +23,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from comum import normalizar_texto, normalizar_telefone, RAIZ
 from sql import q
+import perfil
 
-RESP = json.loads((RAIZ / "config/mensagens/padrao.json").read_text(encoding="utf-8"))["respostas"]
+RESP = perfil.carregar("mensagens")["respostas"]
 
 
 def _rx(lista):

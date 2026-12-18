@@ -20,13 +20,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sql import Lote
+import perfil
 
 RAIZ = Path(__file__).resolve().parent.parent
-ICP = json.loads((RAIZ / "config/icp.json").read_text(encoding="utf-8"))
+ICP = perfil.carregar("icp")
 RUB, CORTE = ICP["rubrica_fit"], ICP["corte"]
 ATACADO = re.compile(r"\batacad|pre[cç]o de atacado|venda no atacado|revend[ae]|pedido m[ií]nimo|seja revendedor", re.I)
 # Termos de roupa de dormir (revisado 15/12, caso Outlet Lingerie: os posts falavam de pijama e a ficha ficou "a verificar").
-PIJAMA = re.compile(r"pijam|camisol|baby ?doll|short ?doll|sleep ?wear|home ?wear|roupa de dormir|roupas de dormir|hora de dormir|\brobe\b|\brobes\b|loungewear", re.I)
+PIJAMA = perfil.regex("regex_produto")   # termos do produto da empresa (config/empresas/<slug>/perfil.json)
 FONTE_IG = "Instagram Graph API (Business Discovery), {h}, lido em {d}"
 
 

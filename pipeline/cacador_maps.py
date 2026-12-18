@@ -28,15 +28,17 @@ import places_api
 from localizador import PREDIOS, similaridade_nome, endereco_bate, classificar_site, _ult8
 
 RAIZ = Path(__file__).resolve().parent.parent
-TERMOS_PADRAO = ["loja de pijamas", "moda intima e pijamas", "loja de lingerie", "pijamas e roupa de dormir"]
-FORA_DO_SETOR = re.compile(r"colch|movei|moveis|calcad|sapat|cama mesa|enxova|farmac|otica|pet\b", re.I)
-TIPOS_FORA = {"furniture_store", "shoe_store", "home_goods_store", "pharmacy", "drugstore", "pet_store",
-              "electronics_store", "hardware_store", "jewelry_store"}
+import perfil
+# Termos e setor vem do perfil da empresa (config/empresas/<slug>/perfil.json -> maps)
+TERMOS_PADRAO = perfil.lista("termos_busca", secao="maps")
+FORA_DO_SETOR = perfil.regex("regex_fora_do_setor", secao="maps")
+TIPOS_FORA = set(perfil.lista("tipos_fora_do_setor", secao="maps"))
+TIPO_DO_SETOR = perfil.atual()["maps"]["tipo_do_setor"]
 
 
 def _exclusoes():
-    icp = json.loads((RAIZ / "config/icp.json").read_text(encoding="utf-8"))
-    conc = json.loads((RAIZ / "config/concorrentes.json").read_text(encoding="utf-8"))
+    icp = perfil.carregar("icp")
+    conc = perfil.carregar("concorrentes")
     redes = [normalizar_texto(t) for t in icp["exclusao_redes_conhecidas"]["termos"]]
     concorrentes = [(m["nome"], normalizar_texto(t)) for m in conc["marcas"] for t in m.get("termos_nome", [])]
     nossas = [normalizar_texto(t) for m in conc["marcas_proprias"] for t in m["termos_nome"]]
@@ -55,7 +57,7 @@ def motivo_fora(lugar, cidade, excl):
         return "fechada permanentemente"
     if normalizar_texto(cidade) not in end:
         return "fora da cidade"
-    if FORA_DO_SETOR.search(n) or lugar.get("primaryType") in TIPOS_FORA or (tipos & TIPOS_FORA and "clothing_store" not in tipos):
+    if FORA_DO_SETOR.search(n) or lugar.get("primaryType") in TIPOS_FORA or (tipos & TIPOS_FORA and TIPO_DO_SETOR not in tipos):
         return "fora do setor"
     pal = f" {n} "
     if any(f" {t} " in pal for t in nossas):

@@ -16,6 +16,9 @@ import unicodedata
 from datetime import date
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import perfil
+
 RAIZ = Path(__file__).resolve().parent.parent
 SITUACAO = {"01": "NULA", "02": "ATIVA", "03": "SUSPENSA", "04": "INAPTA", "08": "BAIXADA"}
 
@@ -53,13 +56,14 @@ def dominios_de_contador(pasta, municipio, genericos, limite=3):
 
 
 def main(pasta, municipio, saida):
-    cfg = json.loads((RAIZ / "config/icp.json").read_text(encoding="utf-8"))
+    cfg = perfil.carregar("icp")
+    alvo = set(perfil.atual()["receita"]["cnaes_alvo"])
     kw, sinais = cfg["palavras_chave_nome"], cfg["sinais_cadastro"]
     excl = tuple(sinais["excluir_cnaes_secundarios"]["prefixos"])
     genericos = set(sinais["email_dominio_proprio"]["dominios_genericos"])
     hoje = date.today()
     contadores = dominios_de_contador(pasta, municipio, genericos)
-    conc = json.loads((RAIZ / "config/concorrentes.json").read_text(encoding="utf-8"))
+    conc = perfil.carregar("concorrentes")
     marcas_excl = [(norm(t), "loja de marca concorrente: " + m["nome"]) for m in conc["marcas"] for t in m.get("termos_nome", [])]
     marcas_excl += [(norm(t), "nossa marca: " + m["nome"]) for m in conc["marcas_proprias"] for t in m["termos_nome"]]
 
@@ -83,7 +87,7 @@ def main(pasta, municipio, saida):
                 if situacao != "ATIVA":
                     continue
                 cnaes = [r[11]] + [c for c in r[12].split(",") if c]
-                vestuario = "4781400" in cnaes
+                vestuario = bool(alvo & set(cnaes))   # CNAE alvo da empresa (perfil -> receita.cnaes_alvo)
                 motivo_excl = None
                 if r[11].startswith(excl) or any(c.startswith(excl) for c in cnaes[1:]):
                     motivo_excl = "CNAE de atacado/confeccao (concorrente)"
@@ -114,7 +118,7 @@ def main(pasta, municipio, saida):
                     if achados:
                         pts += regra["peso"]; sinais_txt.append(f"{nivel}: {', '.join(achados)} (+{regra['peso']})")
 
-                if r[11] == "4781400":
+                if r[11] in alvo:
                     pts += 1; sinais_txt.append("CNAE principal vestuario (+1)")
                 elif not vestuario and not sinais_txt:
                     continue  # entrou no filtro bruto por palavra antiga que nao pontua mais

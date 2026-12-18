@@ -25,9 +25,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import meta_api
 from comum import normalizar_texto
 from sql import Lote, q
+import perfil
 
 RAIZ = Path(__file__).resolve().parent.parent
-CONC = json.loads((RAIZ / "config/concorrentes.json").read_text(encoding="utf-8"))
+CONC = perfil.carregar("concorrentes")
 ARROBA = re.compile(r"(?<![\w.@/])@([A-Za-z0-9_](?:[A-Za-z0-9_.]{1,28}[A-Za-z0-9_])?)")
 CAMPOS_MARCA = "username,followers_count,media_count,media.limit(25){caption,permalink,timestamp}"
 CAMPOS_PERFIL = "username,name,biography,website,followers_count,media_count,media.limit(6){caption,permalink,timestamp}"

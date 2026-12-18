@@ -16,9 +16,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sql import Lote
 from potencial import calcular as potencial
 from comum import normalizar_texto
+import perfil
 
 RAIZ = Path(__file__).resolve().parent.parent
-ICP = json.loads((RAIZ / "config/icp.json").read_text(encoding="utf-8"))
+ICP = perfil.carregar("icp")
 LIM = json.loads((RAIZ / "config/maestro.json").read_text(encoding="utf-8"))["limites_por_etapa"]["validador_cnpj"]
 EXCL = tuple(ICP["sinais_cadastro"]["excluir_cnaes_secundarios"]["prefixos"])
 COMPAT = tuple(ICP["cnae_compativel_prefixos"]["lista"])

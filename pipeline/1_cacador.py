@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from comum import normalizar_texto, normalizar_telefone, RAIZ
 from sql import Lote, q
 import redes_coletar
+import perfil
 
 SQL_JA_NO_BANCO = """select json_build_object(
  'cnpjs', (select coalesce(json_agg(cnpj),'[]') from leads where cnpj is not null),
@@ -45,10 +46,10 @@ def main():
 
     linhas = [r for r in csv.DictReader(open(o.prefiltro, encoding="utf-8"))
               if r["faixa"] in o.faixas.split(",") and not r["motivo_exclusao"] and r["nome_fantasia"].strip()]
-    pri = json.loads((RAIZ / "config/icp.json").read_text(encoding="utf-8")).get("prioridade_na_fila", {})
+    pri = perfil.carregar("icp").get("prioridade_na_fila", {})
     termos, nao = set(pri.get("termos", [])), set(pri.get("nao_priorizar", []))
     fortes = set(pri.get("termos_fortes", []))
-    fora = json.loads((RAIZ / "config/icp.json").read_text(encoding="utf-8")).get("fora_do_ramo", {})
+    fora = perfil.carregar("icp").get("fora_do_ramo", {})
     fora_pal, fora_cnae = set(fora.get("palavras", [])), tuple(fora.get("cnae_principal_prefixos", []))
     def fora_do_ramo(r):  # colchoes, moveis, calcados (config/icp.json -> fora_do_ramo)
         txt = normalizar_texto(r["nome_fantasia"] + " " + re.sub(r"[@._-]", " ", r.get("email", "")))

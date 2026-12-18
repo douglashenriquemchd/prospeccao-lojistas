@@ -9,6 +9,8 @@ palavra de pijama perto (ate 60 caracteres). Uso avulso:
 """
 import json, re, sys, unicodedata
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import perfil
 
 RAIZ = Path(__file__).resolve().parent.parent
 JANELA = 60
@@ -20,8 +22,8 @@ def _norm(t):
 
 
 def _dicionario():
-    c = json.loads((RAIZ / "config/concorrentes.json").read_text(encoding="utf-8"))
-    p = json.loads((RAIZ / "config/marcas_pijama.json").read_text(encoding="utf-8"))
+    c = perfil.carregar("concorrentes")
+    p = perfil.carregar("marcas_terceiros")
     amb = set(p.get("ambiguas_das_vigiadas", []))
     marcas = [{"nome": m["nome"], "instagram": m.get("instagram"), "termos": m.get("termos_post", []),
                "ambiguo": m["nome"] in amb} for m in c["marcas"]] + p["marcas"]

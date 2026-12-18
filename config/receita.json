@@ -3,8 +3,5 @@
   "url_base": "https://arquivos.receitafederal.gov.br/public.php/webdav/Dados/Cadastros/CNPJ",
   "token_compartilhamento": "gn672Ad4CF8N6TK",
   "arquivos": 10,
-  "ufs_ativas": ["SC"],
-  "cnaes_varejo": ["4781400"],
-  "cnaes_concorrentes": ["4642701", "4642702", "1411801", "1411802", "1412601", "1412602", "1412603", "1413401", "1413402", "1413403", "1414200"],
-  "palavras_extra_nome": ["PIJAM", "LINGER", "INTIM", "SLEEP", "NOITE", "MODA PRAIA", "BIQUIN", "CAMISOL", "HOMEWEAR", "LOUNGEWEAR", "DORMIR", "SONHO"]
+  "_filtro": "UFs, CNAEs e palavras de nome ficam no perfil de cada empresa (config/empresas/<slug>/perfil.json -> receita). O Atualizador junta os de todas."
 }

@@ -15,26 +15,38 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from comum import RAIZ, normalizar_texto
 from sql import Lote
+import perfil
 
 CFG = json.load(open(RAIZ / "config/receita.json", encoding="utf-8"))
 SIT = {"01": "NULA", "02": "ATIVA", "03": "SUSPENSA", "04": "INAPTA", "08": "BAIXADA"}
 
 
 def palavras():
-    icp = json.load(open(RAIZ / "config/icp.json", encoding="utf-8"))
-    termos = set(CFG["palavras_extra_nome"])
-    for nivel in icp["palavras_chave_nome"].values():
-        for t in nivel.get("termos", []) if isinstance(nivel, dict) else []:
-            termos.add(normalizar_texto(t).upper())
+    """Palavras de nome de TODAS as empresas configuradas (config/empresas/*/perfil.json)."""
+    termos = set()
+    for e in perfil.todas():
+        termos |= set(perfil.atual(e)["receita"]["palavras_nome"])
+        for nivel in perfil.carregar("icp", e)["palavras_chave_nome"].values():
+            for t in nivel.get("termos", []) if isinstance(nivel, dict) else []:
+                termos.add(normalizar_texto(t).upper())
     return re.compile("|".join(sorted(re.escape(t) for t in termos if len(t) >= 4)))
+
+
+def filtro_receita():
+    """UFs e CNAEs (alvo + concorrentes) somados de todas as empresas."""
+    ufs, cnaes = set(), set()
+    for e in perfil.todas():
+        r = perfil.atual(e)["receita"]
+        ufs |= set(r["ufs_ativas"]); cnaes |= set(r["cnaes_alvo"]) | set(r["cnaes_concorrentes"])
+    return ufs, cnaes
 
 
 def filtrar(i, mes, pasta):
     url = f"{CFG['url_base']}/{mes}/Estabelecimentos{i}.zip"
     zpath = Path(pasta) / f"_tmp{i}.zip"
     subprocess.run(["curl", "-sS", "--retry", "3", "-u", CFG["token_compartilhamento"] + ":", "-o", str(zpath), url], check=True)
-    kw, ufs = palavras(), set(CFG["ufs_ativas"])
-    cnaes = set(CFG["cnaes_varejo"]) | set(CFG["cnaes_concorrentes"])
+    kw = palavras()
+    ufs, cnaes = filtro_receita()
     n = k = 0
     with zipfile.ZipFile(zpath) as z, open(Path(pasta) / f"est{i}.csv", "w", encoding="utf-8", newline="") as out:
         w = csv.writer(out, delimiter=";", lineterminator="\n")

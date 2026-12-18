@@ -1,0 +1,105 @@
+{
+  "_descricao": "Perfil do cliente ideal da empresa. Tudo que e especifico do produto (palavras, atividades, termos de busca) fica aqui ou nos arquivos apontados em 'arquivos'; o codigo dos agentes nao tem palavra de produto. Mudanca no perfil = nova versao (pipeline/perfil.py --sql grava a versao no banco, tabela perfis_icp).",
+  "empresa": {
+    "id": 1,
+    "slug": "anna-kock",
+    "nome": "Anna Kock Sleepwear",
+    "segmento": "industria de pijamas, venda so no atacado para lojistas"
+  },
+  "produto": {
+    "nome": "pijamas e roupa de dormir",
+    "rotulo": "pijama",
+    "_nota": "rotulo = a palavra que aparece nas telas e nos motivos ('vende pijama'). As colunas do banco ainda se chamam vende_pijama / posts_com_pijama e significam 'vende o produto da empresa'."
+  },
+  "receita": {
+    "_nota": "Filtro da base da Receita para esta empresa. O Atualizador da base junta os filtros de todas as empresas.",
+    "ufs_ativas": [
+      "SC"
+    ],
+    "cnaes_alvo": [
+      "4781400"
+    ],
+    "cnaes_concorrentes": [
+      "4642701",
+      "4642702",
+      "1411801",
+      "1411802",
+      "1412601",
+      "1412602",
+      "1412603",
+      "1413401",
+      "1413402",
+      "1413403",
+      "1414200"
+    ],
+    "palavras_nome": [
+      "PIJAM",
+      "LINGER",
+      "INTIM",
+      "SLEEP",
+      "NOITE",
+      "MODA PRAIA",
+      "BIQUIN",
+      "CAMISOL",
+      "HOMEWEAR",
+      "LOUNGEWEAR",
+      "DORMIR",
+      "SONHO"
+    ]
+  },
+  "textos": {
+    "regex_produto": "pijam|camisol|baby ?doll|short ?doll|sleep ?wear|home ?wear|roupa de dormir|roupas de dormir|hora de dormir|\\brobe\\b|\\brobes\\b|loungewear",
+    "_regex_produto": "Bio e legenda de post que citam o produto (Analista de redes). Sem acento nao e preciso: compara em minusculas.",
+    "regex_produto_no_nome": "(pijama|sleep|camisola|dormir|homewear)",
+    "_regex_produto_no_nome": "Nome da loja que cita o produto: ponto de 'sinal de compra' na prioridade (funcao atualizar_prioridades).",
+    "palavras_genericas_nome": [
+      "moda",
+      "modas",
+      "boutique",
+      "intima",
+      "intimas",
+      "lingerie",
+      "lingeries",
+      "praia",
+      "fitness",
+      "vestuario",
+      "roupas",
+      "acessorios",
+      "pijamas",
+      "pijama",
+      "sleepwear"
+    ],
+    "_palavras_genericas_nome": "Palavras do setor que sozinhas nao identificam uma loja (Localizador compara nomes sem elas)."
+  },
+  "maps": {
+    "termos_busca": [
+      "loja de pijamas",
+      "moda intima e pijamas",
+      "loja de lingerie",
+      "pijamas e roupa de dormir"
+    ],
+    "_termos_busca": "Cacador do Maps: '<termo> em <cidade>'. config/maestro.json -> limites_por_etapa.cacador_maps.termos ainda tem prioridade se existir.",
+    "regex_fora_do_setor": "colch|movei|moveis|calcad|sapat|cama mesa|enxova|farmac|otica|pet\\b",
+    "tipos_fora_do_setor": [
+      "furniture_store",
+      "shoe_store",
+      "home_goods_store",
+      "pharmacy",
+      "drugstore",
+      "pet_store",
+      "electronics_store",
+      "hardware_store",
+      "jewelry_store"
+    ],
+    "tipo_do_setor": "clothing_store"
+  },
+  "arquivos": {
+    "_nota": "Arquivos da empresa. Uma empresa nova tem os seus em config/empresas/<slug>/.",
+    "icp": "config/icp.json",
+    "concorrentes": "config/concorrentes.json",
+    "marcas_terceiros": "config/marcas_pijama.json",
+    "mensagens": "config/mensagens/padrao.json",
+    "regioes": "config/regioes",
+    "marca": "config/marca.json"
+  }
+}

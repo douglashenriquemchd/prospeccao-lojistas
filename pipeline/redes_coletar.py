@@ -24,6 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from marcas_citadas import detectar as marcas_citadas
 from meta_api import business_discovery, LimiteAPI, CFG as META_CFG
+import perfil
 
 MAX_VARIACOES = META_CFG["max_tentativas_de_arroba_por_loja"]
 EXTRAS = META_CFG.get("tentativas_extras_se_perfil_sem_cidade", 0)   # pausas e limites ficam no meta_api
@@ -49,7 +50,7 @@ def sufixos_cidade(cidade):
     """Apelidos da cidade usados em @ de lojas (config/regioes/apelidos.json) + o nome junto."""
     k = chave_cidade(cidade)
     try:
-        ap = json.load(open(Path(__file__).resolve().parent.parent / "config/regioes/apelidos.json", encoding="utf-8"))
+        ap = json.load(open(perfil.caminho("regioes") / "apelidos.json", encoding="utf-8"))
     except FileNotFoundError:
         ap = {}
     return ap.get(k, {}).get("sufixos", []) + [k.replace(" ", "")]

@@ -20,9 +20,9 @@ from comum import normalizar_texto, normalizar_telefone
 from sql import Lote
 import places_api
 
-GENERICAS = {"moda", "modas", "loja", "lojas", "store", "boutique", "intima", "intimas", "lingerie", "lingeries",
-             "praia", "fitness", "e", "de", "da", "do", "das", "dos", "ltda", "me", "epp", "comercio", "artigos",
-             "vestuario", "roupas", "acessorios", "pijamas", "pijama", "sleepwear"}
+import perfil
+GENERICAS = {"loja", "lojas", "store", "e", "de", "da", "do", "das", "dos", "ltda", "me", "epp", "comercio", "artigos"} \
+    | set(perfil.lista("palavras_genericas_nome"))   # palavras do setor: perfil da empresa
 PREDIOS = {"shopping_mall", "supermarket", "grocery_store", "hypermarket", "department_store", "premise", "street_address", "route"}
 IG_RESERVADOS = {"p", "reel", "reels", "stories", "explore", "tv", "accounts", "share"}
 

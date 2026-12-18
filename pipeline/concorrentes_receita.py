@@ -7,9 +7,11 @@ Limite conhecido: so ve o nome fantasia (a razao social fica no arquivo
 Empresas da Receita, ainda nao baixado).
 """
 import csv, glob, json, os, re, sys, unicodedata
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import perfil
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ICP = json.load(open(os.path.join(RAIZ, "config", "icp.json"), encoding="utf-8"))
+ICP = perfil.carregar("icp")
 PREFIXOS = ("4642", "1411", "1412", "1413", "1414")
 NOME_CNAE = {"4642": "atacado vestuario", "1411": "confeccao roupa intima",
              "1412": "confeccao vestuario", "1413": "confeccao sob medida", "1414": "confeccao acessorios"}
@@ -19,7 +21,7 @@ def norm(t):
     t = unicodedata.normalize("NFKD", t or "").encode("ascii", "ignore").decode().lower()
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", t)).strip()
 
-CONC = json.load(open(os.path.join(RAIZ, "config", "concorrentes.json"), encoding="utf-8"))
+CONC = perfil.carregar("concorrentes")
 PROPRIAS = [re.compile(r"\b" + re.escape(norm(t)) + r"\b") for m in CONC["marcas_proprias"] for t in m["termos_nome"]]
 TERMOS = []
 for nivel in ("forte", "medio"):
