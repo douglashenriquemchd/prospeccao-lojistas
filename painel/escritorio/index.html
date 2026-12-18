@@ -154,9 +154,15 @@ button:focus-visible,.lab:focus-visible{outline:2px solid var(--rosa);outline-of
 body.sem-painel #linha{right:16px}
 #linha{padding-right:70px}
 #dica .xf{top:1px;right:2px;width:26px;height:26px;font-size:16px}
-#painel>.xf{position:sticky;top:-8px;float:right;margin:-12px -10px 0 8px;width:36px;height:36px;border-radius:50%;font-size:22px;background:var(--glass);border:1px solid var(--glass-b);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:5}
+#painel>.xf{position:sticky;top:-8px;float:right;margin:-12px -10px 0 8px;width:36px;height:36px;border-radius:50%;font-size:22px;background:var(--bg1);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.12);z-index:5}
 #painel .alca{display:none}
-@media (max-width:760px){#painel .alca{display:block;width:40px;height:4px;border-radius:2px;background:var(--ink2);opacity:.35;margin:-6px auto 8px}}
+#painel .lk.vt{position:sticky;top:-10px;z-index:4;display:inline-block;padding:7px 12px;margin:-4px 0 8px;border-radius:18px;font-size:13px;color:var(--ink);background:var(--bg1);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.12)}
+@media (max-width:980px){
+  #painel .alca{display:block;position:absolute;top:0;left:50%;width:120px;height:24px;margin-left:-60px;border:0;background:none;cursor:pointer;z-index:3}
+  #painel .alca::before{content:"";position:absolute;left:50%;top:8px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--ink2);opacity:.4}
+  #painel{transition:max-height .25s ease}
+  body.painel-alto #painel{max-height:calc(100% - var(--topo,110px) - 4px)} body.painel-alto #labels{visibility:hidden}
+}
 
 .rv{border-top:1px solid var(--line);padding:12px 0}
 .rv h4{margin:0;font-size:14px;font-weight:600}
@@ -770,10 +776,17 @@ document.addEventListener("input", e=>{ const i = e.target.closest?.("[data-pfbu
 document.addEventListener("keydown", e=>{ if(e.key!=="Escape") return;
   if(!$("#mais").hidden){ $("#mais").hidden=true; $("#vmais").setAttribute("aria-expanded", false); return; }
   if(!FECHADOS.has("painel") && !e.target.closest?.("input,textarea")) fechar("painel"); });
+function painelAlto(on){ document.body.classList.toggle("painel-alto", on); setTimeout(()=>W?.reenquadrar?.(), 280); }
 (()=>{ const P=$("#painel"); let t0=null;
-  P.addEventListener("touchstart", e=>{ t0 = P.scrollTop<=0 && e.touches.length===1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, {passive:true});
-  P.addEventListener("touchend", e=>{ if(!t0) return; const t=e.changedTouches[0], dx=t.clientX-t0[0], dy=t.clientY-t0[1]; t0=null;
-    if(dy>90 && Math.abs(dx)<60 && P.scrollTop<=0) fechar("painel"); }, {passive:true}); })();
+  P.addEventListener("touchstart", e=>{ if(e.touches.length!==1){ t0=null; return; } const t=e.touches[0], r=P.getBoundingClientRect();
+    t0 = {x:t.clientX, y:t.clientY, topo: t.clientY - r.top < 56, rol: P.scrollTop}; }, {passive:true});
+  P.addEventListener("touchend", e=>{ if(!t0) return; const t=e.changedTouches[0], dx=t.clientX-t0.x, dy=t.clientY-t0.y, z=t0; t0=null;
+    if(Math.abs(dx)>70 || innerWidth>980) return;
+    const alto = document.body.classList.contains("painel-alto");
+    if(dy<-50 && z.topo && !alto){ painelAlto(true); return; }
+    if(dy>80 && z.rol<=0 && P.scrollTop<=0){ if(alto) painelAlto(false); else fechar("painel"); } }, {passive:true});
+  P.addEventListener("click", e=>{ if(e.target.closest("[data-alca]")){ e.stopPropagation(); painelAlto(!document.body.classList.contains("painel-alto")); } });
+})();
 document.addEventListener("keydown", e=>{ if(e.key!=="Enter") return; const i = e.target.closest?.("[data-pfin],[data-pftxt]"); if(!i) return; e.preventDefault();
   (document.querySelector(`[data-pfadd="${CSS.escape(i.dataset.pfin||"")}"]`) || document.querySelector(`[data-pfsalvatxt="${CSS.escape(i.dataset.pftxt||"")}"]`))?.click(); });
 document.addEventListener("click", e=>{
@@ -1011,7 +1024,7 @@ function painel(){
 }
 function painelDesenhar(){
   const P = $("#painel");
-  const XP = `<button class="xf" data-fecha="painel" aria-label="Fechar o painel" title="Fechar">×</button><div class="alca" aria-hidden="true"></div>`;
+  const XP = `<button class="xf" data-fecha="painel" aria-label="Fechar o painel" title="Fechar">×</button><button class="alca" data-alca="1" aria-label="Aumentar ou diminuir o painel" title="Arraste para cima ou para baixo"></button>`;
   if(MODO){ document.body.classList.add("revisao"); P.innerHTML = XP + (MODO.tipo==="ficha" ? painelFicha() : MODO.tipo==="status" ? painelStatus() : MODO.tipo==="geral" ? painelGeral() : MODO.tipo==="andar" ? painelAndar() : MODO.tipo==="cidades" ? painelCidades() : MODO.tipo==="dia" ? painelDia() : MODO.tipo==="termo" ? painelTermo() : MODO.tipo==="meta" ? painelMeta() : MODO.tipo==="perfil" ? painelPerfil() : painelLojas()); return; }
   if(selBin){
     document.body.classList.remove("revisao");
@@ -1198,10 +1211,11 @@ document.addEventListener("click", e=>{
 });
 // ---------- caixas de informação que podem ser fechadas ----------
 const FECHADOS = new Set(["painel"]);
-function fechar(id){ FECHADOS.add(id); if(id==="painel"){ painel._k = null; $("#painel").scrollTop = 0; } estadoCaixas(); }
+function fechar(id){ FECHADOS.add(id); if(id==="painel"){ painel._k = null; $("#painel").scrollTop = 0; document.body.classList.remove("painel-alto"); } estadoCaixas(); }
 function estadoCaixas(){
   $("#painel").classList.toggle("fechado", FECHADOS.has("painel"));
   document.body.classList.toggle("sem-painel", FECHADOS.has("painel"));
+  setTimeout(()=>W?.reenquadrar?.(), 30);
 }
 // execucoes: normal, expandida ou minimizada
 let LINHA = "normal";
@@ -1215,7 +1229,7 @@ function escolher(id, leadId=null){
   if(id==="cidades"){ MODO = {tipo:"cidades"}; textos(); $("#painel").scrollTop=0; return; }
   MODO = null;
   selBin = id==="lixeira"; if(!selBin) sel = id; selLead = leadId;
-  textos(); W?.rotulos();
+  textos(); W?.rotulos(); W?.olhar?.(id);
 }
 document.addEventListener("click", e=>{
   const b = e.target.closest(".ag,.ev,.lab,.abrem"); if(b && b.dataset.id) escolher(b.dataset.id);
@@ -2336,9 +2350,37 @@ function cena(){
     const w=palco.clientWidth, h=palco.clientHeight; if(!w||!h) return;
     R.setSize(w,h,false); cam.aspect=w/h;
     cam.fov = w < 700 ? 46 : 34;
-    const desloc = innerWidth > 980 ? Math.min(180, w*.14) : 0;
-    if(desloc) cam.setViewOffset(w,h,desloc,0,w,h); else cam.clearViewOffset();
-    cam.updateProjectionMatrix(); comp2?.setSize(w,h);
+    DESL.x = innerWidth > 980 ? Math.min(180, w*.14) : 0;
+    reenquadrar(true); comp2?.setSize(w,h);
+  }
+  // celular: com o painel aberto, a cena sobe para a faixa visível entre a barra e o painel
+  const DESL = {x:0, y:0, yAlvo:0};
+  function reenquadrar(ja=false){
+    const w=palco.clientWidth, h=palco.clientHeight; if(!w||!h) return;
+    let y = 0;
+    if(innerWidth <= 980 && !document.body.classList.contains("sem-painel")){
+      const pr = palco.getBoundingClientRect(), P = document.getElementById("painel").getBoundingClientRect();
+      const topo = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--topo")) || 110;
+      const cima = topo, baixo = Math.max(cima + 60, P.top - pr.top);
+      y = Math.max(0, h/2 - (cima + baixo)/2);
+    }
+    DESL.yAlvo = y; if(ja || reduz || !mov) DESL.y = y; aplicaDesl();
+  }
+  function aplicaDesl(){
+    const w=palco.clientWidth, h=palco.clientHeight;
+    if(DESL.x || Math.abs(DESL.y) > .5) cam.setViewOffset(w,h,DESL.x,DESL.y,w,h); else cam.clearViewOffset();
+    cam.updateProjectionMatrix();
+  }
+  // gira até a mesa sem aproximar: mantém distância e altura, só muda o ponto olhado
+  function olhar(id){
+    if(em360) return;
+    let alvo = null;
+    if(id==="lixeira") alvo = LIXO.clone().setY(.6);
+    else if(id==="cidades") alvo = new THREE.Vector3(-8.45,2.15,-9);
+    else if(M3[id]) alvo = M3[id].G.position.clone().setY(1);
+    if(!alvo) return;
+    const ofs = cam.position.clone().sub(ctr.target);
+    irPara(alvo.clone().add(ofs), alvo, 900);
   }
   new ResizeObserver(tamanho).observe(palco); tamanho();
 
@@ -2414,6 +2456,7 @@ function cena(){
   function quadro(agora){
     const dt=Math.min(.05, relo.getDelta()), t=agora/1000;
     if(voo){ const k=Math.min(1,Math.max(0,(agora-voo.ini)/voo.dur)), e=ease(k); cam.position.lerpVectors(voo.p0,voo.p1,e); ctr.target.lerpVectors(voo.a0,voo.a1,e); if(k>=1) voo=null; }
+    if(Math.abs(DESL.y-DESL.yAlvo) > .5){ DESL.y += (DESL.yAlvo-DESL.y)*Math.min(1, dt*8); aplicaDesl(); }
     ctr.update();
     if(mov){
       if(agua) agua.material.uniforms.time.value += dt*.35;
@@ -2471,7 +2514,7 @@ function cena(){
   $("#carregando").remove();
   requestAnimationFrame(quadro);
   setInterval(luz, 60000);
-  W = {aplicar, focar, vista, luz, rotulos, cam, ctr, quadro:()=>{ try{ return qdC.toDataURL("image/png"); }catch(_){ return null; } }}; window.__sede = W;
+  W = {aplicar, focar, olhar, reenquadrar, vista, luz, rotulos, cam, ctr, quadro:()=>{ try{ return qdC.toDataURL("image/png"); }catch(_){ return null; } }}; window.__sede = W;
 }
 // no celular o painel Visão geral abre junto com o 3D
 estadoCaixas(); iniciar3D();
