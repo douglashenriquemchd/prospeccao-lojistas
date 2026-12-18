@@ -39,6 +39,18 @@ Ordem (cada etapa so dentro do seu limite do dia; bateu o limite = pula para a p
    (python3 -c "import json;d=json.load(open('config/icp.json'))['prioridade'];print(json.dumps(d))" gera o bloco; chaves extras sao ignoradas).
 1. Decisoes do humano: leads em que o humano escolheu "Conferir no Maps" entram primeiro na fila do Localizador; "Manter" segue o funil.
 2. Validador de CNPJ: leads 'bruto' (pipeline/2_cnpj.py, BrasilAPI com 1 s entre consultas).
+2b. Busca na web (antes do Localizador, sem custo de cota do Google; limites em limites_por_etapa.busca_web):
+   Fila: leads 'validado' sem Instagram e sem evidencia busca_web nos ultimos 30 dias, por prioridade_pontos desc. No maximo 25 buscas/dia, 2 por loja.
+   a) Ferramenta WebSearch com "\"<nome fantasia>\" <cidade> instagram". Aceite um @ so se o resultado ligar o perfil ao nome E a cidade da loja.
+      Achou: confirme com 1 leitura pela API oficial (pipeline/meta_api.py; bio ou posts citam a cidade/endereco). Confirmou = canal instagram 'confirmado',
+      origem "busca na web: <url>", e a loja segue para o Analista de redes. Nao confirmou = nao grava o @.
+   b) Se ainda faltar prova de pijama: "\"<nome>\" <cidade> pijama". Pagina da propria loja (site, catalogo) mostrando pijama = vende_pijama 'provavel'
+      (vira 'sim' so com o Analista de redes). Marketplace ou pagina de terceiros sem cidade nao conta.
+   c) Toda busca grava evidencias (etapa busca_web, campo busca_web, valor = consulta + o que achou ou "nada", fonte = urls). Nunca invente @, site ou telefone.
+   d) Nada achado = segue para o Localizador (Google Maps) normalmente.
+   e) Rechecagem (ate 3 por dia): descartadas com motivo "sem pijama nos posts". Se a web mostrar a propria loja vendendo pijama, mande para revisao humana
+      (proxima_acao "A verificar: web mostra pijama", com revisao_achado/sugestao); nunca reabra sozinho.
+   Lojas sem CNPJ ativo nao entram (regra 3a).
 3. Localizador: some o consumo google_places de hoje e do mes (tabela consumo, fuso America/Sao_Paulo) e exporte PLACES_USADAS_HOJE / PLACES_USADAS_MES.
    Fila, nesta ordem: (a) leads com proxima_acao citando "Google Maps" ou "Conferir no Maps" (pedido do humano), mesmo que ja tenham Instagram;
    (b) leads 'validado' sem canal instagram; em ambos, so quem ainda nao tem evidencia campo='google_maps'. Dentro de cada grupo: pontos da receita_estab desc.

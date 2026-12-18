@@ -81,6 +81,18 @@
         "Palhoca",
         "Biguacu"
       ]
+    },
+    "busca_web": {
+      "_descricao": "Busca na web antes do Google Maps (aprovada em 18/12/2026). Sem custo de cota do Google; gasta so uso do Claude.",
+      "max_buscas_por_dia": 25,
+      "max_buscas_por_loja": 2,
+      "refazer_apos_dias": 30,
+      "consultas": [
+        "\"<nome>\" <cidade> instagram",
+        "\"<nome>\" <cidade> pijama"
+      ],
+      "rechecar_descartadas_sem_pijama": true,
+      "rechecar_max_por_dia": 3
     }
   },
   "orcamento_mensal_brl": {
