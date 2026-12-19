@@ -77,6 +77,9 @@ def ler_clientes(caminho):
 
     inome, icid = achar("fantasia", "nome", "cliente", "razao"), achar("cidade", "municipio")
     itel, iig = achar("telefone", "celular", "whats", "fone"), achar("instagram")
+    iend, inum, ibai = achar("endereco", "logradouro", "rua"), achar("numero", "num"), achar("bairro")
+    icep, iuf = achar("cep"), achar("uf", "estado")
+    iult = achar("ultima compra", "ultimo pedido", "ult compra", "ultima venda", "data ultima", "ultimo faturamento")
     clientes, vistos = [], set()
     for r in corpo:
         v = r[icnpj] if icnpj < len(r) else ""
@@ -88,8 +91,67 @@ def ler_clientes(caminho):
         vistos.add(c)
         pega = (lambda i: (r[i].strip() if i is not None and i < len(r) else "") or None)
         clientes.append({"cnpj": c, "nome": pega(inome), "cidade": pega(icid), "telefone": pega(itel),
-                         "instagram": pega(iig)})
+                         "instagram": pega(iig), "endereco": pega(iend), "numero": pega(inum), "bairro": pega(ibai),
+                         "cep": so_digitos(pega(icep) or "") or None, "uf": pega(iuf), "ultima_compra": data(pega(iult))})
     return clientes, contagem[icnpj], len(corpo)
+
+
+def data(v):
+    """dd/mm/aaaa, dd/mm/aa, aaaa-mm-dd (com ou sem hora) -> 'aaaa-mm-dd' ou None."""
+    if not v:
+        return None
+    v = v.strip().split(" ")[0].split("T")[0]
+    m = re.match(r"^(\d{4})-(\d{1,2})-(\d{1,2})$", v) or None
+    if m:
+        a, mes, d = m.groups()
+    else:
+        m = re.match(r"^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})$", v)
+        if not m:
+            return None
+        d, mes, a = m.groups()
+        a = ("20" + a) if len(a) == 2 else a
+    try:
+        return date(int(a), int(mes), int(d)).isoformat()
+    except ValueError:
+        return None
+
+
+def endereco_cliente(c, d):
+    """Endereco do relatorio; o que faltar vem da Receita (BrasilAPI)."""
+    rua = c.get("endereco") or " ".join(x for x in (d.get("descricao_tipo_de_logradouro"), d.get("logradouro")) if x)
+    num = c.get("numero") or (d.get("numero") if not c.get("endereco") else None)
+    bairro = c.get("bairro") or d.get("bairro")
+    cidade = c.get("cidade") or d.get("municipio")
+    uf = c.get("uf") or d.get("uf")
+    cep = c.get("cep") or re.sub(r"\D", "", str(d.get("cep") or "")) or None
+    rua_num = ", ".join(x for x in (rua, num) if x)
+    texto = ", ".join(x for x in (rua_num, bairro, f"{cidade} - {uf}" if cidade and uf else cidade, cep) if x)
+    return {"endereco": rua_num or None, "bairro": bairro, "cidade": cidade, "uf": uf, "cep": cep, "texto": texto}
+
+
+def geolocalizar(clientes, dados, cache_path):
+    """Coordenada de cada cliente (Google, cota de geocodificacao; cache em disco: 1 busca por cliente, uma vez)."""
+    import places_api
+    cache = json.load(open(cache_path, encoding="utf-8")) if Path(cache_path).exists() else {}
+    feitas = 0
+    for c in clientes:
+        e = endereco_cliente(c, dados.get(c["cnpj"]) or {})
+        c["_end"] = e
+        if c["cnpj"] in cache or not e["texto"]:
+            continue
+        try:
+            cache[c["cnpj"]] = places_api.geocodificar(e["texto"]) or {"nao_achou": e["texto"]}
+            feitas += 1
+        except places_api.LimitePlaces as err:
+            print("geocodificacao parou:", err)
+            break
+        json.dump(cache, open(cache_path, "w", encoding="utf-8"), ensure_ascii=False)
+        time.sleep(0.2)
+    for c in clientes:
+        g = cache.get(c["cnpj"]) or {}
+        if g.get("lat") is not None:
+            c["_geo"] = g
+    return feitas
 
 
 def consultar(cnpj):
@@ -245,25 +307,44 @@ def relatorio(r):
 
 
 def sql_carga(clientes, dados, empresa_id=1):
+    """Carga/atualizacao de clientes_<empresa>: insere os novos e atualiza endereco, coordenada e ultima compra
+    dos que ja existem (reimportar o relatorio todo mes e seguro)."""
     def q(v):
-        return "null" if v in (None, "") else "'" + str(v).replace("'", "''") + "'"
+        if v is None or v == "":
+            return "null"
+        if isinstance(v, (int, float)):
+            return str(v)
+        return "'" + str(v).replace("'", "''") + "'"
     vals = []
     for c in clientes:
         d = dados.get(c["cnpj"]) or {}
+        e = c.get("_end") or endereco_cliente(c, d)
+        g = c.get("_geo") or {}
         nome = c["nome"] or d.get("nome_fantasia") or d.get("razao_social")
-        cid = c["cidade"] or d.get("municipio")
+        cid = e["cidade"]
         tel = normalizar_telefone(c["telefone"]) if c["telefone"] else None
         ig = (c["instagram"] or "").strip().lstrip("@").lower() or None
         situ = "ativo" if (d.get("descricao_situacao_cadastral") or "ATIVA").upper() == "ATIVA" else "cnpj_inativo"
+        fonte = ("google places (geocodificacao): " + g.get("endereco_google", ""))[:200] if g else None
         vals.append(f"({empresa_id},{q(c['cnpj'])},{q(nome)},{q(normalizar_texto(nome or ''))},{q(cid)},"
-                    f"{q(normalizar_texto(cid or ''))},{q(tel)},{q(ig)},{q(situ)},"
-                    f"'lista de clientes ativos enviada pelo humano em {date.today().isoformat()}')")
+                    f"{q(normalizar_texto(cid or ''))},{q(tel)},{q(ig)},{q(situ)},{q(c.get('ultima_compra'))}::date,"
+                    f"{q(e['endereco'])},{q(e['bairro'])},{q(e['cep'])},{q(e['uf'])},{q(g.get('lat'))}::float8,"
+                    f"{q(g.get('lng'))}::float8,{q(g.get('precisao'))},{q(fonte)},"
+                    f"'relatorio de clientes enviado pelo humano em {date.today().isoformat()}')")
     if not vals:
         return "-- nenhum cliente\n"
+    cols = ("empresa_id, cnpj, nome, nome_normalizado, cidade, cidade_normalizada, telefone, instagram, situacao, "
+            "ultima_compra, endereco, bairro, cep, uf, lat, lng, geo_precisao, geo_fonte, origem")
     return ("begin;\nset local pipeline.etapa = 'perfil_clientes';\n"
-            "insert into clientes_anna_kock (empresa_id, cnpj, nome, nome_normalizado, cidade, cidade_normalizada, "
-            "telefone, instagram, situacao, origem)\nselect * from (values\n" + ",\n".join(vals) +
-            "\n) v(empresa_id, cnpj, nome, nome_normalizado, cidade, cidade_normalizada, telefone, instagram, situacao, origem)\n"
+            f"create temp table _cli on commit drop as select * from (values\n" + ",\n".join(vals) + f"\n) v({cols});\n"
+            "update clientes_anna_kock k set nome = coalesce(v.nome, k.nome), cidade = coalesce(v.cidade, k.cidade), "
+            "situacao = v.situacao, ultima_compra = coalesce(v.ultima_compra, k.ultima_compra), "
+            "endereco = coalesce(v.endereco, k.endereco), bairro = coalesce(v.bairro, k.bairro), cep = coalesce(v.cep, k.cep), "
+            "uf = coalesce(v.uf, k.uf), lat = coalesce(v.lat, k.lat), lng = coalesce(v.lng, k.lng), "
+            "geo_precisao = coalesce(v.geo_precisao, k.geo_precisao), geo_fonte = coalesce(v.geo_fonte, k.geo_fonte), "
+            "geo_em = case when v.lat is not null then now() else k.geo_em end\n"
+            "  from _cli v where k.cnpj = v.cnpj and k.empresa_id = v.empresa_id;\n"
+            f"insert into clientes_anna_kock ({cols}, geo_em)\nselect {cols}, case when lat is not null then now() end from _cli v\n"
             "where not exists (select 1 from clientes_anna_kock k where k.cnpj = v.cnpj and k.empresa_id = v.empresa_id);\n"
             "commit;\n")
 
@@ -274,6 +355,7 @@ def main():
     ap.add_argument("--saida", required=True)
     ap.add_argument("--cache")
     ap.add_argument("--max-consultas", type=int, default=400)
+    ap.add_argument("--geo", action="store_true", help="coordenada de cada cliente para o mapa (cota de geocodificacao)")
     a = ap.parse_args()
     out = Path(a.saida)
     out.mkdir(parents=True, exist_ok=True)
@@ -282,6 +364,15 @@ def main():
     dados, feitas = enriquecer(clientes, a.cache or str(out / "cache_brasilapi.json"), a.max_consultas)
     r = analisar(clientes, dados)
     r["consultas_brasilapi"] = feitas
+    if a.geo:
+        r["geocodificacoes"] = geolocalizar(clientes, dados, str(out / "cache_geo.json"))
+        r["com_coordenada"] = sum(1 for c in clientes if c.get("_geo"))
+        print(f"{r['geocodificacoes']} geocodificacoes; {r['com_coordenada']} de {len(clientes)} clientes no mapa")
+    hoje = date.today()
+    lim = date(hoje.year - 1, hoje.month, min(hoje.day, 28)).isoformat()
+    r["ultima_compra"] = {"com_data": sum(1 for c in clientes if c.get("ultima_compra")),
+                          "ativos_12_meses": sum(1 for c in clientes if c.get("ultima_compra") and c["ultima_compra"] >= lim),
+                          "sem_compra_12_meses": sum(1 for c in clientes if c.get("ultima_compra") and c["ultima_compra"] < lim)}
     json.dump(r, open(out / "perfil_clientes.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     (out / "perfil_clientes.md").write_text(relatorio(r), encoding="utf-8")
     (out / "clientes_carga.sql").write_text(sql_carga(clientes, dados), encoding="utf-8")

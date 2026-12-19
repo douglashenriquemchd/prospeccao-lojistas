@@ -40,6 +40,11 @@ Ordem (cada etapa so dentro do seu limite do dia; bateu o limite = pula para a p
    (python3 -c "import json;d=json.load(open('config/icp.json'))['prioridade'];print(json.dumps(d))" gera o bloco; chaves extras sao ignoradas).
 1. Decisoes do humano: leads em que o humano escolheu "Conferir no Maps" entram primeiro na fila do Localizador; "Manter" segue o funil.
 2. Validador de CNPJ: leads 'bruto' (pipeline/2_cnpj.py, BrasilAPI com 1 s entre consultas).
+2a. Proximidade de clientes ativos (logo depois do Validador; regra do humano, 18/12/2026; ver .claude/agents/proximidade.md):
+   some o consumo google_geocodificacao de hoje e do mes (tabela consumo, fuso America/Sao_Paulo) e exporte GEO_USADAS_HOJE / GEO_USADAS_MES;
+   `python3 pipeline/proximidade.py --consulta`, rode no Supabase, salve o JSON em <scratchpad>/prox.json,
+   `python3 pipeline/proximidade.py <scratchpad>/prox.json <scratchpad>/prox.sql` e aplique o SQL. Loja a ate proximidade.raio_km
+   (linha reta) de cliente ativo vira 'perto_de_cliente' e espera o humano no escritorio. O Maestro NUNCA libera nem descarta essas lojas.
 2b. Busca na web (antes do Localizador, sem custo de cota do Google; limites em limites_por_etapa.busca_web):
    Fila: leads 'validado' sem Instagram e sem evidencia busca_web nos ultimos 30 dias, por prioridade_pontos desc. No maximo 25 buscas/dia, 2 por loja.
    a) Ferramenta WebSearch com "\"<nome fantasia>\" <cidade> instagram". Aceite um @ so se o resultado ligar o perfil ao nome E a cidade da loja.
@@ -89,7 +94,7 @@ Nao faca commit; nao altere config nem criterios (sugestoes vao no resumo).
 
 ## Rodada extra (tarefa agendada "Maestro rodada extra", 12h41 e 16h41)
 Aprovada pelo humano em 18/12/2026 para dar mais atividade sem gastar: so as etapas cujo limite e por hora ou por rodada (config/maestro.json -> rodadas.extras).
-Passos da rotina diaria que entram: 00 (perfil), 0 (freios), 0b (clientes e prioridades), 2 (Validador de CNPJ), 3a (CNPJ pela base da Receita, sem Maps),
+Passos da rotina diaria que entram: 00 (perfil), 0 (freios), 0b (clientes e prioridades), 2 (Validador de CNPJ), 2a (proximidade SEM Google: `proximidade.py <prox.json> <prox.sql> --sem-google`, so a conferencia no banco), 3a (CNPJ pela base da Receita, sem Maps),
 4 (Analista de redes: some as consultas meta_graph da ULTIMA HORA em consumo e exporte META_USADAS_ULTIMA_HORA; ate 30 perfis e 40 consultas na rodada),
 5 (Cacador de WhatsApp), 6 (Redator) e 8 (prioridades, execucoes, consumo, estado_agentes).
 NAO entram: Localizador, Cacador do Maps, busca na web, Cacador (lote novo) e resumo semanal. Google Maps e busca na web so na rodada das 8h47.

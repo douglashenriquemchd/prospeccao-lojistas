@@ -7,7 +7,8 @@ Antes de qualquer envio, TODAS as travas abaixo precisam passar. Enquanto config
 "whatsapp.habilitado" for false, o resultado e so um plano (o que seria enviado e o que esta bloqueado).
   1. lote com aprovacao humana registrada (lotes.aprovado_envio_em e aprovado_por)
   2. mensagem com status 'aprovada' e para numero 'confirmado'
-  3. numero/CNPJ sem opt-out
+  3. numero/CNPJ sem opt-out; loja nao esta 'perto_de_cliente' nem a ate raio_km de um cliente ativo
+     sem liberacao humana (regra de proximidade, conferida de novo aqui: o cliente pode ter sido importado depois)
   4. limite diario (envios_por_dia_inicial ... teto) e freios do Maestro
   5. numero exclusivo de prospeccao + modelo aprovado pela Meta + orcamento > 0
 Respostas: SAIR/PARAR/... -> opt-out imediato. Positiva -> encaminhar ao vendedor; negativa -> sem interesse; ambigua -> revisao humana. Sem follow-up (modelo unico).
@@ -19,7 +20,9 @@ from comum import RAIZ
 
 SQL_ESTADO = """select json_build_object(
  'lote', (select row_to_json(x) from lotes x where id = '{lote}'),
- 'mensagens', (select coalesce(json_agg(m),'[]') from mensagens m where lote_id = '{lote}' and status in ('rascunho','aprovada')),
+ 'mensagens', (select coalesce(json_agg(m),'[]') from (select m.*, l.status as lead_status, l.proximidade_decisao,
+     case when l.lat is not null then cliente_mais_proximo(l.lat, l.lng, l.empresa_id, {meses}) end as cliente_proximo
+     from mensagens m join leads l on l.id = m.lead_id where m.lote_id = '{lote}' and m.status in ('rascunho','aprovada')) m),
  'opt_out', (select coalesce(json_agg(o),'[]') from opt_out o),
  'enviadas_hoje', (select count(*) from mensagens where enviada_em::date = current_date),
  'enviadas_lote', (select count(*) from mensagens where lote_id = '{lote}' and status = 'enviada'))"""
@@ -60,6 +63,12 @@ def main():
     for m in estado.get("mensagens", []):
         motivo = []
         if m["status"] != "aprovada": motivo.append("mensagem nao aprovada")
+        if m.get("lead_status") == "perto_de_cliente":
+            motivo.append("loja perto de cliente ativo: esperando decisao humana")
+        cp = m.get("cliente_proximo") or {}
+        if (cp.get("distancia_km") is not None and float(cp["distancia_km"]) <= cfg["proximidade"]["raio_km"]
+                and m.get("proximidade_decisao") != "liberado"):
+            motivo.append(f"a {cp['distancia_km']} km do cliente ativo {cp.get('nome')}: rodar a etapa de proximidade")
         if ("telefone", m["para"]) in opt or ("whatsapp", m["para"]) in opt: motivo.append("opt-out")
         if not motivo and not gerais and prontas >= vagas: motivo.append("limite diario")
         if not motivo and not gerais: prontas += 1

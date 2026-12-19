@@ -22,7 +22,7 @@ URL = "https://places.googleapis.com/v1/places:searchText"
 CAMPOS = ",".join("places." + c for c in (
     "id", "displayName", "formattedAddress", "businessStatus", "primaryType", "types",
     "websiteUri", "nationalPhoneNumber", "internationalPhoneNumber", "googleMapsUri",
-    "rating", "userRatingCount"))   # nota e avaliacoes: mesmo nivel Enterprise, sem custo a mais
+    "rating", "userRatingCount", "location"))   # nota e avaliacoes: mesmo nivel Enterprise, sem custo a mais
 BR = ZoneInfo("America/Sao_Paulo")
 _nesta_execucao = 0
 
@@ -94,6 +94,66 @@ def buscar(texto, page_size=5):
     e.pop("ultimo_erro", None)
     ESTADO.parent.mkdir(exist_ok=True); ESTADO.write_text(json.dumps(e, indent=1))
     return dados.get("places", [])
+
+
+GEO = json.loads((RAIZ / "config/maestro.json").read_text(encoding="utf-8"))["limites_por_etapa"]["geocodificacao"]
+GEO_ESTADO = RAIZ / ".estado" / "geocodificacao.json"
+GEO_CAMPOS = "places.formattedAddress,places.location,places.types"   # nivel Pro: sem site/telefone
+_geo_execucao = 0
+PRECISAO = [("endereco", {"street_address", "premise", "subpremise", "establishment", "point_of_interest", "store",
+                          "shopping_mall"}), ("rua", {"route", "intersection"}), ("cep", {"postal_code"}),
+            ("bairro", {"sublocality", "sublocality_level_1", "neighborhood"})]
+
+
+def precisao(tipos):
+    t = set(tipos or [])
+    for nome, conj in PRECISAO:
+        if t & conj:
+            return nome
+    return "cidade"
+
+
+def geocodificar(endereco):
+    """Endereco em texto -> {"lat", "lng", "precisao", "endereco_google"} ou None. 1 busca na cota de geocodificacao
+    (separada da cota do Localizador). Teto por dia/mes/execucao em limites_por_etapa.geocodificacao; o agente passa
+    o consumo do banco em GEO_USADAS_HOJE / GEO_USADAS_MES."""
+    global _geo_execucao
+    if not GEO.get("habilitado"):
+        raise LimitePlaces("geocodificacao desligada (config/maestro.json)")
+    try:
+        e = json.loads(GEO_ESTADO.read_text())
+    except (FileNotFoundError, ValueError):
+        e = {"buscas": []}
+    agora = datetime.now(BR)
+    datas = [datetime.fromisoformat(t).astimezone(BR) for t in e["buscas"]]
+    hoje = max(sum(d.date() == agora.date() for d in datas), int(os.environ.get("GEO_USADAS_HOJE", 0) or 0))
+    mes = max(sum((d.year, d.month) == (agora.year, agora.month) for d in datas), int(os.environ.get("GEO_USADAS_MES", 0) or 0))
+    if hoje >= GEO["max_por_dia"] or mes >= GEO["max_por_mes"] or _geo_execucao >= GEO["max_por_execucao"]:
+        raise LimitePlaces(f"teto da geocodificacao atingido (hoje {hoje}, mes {mes}, execucao {_geo_execucao})")
+    corpo = json.dumps({"textQuery": endereco, "languageCode": "pt-BR", "regionCode": "BR", "pageSize": 1}).encode()
+    req = urllib.request.Request(URL, data=corpo, method="POST", headers={
+        "Content-Type": "application/json", "X-Goog-FieldMask": GEO_CAMPOS,
+        "X-Goog-Api-Key": os.environ.get("GOOGLE_PLACES_KEY", "injetada-pelo-proxy")})
+    limite = datetime.now(timezone.utc) - timedelta(days=40)
+    e["buscas"] = [t for t in e["buscas"] if datetime.fromisoformat(t) > limite] + [datetime.now(timezone.utc).isoformat()]
+    _geo_execucao += 1
+    GEO_ESTADO.parent.mkdir(exist_ok=True); GEO_ESTADO.write_text(json.dumps(e))
+    try:
+        with urllib.request.urlopen(req, timeout=40) as r:
+            lugares = json.loads(r.read()).get("places", [])
+    except urllib.error.HTTPError as err:
+        if err.code in (403, 429):
+            raise LimitePlaces(f"HTTP {err.code}: {(err.read() or b'')[:200].decode('utf-8', 'replace')}")
+        raise
+    if not lugares or not lugares[0].get("location"):
+        return None
+    p = lugares[0]
+    return {"lat": p["location"]["latitude"], "lng": p["location"]["longitude"], "precisao": precisao(p.get("types")),
+            "endereco_google": p.get("formattedAddress", "")}
+
+
+def geocodificacoes_nesta_execucao():
+    return _geo_execucao
 
 
 def buscas_nesta_execucao():

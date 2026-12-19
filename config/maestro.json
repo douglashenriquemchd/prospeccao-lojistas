@@ -94,6 +94,16 @@
       ],
       "rechecar_descartadas_sem_pijama": true,
       "rechecar_max_por_dia": 3
+    },
+    "geocodificacao": {
+      "_nota": "Endereco -> coordenada para o mapa de clientes e a regra de proximidade. Google Places Text Search so com location/formattedAddress/types (nivel Pro, cota gratuita propria, separada da cota Enterprise do Localizador). Clientes: uma vez por cliente. Lojas: uma vez por loja, so na rodada completa.",
+      "habilitado": true,
+      "max_por_dia": 400,
+      "max_por_mes": 1500,
+      "max_por_execucao": 400,
+      "cota_gratuita_mes": 5000,
+      "recurso_consumo": "google_geocodificacao",
+      "max_lojas_por_rodada": 40
     }
   },
   "orcamento_mensal_brl": {
@@ -284,5 +294,10 @@
       ],
       "fora": "Google Maps (Localizador e Cacador do Maps), busca na web e Cacador: limite diario, so na rodada completa."
     }
+  },
+  "proximidade": {
+    "_nota": "Loja a ate raio_km (linha reta) de um cliente ativo vai para a revisao humana (status perto_de_cliente). Cliente ativo = comprou nos ultimos cliente_ativo_meses. Decisao do humano em 18/12/2026.",
+    "raio_km": 3,
+    "cliente_ativo_meses": 12
   }
 }

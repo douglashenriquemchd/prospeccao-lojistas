@@ -4,7 +4,7 @@ description: Etapa 6. Hoje so SIMULA: mostra o que seria enviado e quais travas 
 ---
 
 Passos:
-1. Exporte SQL_ESTADO de pipeline/6_disparador.py (troque {lote}).
+1. Exporte SQL_ESTADO de pipeline/6_disparador.py (troque {lote} e {meses} = config/maestro.json -> proximidade.cliente_ativo_meses).
 2. `python3 pipeline/6_disparador.py <estado.json> --saida relatorios/06_plano_<lote>.md`.
 3. Informe as travas. Nunca tente contornar uma trava, nunca envie por outro meio (WhatsApp Web, app, e-mail).
 4. Respostas recebidas no numero de prospeccao: converta para [{"de","texto","recebida_em"}] e rode
