@@ -61,13 +61,14 @@
       "_nota": "Localizador (Google Places Text Search, nivel Enterprise por pedir site e telefone). Cota gratuita: 1.000 buscas/mes. Teto interno abaixo disso; o mesmo limite fica configurado como cota diaria no Google Cloud.",
       "modo": "cota_gratuita",
       "cota_gratuita_mes": 1000,
-      "max_buscas_por_dia": 30,
+      "max_buscas_por_dia": 40,
       "max_buscas_por_mes": 900,
       "max_buscas_por_execucao": 40,
-      "habilitado": true
+      "habilitado": true,
+      "_nota_dias_uteis": "So de segunda a sexta (decisao do humano, 19/12/2026): 40/dia x ~22 dias uteis cabe nos 900/mes, abaixo da cota gratuita de 1.000."
     },
     "cacador_maps": {
-      "_nota": "Cacador do Maps: busca '<termo> em <cidade>' no Google Places. Usa a MESMA cota do google_places (30/dia, 900/mes). O Localizador tem prioridade; o Cacador do Maps usa a sobra do dia, ate max_buscas_por_dia. Cada termo e cidade e buscado uma vez por onda (refazer so apos 90 dias).",
+      "_nota": "Cacador do Maps: busca '<termo> em <cidade>' no Google Places. Usa a MESMA cota do google_places (40/dia em dias uteis, 900/mes). O Localizador tem prioridade; o Cacador do Maps usa a sobra do dia, ate max_buscas_por_dia. Cada termo e cidade e buscado uma vez por onda (refazer so apos 90 dias).",
       "max_buscas_por_dia": 8,
       "refazer_busca_apos_dias": 90,
       "termos": [
@@ -85,7 +86,7 @@
     },
     "busca_web": {
       "_descricao": "Busca na web antes do Google Maps (aprovada em 18/12/2026). Sem custo de cota do Google; gasta so uso do Claude.",
-      "max_buscas_por_dia": 25,
+      "max_buscas_por_dia": 35,
       "max_buscas_por_loja": 2,
       "refazer_apos_dias": 30,
       "consultas": [
@@ -274,14 +275,15 @@
     "_nota_geral": "Nota 0-100 = media dos medidores com dado (verde 100, amarelo 50, vermelho 0). Geral: verde 75+, amarelo 45-74, vermelho abaixo de 45."
   },
   "rodadas": {
-    "_descricao": "Rodadas automaticas por dia (aprovado pelo humano em 18/12/2026). Todas respeitam os mesmos limites; nenhuma envia mensagem.",
+    "_descricao": "Rodadas automaticas, so de segunda a sexta (aprovado pelo humano em 18/12 e 19/12/2026). Todas respeitam os mesmos limites; nenhuma envia mensagem. Sabado e domingo: nada roda.",
     "completa": {
-      "horario": "08:47 America/Sao_Paulo",
+      "horario": "08:47 America/Sao_Paulo, segunda a sexta",
       "tarefa": "Maestro diario",
       "etapas": "todas (Rotina diaria automatica em .claude/agents/maestro.md)"
     },
     "extras": {
       "horarios": [
+        "10:41 America/Sao_Paulo",
         "12:41 America/Sao_Paulo",
         "16:41 America/Sao_Paulo"
       ],
@@ -293,7 +295,8 @@
         "redator"
       ],
       "fora": "Google Maps (Localizador e Cacador do Maps), busca na web e Cacador: limite diario, so na rodada completa."
-    }
+    },
+    "dias": "segunda a sexta"
   },
   "proximidade": {
     "_nota": "Loja a ate raio_km (linha reta) de um cliente ativo vai para a revisao humana (status perto_de_cliente). Cliente ativo = comprou nos ultimos cliente_ativo_meses. Decisao do humano em 18/12/2026.",
