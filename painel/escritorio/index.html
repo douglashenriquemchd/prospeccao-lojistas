@@ -271,6 +271,9 @@ ul.pi{margin:8px 0 2px;padding-left:0;list-style:none;font-size:12.5px} ul.pi li
 #mapa .tip{position:absolute;left:8px;bottom:8px;right:48px;background:#fff;color:#3c3c3c;border:1px solid var(--line);border-radius:12px;padding:9px 11px;font-size:12.5px;box-shadow:0 6px 18px rgba(0,0,0,.08)}
 #mapa .tip b{display:block;font-size:13px} #mapa .tip small{color:#6f7277} #mapa .tip .lk{color:var(--rosa2)}
 #mapa .vazio{position:absolute;left:12px;right:52px;top:12px;background:rgba(255,255,255,.94);border-radius:8px;padding:8px 10px;font-size:12px;color:#3c3c3c}
+#painel details.uf{border-top:1px solid var(--line)} #painel details.uf summary{display:flex;justify-content:space-between;align-items:center;padding:9px 2px;cursor:pointer;font-weight:600}
+#painel details.uf .qt{font-weight:400;color:var(--ink2)} #painel details.uf .qt b{color:var(--ink);font-weight:600;font-size:15px}
+#painel ul.cids{margin:0 0 8px;padding:0} #painel ul.cids li{display:flex;justify-content:space-between;align-items:center;padding:5px 2px 5px 12px;border:0}
 .mleg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11.5px;color:var(--ink2);margin:4px 0 8px}
 .mleg span{display:inline-flex;align-items:center;gap:5px} .mleg i{width:10px;height:10px;border-radius:50%;display:inline-block}
 .mfil{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0} .mfil button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 10px;font-size:12px;color:var(--ink);cursor:pointer}
@@ -1070,9 +1073,28 @@ function painelMapa(){
     <div id="mapa"><svg id="mapsvg" class="${vb[2]<250?"zoom":""}" viewBox="${vb.map(v=>v.toFixed(3)).join(" ")}" preserveAspectRatio="xMidYMid meet">${mun}${ufs}${raios}${pts}</svg>
       <div class="zm"><button data-mz="1" title="Aproximar">+</button><button data-mz="-1" title="Afastar">−</button><button data-mz="0" title="Enquadrar tudo">⤢</button></div>${vazio}${tip}</div>
     <div class="mleg"><span><i style="background:var(--rosa)"></i>Cliente ativo</span><span><i style="background:rgba(187,112,107,.25);border:1px dashed var(--rosa)"></i>Raio de ${esc(String(PROX.raio_km).replace(".",","))} km</span><span><i style="background:#fff;border:1.5px solid #9aa0a6"></i>Sem compra recente</span><span><i style="background:#3c3c3c"></i>Loja em prospecção</span><span><i style="background:#d64545"></i>Perto de cliente</span><span><i style="background:var(--salvia)"></i>Liberada por você</span></div>
+    ${blocoEstados(d.clientes||[])}
     ${perto.length?`<h3>Esperando a sua decisão (${perto.length})</h3>${pend}<p class="mt">Liberar devolve a loja à etapa em que estava. Descartar protege o cliente e guarda o motivo. A mesma decisão aparece na sala de aprovação.</p>`:""}
     ${d.sem_coordenada?`<p class="mt">${esc(d.sem_coordenada)} cliente(s) ainda sem posição no mapa (endereço não encontrado).</p>`:""}
     <p class="mt">Distância em linha reta. A posição vem do endereço da Receita ou do relatório, localizado no Google. Arraste para mover e use + e − para aproximar.</p>`;
+}
+// clientes por estado -> cidades, sempre do maior para o menor
+const chaveCid = c => String(c||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim() || "sem cidade";
+const nomeCid = c => String(c||"").toLowerCase().replace(/(^|\s|-)(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).replace(/\b(De|Da|Do|Das|Dos|E)\b/g,x=>x.toLowerCase());
+const UFN = {AC:"Acre",AL:"Alagoas",AP:"Amapá",AM:"Amazonas",BA:"Bahia",CE:"Ceará",DF:"Distrito Federal",ES:"Espírito Santo",GO:"Goiás",MA:"Maranhão",MT:"Mato Grosso",MS:"Mato Grosso do Sul",MG:"Minas Gerais",PA:"Pará",PB:"Paraíba",PR:"Paraná",PE:"Pernambuco",PI:"Piauí",RJ:"Rio de Janeiro",RN:"Rio Grande do Norte",RS:"Rio Grande do Sul",RO:"Rondônia",RR:"Roraima",SC:"Santa Catarina",SP:"São Paulo",SE:"Sergipe",TO:"Tocantins"};
+function blocoEstados(cs){
+  if(!cs.length) return "";
+  const est = {};
+  cs.forEach(c=>{ const uf = (c.uf||"").toUpperCase() || "Sem estado", cid = nomeCid(c.cidade) || "Sem cidade", ck = chaveCid(c.cidade);
+    const e = est[uf] ||= {uf, ativos:0, total:0, cid:{}}; const k = e.cid[ck] ||= {nome:cid, chave:ck, ativos:0, total:0};
+    if(/[^\x00-\x7f]/.test(cid) && !/[^\x00-\x7f]/.test(k.nome)) k.nome = cid;
+    e.total++; k.total++; if(c.ativo){ e.ativos++; k.ativos++; } });
+  const ord = (a,b) => b.ativos-a.ativos || b.total-a.total || a.nome?.localeCompare?.(b.nome) || 0;
+  const lista = Object.values(est).sort((a,b)=>b.ativos-a.ativos || b.total-a.total || a.uf.localeCompare(b.uf));
+  const n = (e) => `<b>${e.ativos}</b>${e.total>e.ativos?`<small> · ${e.total} no total</small>`:""}`;
+  return `<h3>Clientes por estado</h3><p class="mt" style="margin:2px 0 6px">Clientes ativos (compra nos últimos ${esc(PROX.cliente_ativo_meses)} meses). Toque no estado para ver as cidades e na cidade para ver no mapa.</p>
+    ${lista.map(e=>`<details class="grp uf" data-k="uf-${esc(e.uf)}"><summary><span>${esc(UFN[e.uf] ? UFN[e.uf]+" ("+e.uf+")" : e.uf)}</span><span class="qt">${n(e)}</span></summary>
+      <ul class="cids">${Object.values(e.cid).sort(ord).map(c=>`<li><button class="lk" data-mcid="${esc(e.uf)}|${esc(c.chave)}">${esc(c.nome)}</button><span class="qt">${n(c)}</span></li>`).join("")}</ul></details>`).join("")}`;
 }
 function zoomMapa(f, cx, cy){
   const v = MAPA.vb; if(!v) return;
@@ -1102,6 +1124,11 @@ function aplicaVB(){
     const fb = e.target.closest("[data-mfil]"); if(fb){ e.stopPropagation(); const k=fb.dataset.mfil; MAPA.f[k]=!MAPA.f[k]; textos(); return; }
     const pnt = e.target.closest("[data-mp],[data-mp-sel]"); if(pnt){ e.stopPropagation(); const [t,id]=(pnt.dataset.mp||pnt.dataset.mpSel).split(":"); MAPA.sel={t,id};
       if(pnt.dataset.mpSel){ MAPA.foco=+id; MAPA.vb=null; } textos(); return; }
+    const mc = e.target.closest("[data-mcid]"); if(mc){ e.stopPropagation(); const [uf,cid]=mc.dataset.mcid.split("|"); const d=LISTAS.mapa; if(!d?.clientes) return;
+      const cs = d.clientes.filter(c=>c.lat!=null && ((c.uf||"").toUpperCase()||"Sem estado")===uf && chaveCid(c.cidade)===cid).map(c=>({...c,_t:"c"}));
+      if(!cs.length){ alert("Os clientes desta cidade ainda não têm posição no mapa."); return; }
+      MAPA.vb = caixaMapa(projMapa(d), cs); MAPA.sel = cs.length===1 ? {t:"c", id:cs[0].id} : null; textos();
+      document.getElementById("mapa")?.scrollIntoView({behavior:"smooth", block:"start"}); return; }
     const am = e.target.closest("[data-abrir-mapa]"); if(am){ e.stopPropagation(); abrirMapa(+am.dataset.abrirMapa||null); return; }
     const pb = e.target.closest("button[data-pacao]"); if(pb){ e.stopPropagation(); decidirProx(pb); return; }
   });
