@@ -8,7 +8,7 @@ Para cada lugar devolvido:
   - novo -> lead 'bruto' com origem "google_maps:busca ...", canais da ficha do Maps e a evidencia google_maps
     (assim o Localizador nao gasta outra busca com ele). CNPJ: so se telefone ou endereco baterem com a
     receita_estab; nome parecido vira "provavel" na observacao (nao inventa CNPJ).
-Usa a MESMA cota do Localizador (places_api.py: 30/dia util, 900/mes). Nao envia nada a ninguem. Gera SQL.
+Usa a MESMA cota do Localizador (places_api.py: 40/dia util, 900/mes). Nao envia nada a ninguem. Gera SQL.
 
 Uso:
   python3 pipeline/cacador_maps.py <conhecidos.json> <saida.sql> --cidade "Florianopolis" [--cidade ...]
