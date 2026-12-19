@@ -203,7 +203,7 @@ details.grp{border-top:1px solid var(--line);padding:6px 0} details.grp summary{
 details.grp.ag2 summary{align-items:flex-start;padding:4px 0} details.grp.ag2[open] .agn small{display:block;-webkit-line-clamp:unset;overflow:visible} details.grp.ag2 summary svg{margin-top:3px} .agn{flex:1;min-width:0} .agn small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11.5px;font-weight:400;color:var(--ink2);line-height:1.4;margin-top:2px} .agn small .dot{display:inline-block;width:7px;height:7px;margin-right:5px;vertical-align:1px}
 details.grp summary svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.6} details.grp summary b{margin-left:auto;font-weight:500;color:var(--ink2)}
 .tg.pr{font-weight:700;min-width:22px;text-align:center} .tg.p-a{background:#2f6b4f;color:#fff} .tg.p-m{background:#d9e7dc;color:#24513b} .tg.p-b{background:rgba(127,127,127,.22);color:inherit}
-#painel .big.prio{flex-wrap:wrap} .big.prio .nf{flex-basis:100%;font-size:12px;color:var(--ink2);margin-top:2px} .big.prio.p-a .num{color:#2f6b4f}
+#painel .big.prio{flex-wrap:wrap} .big.prio .fxl{font:600 15px Montserrat,sans-serif;border-radius:4px;padding:2px 7px;background:rgba(127,127,127,.22)} .big.prio.p-a .fxl{background:#2f6b4f;color:#fff} .big.prio.p-m .fxl{background:#d9e7dc;color:#24513b} .pi .nfi{list-style:none;margin-left:-14px;color:var(--ink2)} .big.prio .nf{flex-basis:100%;font-size:12px;color:var(--ink2);margin-top:2px} .big.prio.p-a .num{color:#2f6b4f}
 .pb{margin:6px 0} .pl{display:flex;justify-content:space-between;font-size:12.5px} .pt{height:6px;border-radius:3px;background:rgba(0,0,0,.07);overflow:hidden;margin-top:3px} .pt i{display:block;height:100%;background:#7a9b86;border-radius:3px}
 ul.pi{margin:8px 0 2px;padding-left:0;list-style:none;font-size:12.5px} ul.pi li{padding:2px 0} ul.pi b{color:#2f6b4f;display:inline-block;min-width:30px}
 .kpi.tm-verde b{color:#4f9a72} .kpi.tm-amarelo b{color:#d6a64a} .kpi.tm-vermelho b{color:#d0675f}
@@ -599,10 +599,14 @@ async function buscar(q){
   try{ const r = await consulta(`select buscar_lojas(${qs(q)}, 30) as x`); if(MODO?.q===q){ LISTAS.busca = r; textos(); } }
   catch(e){ console.warn("busca",e); if(MODO?.q===q){ LISTAS.busca = {erro:textoErro(e)}; textos(); } }
 }
-const prioCls = p => p>=70?"p-a":p>=50?"p-m":"p-b";
-const prioTag = l => l.pp!=null?` <span class="tg pr ${prioCls(l.pp)}" title="Prioridade de 0 a 100">${esc(l.pp)} pts</span>`:"";
+const FAIXAS = {"A": 70, "B": 50};
+const faixa = p => p==null ? "" : p>=FAIXAS.A ? "A" : p>=FAIXAS.B ? "B" : "C";
+const FAIXA_TXT = {A:"abordar primeiro", B:"boa", C:"só se sobrar espaço no lote"};
+const prioCls = p => ({A:"p-a",B:"p-m",C:"p-b"})[faixa(p)] || "p-b";
+const pontTxt = p => p==null ? "" : `${p} · ${faixa(p)}`;
+const prioTag = l => l.pp!=null?` <span class="tg pr ${prioCls(l.pp)}" title="Pontuação da loja, 0 a 100. ${esc(faixa(l.pp))}: ${esc(FAIXA_TXT[faixa(l.pp)])}">${esc(pontTxt(l.pp))}</span>`:"";
 const marcasLoja = l => `${prioTag(l)}${l.cc?` <span class="tg tc" title="Revende ${esc(l.cc)}">revende marca</span>`:""}${l.pot==="alto"?` <span class="tg tp">potencial alto</span>`:""}`;
-const linhaLoja = l => `<li><button class="lk" data-ficha="${esc(l.id)}">${esc(l.nome)}</button>${marcasLoja(l)}${l.nota!=null?` · nota ${esc(l.nota)}`:""}<small>${esc(pt([l.cidade, ROTSTATUS[l.status]||l.status, l.acao?acaoCurta(l.acao):l.motivo].filter(Boolean).join(" · ")))}${l.em?` · ${esc(haQuanto(l.em))}`:""}</small></li>`;
+const linhaLoja = l => `<li><button class="lk" data-ficha="${esc(l.id)}">${esc(l.nome)}</button>${marcasLoja(l)}<small>${esc(pt([l.cidade, ROTSTATUS[l.status]||l.status, l.acao?acaoCurta(l.acao):l.motivo].filter(Boolean).join(" · ")))}${l.em?` · ${esc(haQuanto(l.em))}`:""}</small></li>`;
 function painelLojas(){
   const aba = MODO.aba;
   const abas = `<div class="abas">${[["andamento","Atividades por agente"],["arquivo","Arquivo"]].map(([k,v])=>`<button data-aba="${k}" class="${aba===k?"on":""}">${v}</button>`).join("")}</div>`;
@@ -616,7 +620,7 @@ function painelLojas(){
   } else {
     const por = {}; for(const l of D.leads){ const e = estacao(l); if(e) (por[e] ||= []).push(l); }
     const ordem = [...A.filter(a=>por[a.id]?.length), ...A.filter(a=>!por[a.id]?.length)];
-    corpo = `<p class="mt">O que cada agente está fazendo e as lojas na mesa dele, da maior para a menor prioridade. Toque num agente para ver as lojas.</p>` + ordem.map(a=>{
+    corpo = `<p class="mt">O que cada agente está fazendo e as lojas na mesa dele, da maior para a menor pontuação (A, B, C). Toque num agente para ver as lojas.</p>` + ordem.map(a=>{
       const lista = (por[a.id]||[]).slice().sort((x,y)=>(y.pp??-1)-(x.pp??-1)), s = sitDe(a.id);
       const det = a.id==="aprovacao" ? (lista.length ? "Lojas esperando a sua decisão." : "Nada esperando você.") : pt(s.detalhe||"");
       const sit = a.id==="aprovacao" ? "Você" : (SIT[s.situacao]||s.situacao);
@@ -751,7 +755,7 @@ const PF_SECOES = [
                  ["icp.sinais_cadastro.palavras_negativas_nome.termos","Palavras que tiram pontos (−3)","Público ou produto fora do perfil."],
                  ["icp.exclusao_redes_conhecidas.termos","Redes e franquias","Lojas com estes nomes são excluídas."]]],
   ["Como reconhecer o produto", [["perfil.textos.palavras_produto","Na bio e nos posts do Instagram","O Analista de redes conta “vende o produto” quando aparecem. Pedaço de palavra vale: “pijam” acha pijama e pijamas."],
-                 ["perfil.textos.palavras_produto_nome","No nome da loja","Dá pontos de sinal de compra na prioridade."]]],
+                 ["perfil.textos.palavras_produto_nome","No nome da loja","Dá pontos de sinal de compra na pontuação da loja."]]],
   ["Busca no Google Maps", [["perfil.maps.termos_busca","Termos de busca","O Caçador do Maps busca “termo em cidade”, dentro da cota gratuita."]]]
 ];
 const PF_ROT = Object.fromEntries(PF_SECOES.flatMap(s=>s[1].map(c=>[c[0],c[1]])));
@@ -1088,7 +1092,7 @@ function painelRel(){
   const cons = d.consumo||[], custo = cons.reduce((t,c)=>t+(+c.custo||0),0);
   const consL = cons.map(c=>`<li>${esc(ROTRES[c.recurso]||c.unidade||c.recurso)}: ${esc((+c.unidades).toLocaleString("pt-BR"))}<small>${+c.acima_cota>0?`${esc(c.acima_cota)} acima da cota grátis · ${esc(c.moeda)} ${esc((+c.custo).toFixed(2))}`:"dentro da cota grátis"}</small></li>`).join("");
   const lojas = d.lojas||[], lojasV = REL.lojas ? lojas : lojas.slice(0,10);
-  const lj = lojasV.map(l=>`<li><button class="lk" data-ficha="${esc(l.id)}">${esc(l.nome)}</button>${l.nota_fit!=null?` · nota ${esc(l.nota_fit)}`:""}<small>${esc([l.cidade, ROTSTATUS[l.status]||l.status, "qualificada em "+fmtD(l.qualificada_em)].filter(Boolean).join(" · "))}</small></li>`).join("");
+  const lj = lojasV.map(l=>`<li><button class="lk" data-ficha="${esc(l.id)}">${esc(l.nome)}</button>${l.prioridade!=null?` <span class="tg pr ${prioCls(l.prioridade)}">${esc(pontTxt(l.prioridade))}</span>`:""}<small>${esc([l.cidade, ROTSTATUS[l.status]||l.status, "qualificada em "+fmtD(l.qualificada_em)].filter(Boolean).join(" · "))}</small></li>`).join("");
   const vazio = !(+A.encontradas||+A.validadas||+A.qualificadas||+A.descartadas||+A.analisadas);
   return cab + (vazio ? `<p class="res1">Nenhuma atividade registrada neste período.</p>` : "") + `
     <p class="mt">Cada loja conta no período em que chegou à etapa. As setas comparam com os ${esc(P.dias)} dias anteriores (${esc(dBR(P.ant_ini))} a ${esc(dBR(P.ant_fim))}).</p>
@@ -1119,8 +1123,8 @@ function relCsv(){
   L.push([], ["Cidade","UF","Encontradas","Qualificadas"]); (d.cidades||[]).forEach(x=>L.push([x.cidade, x.uf, x.encontradas, x.qualificadas]));
   L.push([], ["Recurso","Uso","Acima da cota grátis","Custo","Moeda"]); (d.consumo||[]).forEach(x=>L.push([ROTRES[x.recurso]||x.unidade||x.recurso, x.unidades, x.acima_cota, String(x.custo).replace(".",","), x.moeda]));
   L.push([], ["Dia","Encontradas","Qualificadas","Descartadas"]); (d.serie||[]).forEach(x=>L.push([dBR(x.dia), x.encontradas, x.qualificadas, x.descartadas]));
-  L.push([], ["Loja qualificada","Cidade","UF","Etapa atual","Nota","Fonte","Qualificada em"]);
-  (d.lojas||[]).forEach(x=>L.push([x.nome, x.cidade, x.uf, ROTSTATUS[x.status]||x.status, x.nota_fit??"", x.origem, fmtD(x.qualificada_em)]));
+  L.push([], ["Loja qualificada","Cidade","UF","Etapa atual","Pontuação","Faixa","Fonte","Qualificada em"]);
+  (d.lojas||[]).forEach(x=>L.push([x.nome, x.cidade, x.uf, ROTSTATUS[x.status]||x.status, x.prioridade??"", faixa(x.prioridade), x.origem, fmtD(x.qualificada_em)]));
   return "\ufeff" + L.map(r=>r.map(c).join(";")).join("\r\n");
 }
 document.addEventListener("click", async e=>{
@@ -1297,13 +1301,12 @@ function painelAndar(){
 function selo(txt, cls=""){ return `<span class="selo ${cls}">${esc(txt)}</span>`; }
 function prioBloco(l){
   const d = l.prioridade_detalhe, p = l.prioridade_pontos;
-  const nota = l.nota_fit!=null?`<span class="nf">nota de fit ${esc(l.nota_fit)}/10</span>`:"";
-  if(p==null||!d) return l.nota_fit!=null?`<div class="big"><b class="num">${esc(l.nota_fit)}</b><span>nota de fit (0 a 10)</span></div>`:"";
+  if(p==null||!d) return `<p class="mt">Pontuação calculada na próxima rodada do Maestro.</p>`;
   const PARTES = [["fit","Encaixe com o cliente ideal",50],["potencial","Tamanho e força da loja",30],["compra","Sinais de que compra pijama",20]];
   const barras = PARTES.map(([k,nome,max])=>`<div class="pb"><div class="pl"><span>${nome}</span><b>${esc(d[k]??0)}/${max}</b></div><div class="pt"><i style="width:${Math.round(100*(d[k]||0)/max)}%"></i></div></div>`).join("");
   const itens = (d.itens||[]).map(i=>`<li><b>+${esc(i.pontos)}</b> ${esc(pt(i.motivo))}</li>`).join("");
-  return `<div class="big prio ${prioCls(p)}"><b class="num">${esc(p)}</b><span>prioridade (0 a 100)${d.fit_estimado?" · estimada até a análise do Instagram":""}</span>${nota}</div>
-    <details class="grp"><summary><span>Por que essa prioridade</span><b>${esc(p)}</b></summary>${barras}<ul class="pi">${itens}</ul></details>`;
+  return `<div class="big prio ${prioCls(p)}"><b class="num">${esc(p)}</b><span class="fxl">${esc(faixa(p))}</span><span>pontuação da loja (0 a 100) · ${esc(FAIXA_TXT[faixa(p)])}${d.fit_estimado?" · estimada até a análise do Instagram":""}</span></div>
+    <details class="grp"><summary><span>Por que essa pontuação</span><b>${esc(p)}</b></summary>${barras}<ul class="pi">${itens}</ul><p class="mt">A nota de fit (0 a 10) decide se a loja entra no funil e vale até 50 pontos. A: ${esc(FAIXAS.A)} ou mais · B: ${esc(FAIXAS.B)} a ${esc(FAIXAS.A-1)} · C: abaixo de ${esc(FAIXAS.B)}</p></details>`;
 }
 function painelFicha(){
   const f = FICHAS[MODO.id], volta = MODO.de ? `<button class="lk vt" data-voltar="1">← voltar</button>` : "";
@@ -1418,7 +1421,7 @@ function painelDesenhar(){
     <h2>${esc(a.nome)}</h2><div class="et">${esc(a.et)}</div>${["localizador","analista-redes","cacador-whatsapp","validador-cnpj"].includes(a.id)?`<button class="pflink" data-abrir-lim="1" style="margin:6px 0 2px">Ver limites e cotas deste agente</button>`:""}
     ${n!=null?`<div class="big"><b class="num">${esc(n)}</b><span>${esc(a.fl)}</span></div>`:""}
     ${s.detalhe?`<h3>Agora</h3><p>${esc(pt(s.detalhe))}</p>`:""}
-    ${fila.length?`<h3>${a.id==="aprovacao"?"Para você revisar":"Na fila"}</h3><ul>${fila.slice(0,innerWidth<640?6:12).map(l=>`<li class="${l.id===selLead?"hl":""}"><button class="lk" data-ficha="${l.id}">${esc(l.nome)}</button>${marcasLoja(l)}${l.nota!=null?` · nota ${esc(l.nota)}`:""}<small>${esc(pt(acaoCurta(l.acao)))}</small></li>`).join("")}${fila.length>(innerWidth<640?6:12)?`<li><small>e mais ${fila.length-(innerWidth<640?6:12)}</small></li>`:""}</ul>`:""}
+    ${fila.length?`<h3>${a.id==="aprovacao"?"Para você revisar":"Na fila"}</h3><ul>${fila.slice(0,innerWidth<640?6:12).map(l=>`<li class="${l.id===selLead?"hl":""}"><button class="lk" data-ficha="${l.id}">${esc(l.nome)}</button>${marcasLoja(l)}<small>${esc(pt(acaoCurta(l.acao)))}</small></li>`).join("")}${fila.length>(innerWidth<640?6:12)?`<li><small>e mais ${fila.length-(innerWidth<640?6:12)}</small></li>`:""}</ul>`:""}
     ${(()=>{ const hj=(D.execs||[]).filter(e=>a.ex.includes(e.etapa) && diaBR(e.em)===diaBR(Date.now())); return hj.length?`<h3>Hoje</h3><p>${esc(hj.length)} ${hj.length===1?"execução":"execuções"} · última às ${esc(fmtH(hj[0].em))}<small class="com">${esc(resumoTxt(hj[0].resumo))}</small></p>`:""; })()}
     ${a.id==="maestro"?`<button class="bt" data-dia="1">Abrir o Relatório do dia</button>`:""}
     <h3>O que faz</h3><p>${esc(a.faz)}</p>
@@ -1505,7 +1508,7 @@ function painelRevisao(a,s,fila){
     const ig = r.ig ? String(r.ig).replace(/^@/,"") : "";
     const site = r.site && /^https:\/\//.test(r.site) ? r.site : "";
     return `<div class="rv${f?" feito":""}${l.id===selLead?" hl":""}" data-lead="${l.id}">
-      <h4><button class="lk" data-ficha="${l.id}">${esc(l.nome)}</button>${(r.nota??l.nota)!=null?` · nota ${esc(r.nota??l.nota)}`:""}</h4>
+      <h4><button class="lk" data-ficha="${l.id}">${esc(l.nome)}</button>${prioTag(l)}</h4>
       <div class="lc">${esc([r.bairro,r.cidade].filter(Boolean).join(", "))}</div>
       ${r.achado?`<div class="bl"><b>O que encontrei</b><p>${esc(r.achado)}</p></div>`:`<p class="mt">${esc(r.acao||l.acao||"")}</p>`}
       ${r.sugestao?`<div class="bl sg"><b>Minha sugestão</b><p>${esc(r.sugestao)}</p></div>`:""}
@@ -2203,7 +2206,7 @@ function cena(){
       g.font=`400 18px ${FONTE}`; g.fillStyle="#8a8d92"; g.fillText(a.fl||"",24,132);
     }
     lista.slice(0,4).forEach((l,i)=>{ const y=172+i*34; g.fillStyle=i%2?"#f7f5f2":"#efe9e3"; g.fillRect(16,y-6,480,32);
-      g.fillStyle="#3c3c3c"; g.font=`400 18px ${FONTE}`; g.fillText(curtoNome(l.nome).slice(0,34),28,y); if(l.nota!=null){ g.fillStyle="#bb706b"; g.textAlign="right"; g.fillText("nota "+l.nota,484,y); g.textAlign="left"; } });
+      g.fillStyle="#3c3c3c"; g.font=`400 18px ${FONTE}`; g.fillText(curtoNome(l.nome).slice(0,34),28,y); if(l.pp!=null){ g.fillStyle="#bb706b"; g.textAlign="right"; g.fillText(pontTxt(l.pp),484,y); g.textAlign="left"; } });
     if(!lista.length && s==="trabalhando"){ for(let i=0;i<5;i++){ const w=80+((i*71+fase*23)%300); g.fillStyle=i%2?"#d9cfc6":"#8ead98"; g.fillRect(28,180+i*22,w,8);} }
     if(s==="trabalhando" && Math.floor(fase)%2===0){ g.fillStyle="#3c3c3c"; g.fillRect(28+((fase*37)%420),300,10,3); }
     m.t.needsUpdate=true;
@@ -2475,13 +2478,13 @@ function cena(){
   // ---------- pastas das lojas ----------
   const texCache = new Map();
   function texPasta(l){
-    const k = iniciais(l.nome)+"|"+(l.nota??"")+"|"+(HUMANO.test(l.acao||"")?1:0);
+    const k = iniciais(l.nome)+"|"+faixa(l.pp)+"|"+(HUMANO.test(l.acao||"")?1:0);
     if(texCache.has(k)) return texCache.get(k);
     const [c,g]=tela(256,184);
     g.fillStyle="#efe6dd"; g.fillRect(0,0,256,184);
     g.fillStyle=HUMANO.test(l.acao||"")?"#bb706b":"#c9bdb1"; g.fillRect(0,0,256,10);
     g.fillStyle="#3c3c3c"; g.font=`400 66px ${FONTE}`; g.textBaseline="middle"; g.fillText(iniciais(l.nome),26,96);
-    if(l.nota!=null){ g.fillStyle="#bb706b"; g.fillRect(170,120,66,40); g.fillStyle="#fff"; g.font=`500 26px ${FONTE}`; g.textAlign="center"; g.fillText(String(l.nota),203,141); }
+    if(l.pp!=null){ g.fillStyle={A:"#2f6b4f",B:"#8ead98",C:"#9a948e"}[faixa(l.pp)]; g.fillRect(186,116,50,48); g.fillStyle="#fff"; g.font=`600 30px ${FONTE}`; g.textAlign="center"; g.fillText(faixa(l.pp),211,141); }
     const t=texDe(c); texCache.set(k,t); return t;
   }
   const geoPasta = RB(.44,.022,.32,.008,2);
@@ -2822,7 +2825,7 @@ function cena(){
   R.domElement.addEventListener("pointermove", e=>{
     if(e.buttons || e.pointerType==="touch"){ tip.style.opacity=0; return; }
     const h = alvoEm(e); R.domElement.style.cursor = h ? "pointer" : "grab";
-    if(h?.lead) tip.innerHTML=`<b>${esc(h.lead.nome)}</b>${h.lead.nota!=null?`Nota ${esc(h.lead.nota)} · `:""}${esc(h.lead.acao||"Na fila")}`;
+    if(h?.lead) tip.innerHTML=`<b>${esc(h.lead.nome)}</b>${h.lead.pp!=null?`Pontuação ${esc(pontTxt(h.lead.pp))} · `:""}${esc(h.lead.acao||"Na fila")}`;
     else if(h?.agente==="cidades") tip.innerHTML=`<b>Onde estamos captando</b>Cidades da onda atual e quantas lojas há em cada uma. Clique para ver as lojas.`;
     else if(h?.agente==="lixeira") tip.innerHTML=`<b>Arquivo</b>${esc(D.funil.descartado||0)} lojas descartadas, cada uma com o motivo. Clique para ver.`;
     else if(h?.agente){ const a=AID[h.agente], s=sitDe(a.id); tip.innerHTML=`<b>${esc(a.nome)}</b>${esc(SIT[s.situacao]||s.situacao)}${temFila(a)?` · ${esc(filaDe(a.id))} ${esc(a.fl)}`:""}`; }

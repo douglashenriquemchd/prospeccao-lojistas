@@ -365,6 +365,11 @@
       },
       "pijama_no_nome": 4,
       "posts_com_pijama_3_ou_mais": 3
+    },
+    "faixas": {
+      "_nota": "Pontuacao unica mostrada ao humano (aprovada em 19/12/2026): A = abordar primeiro, B = boa, C = so se sobrar espaco no lote. A nota de fit (0-10) continua por dentro: decide a entrada no funil e vira a parte 'fit' da pontuacao.",
+      "A": 70,
+      "B": 50
     }
   }
 }
