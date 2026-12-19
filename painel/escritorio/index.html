@@ -266,7 +266,7 @@ ul.pi{margin:8px 0 2px;padding-left:0;list-style:none;font-size:12.5px} ul.pi li
 #mapa .pc{fill:var(--rosa);stroke:#fff;stroke-width:1.5} #mapa .pc.in{fill:#fff;stroke:#9aa0a6;stroke-width:1.5}
 #mapa .pl{fill:#3c3c3c;stroke:#fff;stroke-width:1.2} #mapa .pl.perto{fill:#d64545} #mapa .pl.lib{fill:var(--salvia)}
 #mapa .pc,#mapa .pl{cursor:pointer;vector-effect:non-scaling-stroke} #mapa .mun,#mapa .uf,#mapa .raio{vector-effect:non-scaling-stroke}
-#mapa .zm{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px}
+#mapa .zm{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:4px}
 #mapa .zm button{width:34px;height:34px;border-radius:8px;border:1px solid rgba(60,60,60,.18)!important;background:#fff!important;font-size:18px;line-height:1;color:#3c3c3c!important;cursor:pointer;padding:0;box-shadow:0 2px 6px rgba(0,0,0,.08)}
 #mapa .tip{position:absolute;left:8px;bottom:8px;right:48px;background:#fff;color:#3c3c3c;border:1px solid var(--line);border-radius:12px;padding:9px 11px;font-size:12.5px;box-shadow:0 6px 18px rgba(0,0,0,.08)}
 #mapa .tip b{display:block;font-size:13px} #mapa .tip small{color:#6f7277} #mapa .tip .lk{color:var(--rosa2)}
@@ -1069,11 +1069,11 @@ function painelMapa(){
   const pend = perto.map(l=>`<div class="rv${FEITO[l.id]?" feito":""}"><h4><button class="lk" data-mp-sel="l:${esc(l.id)}">${esc(l.nome)}</button></h4><div class="lc">a ${esc(String(l.perto?.distancia_km??"").replace(".",","))} km de ${esc(l.perto?.nome||"")} · ${esc(l.cidade||"")}</div>
     ${FEITO[l.id]?`<div class="res">${esc(FEITO[l.id].msg)}</div>`:`<div class="acoes"><button data-pacao="liberado" data-lead="${esc(l.id)}" class="ok">Liberar para o funil</button><button data-pacao="descartado" data-lead="${esc(l.id)}" class="no">Descartar</button><button class="lk" data-ficha="${esc(l.id)}">Ficha</button></div>`}</div>`).join("");
   return topo + `<div class="mnum"><div><b class="num">${ativos.length}</b><span>clientes ativos no mapa</span></div><div><b class="num">${loj.length}</b><span>lojas com endereço</span></div><div class="${perto.length?"alerta":""}"><b class="num">${perto.length}</b><span>perto de cliente, esperando você</span></div></div>
+    ${blocoEstados(d.clientes||[])}
     <div class="mfil">${fil}</div>
     <div id="mapa"><svg id="mapsvg" class="${vb[2]<250?"zoom":""}" viewBox="${vb.map(v=>v.toFixed(3)).join(" ")}" preserveAspectRatio="xMidYMid meet">${mun}${ufs}${raios}${pts}</svg>
       <div class="zm"><button data-mz="1" title="Aproximar">+</button><button data-mz="-1" title="Afastar">−</button><button data-mz="0" title="Enquadrar tudo">⤢</button></div>${vazio}${tip}</div>
     <div class="mleg"><span><i style="background:var(--rosa)"></i>Cliente ativo</span><span><i style="background:rgba(187,112,107,.25);border:1px dashed var(--rosa)"></i>Raio de ${esc(String(PROX.raio_km).replace(".",","))} km</span><span><i style="background:#fff;border:1.5px solid #9aa0a6"></i>Sem compra recente</span><span><i style="background:#3c3c3c"></i>Loja em prospecção</span><span><i style="background:#d64545"></i>Perto de cliente</span><span><i style="background:var(--salvia)"></i>Liberada por você</span></div>
-    ${blocoEstados(d.clientes||[])}
     ${perto.length?`<h3>Esperando a sua decisão (${perto.length})</h3>${pend}<p class="mt">Liberar devolve a loja à etapa em que estava. Descartar protege o cliente e guarda o motivo. A mesma decisão aparece na sala de aprovação.</p>`:""}
     ${d.sem_coordenada?`<p class="mt">${esc(d.sem_coordenada)} cliente(s) ainda sem posição no mapa (endereço não encontrado).</p>`:""}
     <p class="mt">Distância em linha reta. A posição vem do endereço da Receita ou do relatório, localizado no Google. Arraste para mover e use + e − para aproximar.</p>`;
@@ -1083,7 +1083,7 @@ const chaveCid = c => String(c||"").normalize("NFD").replace(/[\u0300-\u036f]/g,
 const nomeCid = c => String(c||"").toLowerCase().replace(/(^|\s|-)(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).replace(/\b(De|Da|Do|Das|Dos|E)\b/g,x=>x.toLowerCase());
 const UFN = {AC:"Acre",AL:"Alagoas",AP:"Amapá",AM:"Amazonas",BA:"Bahia",CE:"Ceará",DF:"Distrito Federal",ES:"Espírito Santo",GO:"Goiás",MA:"Maranhão",MT:"Mato Grosso",MS:"Mato Grosso do Sul",MG:"Minas Gerais",PA:"Pará",PB:"Paraíba",PR:"Paraná",PE:"Pernambuco",PI:"Piauí",RJ:"Rio de Janeiro",RN:"Rio Grande do Norte",RS:"Rio Grande do Sul",RO:"Rondônia",RR:"Roraima",SC:"Santa Catarina",SP:"São Paulo",SE:"Sergipe",TO:"Tocantins"};
 function blocoEstados(cs){
-  if(!cs.length) return "";
+  if(!cs.length) return `<h3>Clientes por estado</h3><p class="mt" style="margin:2px 0 6px">Ainda vazio: a lista por estado e por cidade (do maior para o menor) aparece aqui assim que o relatório de clientes for importado.</p>`;
   const est = {};
   cs.forEach(c=>{ const uf = (c.uf||"").toUpperCase() || "Sem estado", cid = nomeCid(c.cidade) || "Sem cidade", ck = chaveCid(c.cidade);
     const e = est[uf] ||= {uf, ativos:0, total:0, cid:{}}; const k = e.cid[ck] ||= {nome:cid, chave:ck, ativos:0, total:0};
