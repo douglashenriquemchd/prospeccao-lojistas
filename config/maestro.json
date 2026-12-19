@@ -61,14 +61,14 @@
       "_nota": "Localizador (Google Places Text Search, nivel Enterprise por pedir site e telefone). Cota gratuita: 1.000 buscas/mes. Teto interno abaixo disso; o mesmo limite fica configurado como cota diaria no Google Cloud.",
       "modo": "cota_gratuita",
       "cota_gratuita_mes": 1000,
-      "max_buscas_por_dia": 40,
+      "max_buscas_por_dia": 30,
       "max_buscas_por_mes": 900,
-      "max_buscas_por_execucao": 40,
+      "max_buscas_por_execucao": 30,
       "habilitado": true,
-      "_nota_dias_uteis": "So de segunda a sexta (decisao do humano, 19/12/2026): 40/dia x ~22 dias uteis cabe nos 900/mes, abaixo da cota gratuita de 1.000."
+      "_nota_dias_uteis": "So de segunda a sexta. Fica em 30/dia: a trava diaria do Google Cloud nao pode ser alterada na conta gratuita (19/12/2026). ~22 dias uteis x 30 = ~660/mes, abaixo do teto de 900."
     },
     "cacador_maps": {
-      "_nota": "Cacador do Maps: busca '<termo> em <cidade>' no Google Places. Usa a MESMA cota do google_places (40/dia em dias uteis, 900/mes). O Localizador tem prioridade; o Cacador do Maps usa a sobra do dia, ate max_buscas_por_dia. Cada termo e cidade e buscado uma vez por onda (refazer so apos 90 dias).",
+      "_nota": "Cacador do Maps: busca '<termo> em <cidade>' no Google Places. Usa a MESMA cota do google_places (30/dia em dias uteis, 900/mes). O Localizador tem prioridade; o Cacador do Maps usa a sobra do dia, ate max_buscas_por_dia. Cada termo e cidade e buscado uma vez por onda (refazer so apos 90 dias).",
       "max_buscas_por_dia": 8,
       "refazer_busca_apos_dias": 90,
       "termos": [
